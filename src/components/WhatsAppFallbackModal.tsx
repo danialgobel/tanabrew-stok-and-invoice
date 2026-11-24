@@ -31,6 +31,14 @@ export default function WhatsAppFallbackModal({
 
   if (!invoice) return null;
 
+  const getCleanErrorMessage = (err?: string) => {
+    if (!err) return null;
+    if (/<!DOCTYPE|<html|Cloudflare Tunnel|error 1033|530/i.test(err)) {
+      return "Server WhatsApp di laptop offline atau Cloudflare tunnel tidak aktif.";
+    }
+    return err.length > 110 ? `${err.slice(0, 110)}...` : err;
+  };
+
   const formatCurrency = (val?: number) =>
     new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -122,9 +130,9 @@ export default function WhatsAppFallbackModal({
             </p>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               Pengiriman otomatis ke grup belum dapat diproses karena server WhatsApp di laptop admin sedang tidak terhubung.
-              {errorMessage && (
+              {getCleanErrorMessage(errorMessage) && (
                 <span className="block mt-1 text-[10px] text-muted-foreground/80 font-mono">
-                  Info: {errorMessage}
+                  Info: {getCleanErrorMessage(errorMessage)}
                 </span>
               )}
             </p>

@@ -281,7 +281,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       respJson = JSON.parse(respText);
     } catch {
-      respJson = { error: respText };
+      const isHtml = /<!DOCTYPE|<html/i.test(respText);
+      const isTunnelError = /Cloudflare Tunnel error|error 1033|530/i.test(respText);
+      const safeErr = isTunnelError || isHtml
+        ? "Server WhatsApp di laptop sedang offline atau Cloudflare tunnel tidak aktif."
+        : respText.slice(0, 150);
+      respJson = { error: safeErr };
     }
 
     // Auto-retry once if daemon encountered a detached frame or transient browser recovery
@@ -310,7 +315,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
 
     if (!response.ok || respJson.success !== true) {
-      const errorMsg = respJson.error || `HTTP ${response.status}: Gagal mengirim ke WhatsApp`;
+      let errorMsg = respJson.error || `HTTP ${response.status}: Gagal mengirim ke WhatsApp`;
+      if (/<!DOCTYPE|<html|Cloudflare Tunnel/i.test(errorMsg)) {
+        errorMsg = "Server WhatsApp di laptop sedang offline atau Cloudflare tunnel tidak aktif.";
+      }
       await invoiceRef.set(
         {
           whatsapp_status: {

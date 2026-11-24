@@ -626,10 +626,17 @@ const Akun = () => {
                     <Loader2 size={11} className="animate-spin" /> Cek...
                   </span>
                 ) : waServerOnline ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-bold">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Server Online
-                  </span>
+                  waStatus?.connected ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-bold">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      WA Terhubung
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      WA Belum Siap
+                    </span>
+                  )
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 text-destructive px-2 py-0.5 text-[10px] font-bold">
                     <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
@@ -647,7 +654,9 @@ const Akun = () => {
                   {waStatus?.connected && waStatus?.user?.id
                     ? `+${waStatus.user.id.replace(/[^0-9]/g, "")}`
                     : waServerOnline
-                      ? "Belum Terhubung (Pindai QR)"
+                      ? waStatus?.lastError
+                        ? "Kendala Sesi (Cek Kelola)"
+                        : "Belum Terhubung (Pindai QR)"
                       : "Server Laptop Offline"}
                 </span>
               </div>

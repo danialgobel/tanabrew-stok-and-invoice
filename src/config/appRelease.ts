@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.7.3",
-  versionLabel: "v3.7.3",
-  releaseDate: "14 November 2026",
-  title: "Ketahanan Koneksi WhatsApp Kasir & Detached Frame Auto-Recovery (14 November 2026)",
-  subtitle: "Mekanisme pemulihan otomatis sesi Chromium WhatsApp saat idle serta proteksi retry ganda saat pelunasan faktur",
+  version: "3.7.4",
+  versionLabel: "v3.7.4",
+  releaseDate: "24 November 2026",
+  title: "Pembersihan Tuntas Sesi Chrome & Peningkatan Keandalan WhatsApp Service",
+  subtitle: "Mekanisme auto-cleanup proses Chrome hantu, pembersihan file lock, dan fail-fast timeout pada pengiriman invoice PDF",
   highlights: [
     {
-      title: "Pemulihan Otomatis Sesi WhatsApp (Anti-Detached Frame)",
-      desc: "Menambahkan heartbeat keepalive 45 detik dan parameter Chromium isolasi tunggal agar browser WhatsApp Web tidak mengalami 'detached frame' saat laptop kasir ditinggal lama atau idle.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Pembersihan Tuntas Sesi & Anti-Lock WhatsApp",
+      desc: "Script nyalakan dan matikan server WhatsApp kini otomatis mematikan proses Chrome hantu dan menghapus stale lock file, menjamin server langsung aktif dan terkoneksi tanpa perlu matikan-nyalakan berulang kali.",
+      badge: "Peningkatan",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Proteksi Retry Ganda Pelunasan Faktur",
-      desc: "Jika terjadi jeda koneksi sementara saat owner/kasir menandai invoice lunas, sistem secara otomatis melakukan self-healing dan mencoba kirim ulang dalam hitungan detik tanpa membatalkan transaksi.",
-      badge: "Fitur",
+      title: "Transparansi Status Server & WhatsApp di Akun",
+      desc: "Antarmuka akun kini membedakan secara tegas status 'Server Laptop' dan 'WhatsApp Terhubung / Belum Siap' serta menampilkan alasan kendala secara transparan di jendela Cek Status.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Penyempurnaan Pesan Status Pengiriman",
-      desc: "Menghilangkan pesan error teknis rumit di antarmuka Riwayat dan menggantinya dengan petunjuk tombol kirim ulang yang ramah pengguna.",
-      badge: "Peningkatan",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Respons Cepat Gagal Kirim (Fail-Fast Timeout)",
+      desc: "Menghilangkan jeda tunggu buta saat koneksi WhatsApp belum siap, sehingga staf kasir tidak perlu menunggu lama dan langsung dialihkan ke opsi kirim manual secara instan.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.7.3",
+    versionLabel: "v3.7.3",
+    releaseDate: "14 November 2026",
+    title: "Ketahanan Koneksi WhatsApp Kasir & Detached Frame Auto-Recovery (14 November 2026)",
+    subtitle: "Mekanisme pemulihan otomatis sesi Chromium WhatsApp saat idle serta proteksi retry ganda saat pelunasan faktur",
+    highlights: [
+      {
+        title: "Pemulihan Otomatis Sesi WhatsApp (Anti-Detached Frame)",
+        desc: "Menambahkan heartbeat keepalive 45 detik dan parameter Chromium isolasi tunggal agar browser WhatsApp Web tidak mengalami 'detached frame' saat laptop kasir ditinggal lama atau idle.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Proteksi Retry Ganda Pelunasan Faktur",
+        desc: "Jika terjadi jeda koneksi sementara saat owner/kasir menandai invoice lunas, sistem secara otomatis melakukan self-healing dan mencoba kirim ulang dalam hitungan detik tanpa membatalkan transaksi.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Penyempurnaan Pesan Status Pengiriman",
+        desc: "Menghilangkan pesan error teknis rumit di antarmuka Riwayat dan menggantinya dengan petunjuk tombol kirim ulang yang ramah pengguna.",
+        badge: "Peningkatan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.7.2",
     versionLabel: "v3.7.2",

@@ -4,6 +4,7 @@ import pino from "pino";
 import QRCode from "qrcode";
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 
 export interface WhatsAppGroupInfo {
   id: string;
@@ -51,6 +52,42 @@ const getExecutableChromePath = (): string | undefined => {
   return undefined;
 };
 
+/**
+ * Membersihkan proses Chrome zombie milik sesi Tanabrew dan file lock Singleton Chromium
+ * agar Puppeteer tidak gagal dengan error "The browser is already running...".
+ */
+export function cleanupZombieChromeAndLocks(): void {
+  if (process.platform === "win32") {
+    try {
+      execSync(
+        `powershell -NoProfile -ExecutionPolicy Bypass -Command "$procs = Get-CimInstance Win32_Process -Filter \\"name = 'chrome.exe'\\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*wa_session*' }; if ($procs) { $procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }"`,
+        { timeout: 4000, stdio: "ignore" }
+      );
+    } catch {
+      // Ignore
+    }
+  }
+
+  try {
+    const sessionSubDir = path.join(SESSION_DIR, "session");
+    if (fs.existsSync(sessionSubDir)) {
+      const entries = fs.readdirSync(sessionSubDir);
+      for (const item of entries) {
+        if (item.startsWith("Singleton")) {
+          try {
+            fs.unlinkSync(path.join(sessionSubDir, item));
+            logger.info(`[CLEANUP] Removed stale lock file: ${item}`);
+          } catch (e: any) {
+            logger.warn(`[CLEANUP] Could not remove lock file ${item}: ${e.message}`);
+          }
+        }
+      }
+    }
+  } catch (err: any) {
+    logger.warn({ err: err?.message }, "[CLEANUP] Failed checking session lock files");
+  }
+}
+
 export async function initWhatsApp(forceNewSession = false, headless = true): Promise<void> {
   if (initPromise && !forceNewSession) {
     return initPromise;
@@ -81,6 +118,9 @@ export async function initWhatsApp(forceNewSession = false, headless = true): Pr
   if (!fs.existsSync(SESSION_DIR)) {
     fs.mkdirSync(SESSION_DIR, { recursive: true });
   }
+
+  // Pre-launch self-healing: pastikan tidak ada zombie Chrome atau file lock lama yang mengunci SESSION_DIR
+  cleanupZombieChromeAndLocks();
 
   isConnecting = true;
   isConnected = false;
@@ -173,6 +213,10 @@ export async function initWhatsApp(forceNewSession = false, headless = true): Pr
       isConnected = false;
       lastErrorMessage = error?.message || "Failed to initialize WhatsApp Web client";
       logger.error({ error }, "Error during initWhatsApp");
+      if (/The browser is already running/i.test(lastErrorMessage || "")) {
+        logger.warn("[AUTO-HEAL] Detected running browser lock collision! Cleaning up zombie Chrome and locks...");
+        cleanupZombieChromeAndLocks();
+      }
     } finally {
       initPromise = null;
     }
@@ -435,11 +479,14 @@ export async function recoverWhatsAppClient(): Promise<boolean> {
     isConnected = false;
     isConnecting = true;
 
+    // Ensure orphan locks are cleared before rebooting client
+    cleanupZombieChromeAndLocks();
+
     // Re-initialize with forceNewSession = false so saved session in SESSION_DIR is preserved!
     await initWhatsApp(false);
 
-    // Poll for up to 30 seconds for isConnected to become true
-    const maxWaitMs = 30000;
+    // Poll for up to 15 seconds (fail-fast instead of blocking for 30s)
+    const maxWaitMs = 15000;
     const startTime = Date.now();
     while (Date.now() - startTime < maxWaitMs) {
       if (isConnected) {
