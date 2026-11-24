@@ -1265,6 +1265,17 @@ const Riwayat = () => {
 
     if (!invoice.id) return;
     setSendingWaInvoiceId(invoice.id);
+    triggerHaptic(15);
+
+    // Auto-scroll ke bagian tombol aksi bawah agar visual loading terlihat jelas
+    if (typeof document !== "undefined") {
+      setTimeout(() => {
+        const actionEl = document.getElementById(`invoice-actions-${invoice.id}`);
+        if (actionEl) {
+          actionEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }, 60);
+    }
 
     try {
       const { base64, fileName } = await generateInvoicePdfBlob(invoice);
@@ -1275,11 +1286,12 @@ const Riwayat = () => {
         forceSend: force,
       });
 
+      triggerHaptic(25);
       if (result.alreadySent) {
         toast({ title: "Info WhatsApp", description: `Invoice ${invoice.no_invoice} sudah pernah dikirim sebelumnya.` });
       } else {
         toast({
-          title: "WhatsApp Terkirim",
+          title: "WhatsApp Terkirim \xf0\x9f\x9f\xa2",
           description: `PDF invoice ${invoice.no_invoice} berhasil dikirim ke grup ${result.groupName || "WhatsApp"}.`,
         });
       }
@@ -1298,6 +1310,13 @@ const Riwayat = () => {
             : inv
         )
       );
+
+      // Auto-close modal faktur di mobile setelah sukses terkirim agar user langsung kembali ke tab Riwayat
+      if (mobileModalInvoice) {
+        setTimeout(() => {
+          setMobileModalInvoice(null);
+        }, 800);
+      }
     } catch (err: any) {
       console.warn("Gagal mengirim invoice ke WhatsApp:", err);
       const errMsg = err?.message || "Server WhatsApp belum aktif atau offline.";
@@ -1318,6 +1337,17 @@ const Riwayat = () => {
   const handleSendWhatsAppAuto = async (invoice: Invoice) => {
     if (!invoice.id) return;
     setSendingWaInvoiceId(invoice.id);
+    triggerHaptic(15);
+
+    if (typeof document !== "undefined") {
+      setTimeout(() => {
+        const actionEl = document.getElementById(`invoice-actions-${invoice.id}`);
+        if (actionEl) {
+          actionEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }, 60);
+    }
+
     try {
       const { base64, fileName } = await generateInvoicePdfBlob(invoice);
       const result = await sendInvoiceToWhatsApp(currentUser, {
@@ -1327,8 +1357,9 @@ const Riwayat = () => {
         forceSend: true,
       });
 
+      triggerHaptic(25);
       toast({
-        title: "WhatsApp Terkirim",
+        title: "WhatsApp Terkirim \xf0\x9f\x9f\xa2",
         description: `PDF invoice ${invoice.no_invoice} berhasil dikirim ke grup ${result.groupName || "WhatsApp"}.`,
       });
 
@@ -1346,11 +1377,22 @@ const Riwayat = () => {
             : inv
         )
       );
+
+      // Auto-close modal faktur di mobile setelah sukses terkirim agar user langsung kembali ke tab Riwayat
+      if (mobileModalInvoice) {
+        setTimeout(() => {
+          setMobileModalInvoice(null);
+        }, 800);
+      }
     } catch (err: any) {
       console.warn("Kirim WA error:", err);
+      const errMsg = err?.message || "Server WhatsApp belum aktif atau offline.";
+      setFallbackInvoice(invoice);
+      setFallbackError(errMsg);
+      setFallbackModalOpen(true);
       toast({
-        title: "Perhatian",
-        description: err?.message || "Server WhatsApp sedang tidak aktif.",
+        title: "Server WA Tidak Terhubung",
+        description: "Server WhatsApp di laptop offline. Membuka opsi kirim manual...",
         variant: "destructive",
       });
     } finally {
@@ -1476,10 +1518,17 @@ const Riwayat = () => {
                   e.stopPropagation();
                   void handleSendWhatsAppInvoice(invoice, true);
                 }}
-                disabled={!isAdmin}
-                className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1 rounded bg-emerald-500/15 cursor-pointer"
+                disabled={!isAdmin || sendingWaInvoiceId === invoice.id}
+                className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline px-2.5 py-1 rounded bg-emerald-500/15 cursor-pointer disabled:opacity-60 flex items-center gap-1"
               >
-                Kirim Ulang
+                {sendingWaInvoiceId === invoice.id ? (
+                  <>
+                    <Loader2 size={11} className="animate-spin" />
+                    <span>Mengirim...</span>
+                  </>
+                ) : (
+                  "Kirim Ulang"
+                )}
               </button>
             </div>
           ) : (invoice as any).whatsapp_status?.status === "FAILED" ? (
@@ -1505,10 +1554,17 @@ const Riwayat = () => {
                   e.stopPropagation();
                   void handleSendWhatsAppInvoice(invoice, true);
                 }}
-                disabled={!isAdmin}
-                className="shrink-0 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                disabled={!isAdmin || sendingWaInvoiceId === invoice.id}
+                className="shrink-0 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1"
               >
-                Kirim Sekarang
+                {sendingWaInvoiceId === invoice.id ? (
+                  <>
+                    <Loader2 size={11} className="animate-spin" />
+                    <span>Mengirim...</span>
+                  </>
+                ) : (
+                  "Kirim Sekarang"
+                )}
               </button>
             </div>
           ) : (
@@ -1522,10 +1578,17 @@ const Riwayat = () => {
                   e.stopPropagation();
                   void handleSendWhatsAppInvoice(invoice, true);
                 }}
-                disabled={!isAdmin}
-                className="text-[11px] font-semibold text-primary hover:underline px-2 py-0.5 cursor-pointer"
+                disabled={!isAdmin || sendingWaInvoiceId === invoice.id}
+                className="text-[11px] font-semibold text-primary hover:underline px-2 py-0.5 cursor-pointer disabled:opacity-60 flex items-center gap-1"
               >
-                Kirim ke WA
+                {sendingWaInvoiceId === invoice.id ? (
+                  <>
+                    <Loader2 size={11} className="animate-spin" />
+                    <span>Mengirim...</span>
+                  </>
+                ) : (
+                  "Kirim ke WA"
+                )}
               </button>
             </div>
           )}
@@ -1584,7 +1647,7 @@ const Riwayat = () => {
       </div>
 
       {/* Action Buttons */}
-      <div className="space-y-2 pt-1">
+      <div id={`invoice-actions-${invoice.id}`} className="space-y-2 pt-1">
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"

@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.7.4",
-  versionLabel: "v3.7.4",
+  version: "3.7.5",
+  versionLabel: "v3.7.5",
   releaseDate: "24 November 2026",
-  title: "Pembersihan Tuntas Sesi Chrome & Peningkatan Keandalan WhatsApp Service",
-  subtitle: "Mekanisme auto-cleanup proses Chrome hantu, pembersihan file lock, dan fail-fast timeout pada pengiriman invoice PDF",
+  title: "Penyempurnaan Dialog Kirim Manual & Alur Pengiriman WhatsApp Mobile",
+  subtitle: "Peningkatan prioritas lapisan modal (z-150), auto-scroll halus ke tombol aksi, dan penutupan otomatis lembar faktur saat dokumen sukses terkirim",
   highlights: [
     {
-      title: "Pembersihan Tuntas Sesi & Anti-Lock WhatsApp",
-      desc: "Script nyalakan dan matikan server WhatsApp kini otomatis mematikan proses Chrome hantu dan menghapus stale lock file, menjamin server langsung aktif dan terkoneksi tanpa perlu matikan-nyalakan berulang kali.",
-      badge: "Peningkatan",
+      title: "Lapisan Dialog Paling Depan (Anti-Freeze Kirim Manual)",
+      desc: "Meningkatkan prioritas z-index pop-up kirim manual ke lapisan paling depan (z-150) sehingga tidak lagi tertumpuk di belakang detail faktur dan dapat ditutup dengan mulus tanpa kendala layar terkunci di smartphone.",
+      badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Transparansi Status Server & WhatsApp di Akun",
-      desc: "Antarmuka akun kini membedakan secara tegas status 'Server Laptop' dan 'WhatsApp Terhubung / Belum Siap' serta menampilkan alasan kendala secara transparan di jendela Cek Status.",
+      title: "Auto-Scroll & Loading Responsif Kirim Ulang",
+      desc: "Menekan tombol Kirim Ulang kini otomatis menggulirkan layar HP secara halus ke tombol aksi bawah serta menampilkan animasi loading putar instan langsung pada tombol yang diklik.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Respons Cepat Gagal Kirim (Fail-Fast Timeout)",
-      desc: "Menghilangkan jeda tunggu buta saat koneksi WhatsApp belum siap, sehingga staf kasir tidak perlu menunggu lama dan langsung dialihkan ke opsi kirim manual secara instan.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Auto-Close Modal Faktur Mobile Saat Sukses",
+      desc: "Setelah invoice berhasil terkirim ke WhatsApp, sistem menampilkan konfirmasi sukses dan otomatis menutup lembar detail faktur di HP, mengembalikan kasir langsung ke tab Riwayat.",
+      badge: "Fitur",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.7.4",
+    versionLabel: "v3.7.4",
+    releaseDate: "24 November 2026",
+    title: "Pembersihan Tuntas Sesi Chrome & Peningkatan Keandalan WhatsApp Service",
+    subtitle: "Mekanisme auto-cleanup proses Chrome hantu, pembersihan file lock, dan fail-fast timeout pada pengiriman invoice PDF",
+    highlights: [
+      {
+        title: "Pembersihan Tuntas Sesi & Anti-Lock WhatsApp",
+        desc: "Script nyalakan dan matikan server WhatsApp kini otomatis mematikan proses Chrome hantu dan menghapus stale lock file, menjamin server langsung aktif dan terkoneksi tanpa perlu matikan-nyalakan berulang kali.",
+        badge: "Peningkatan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Transparansi Status Server & WhatsApp di Akun",
+        desc: "Antarmuka akun kini membedakan secara tegas status 'Server Laptop' dan 'WhatsApp Terhubung / Belum Siap' serta menampilkan alasan kendala secara transparan di jendela Cek Status.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Respons Cepat Gagal Kirim (Fail-Fast Timeout)",
+        desc: "Menghilangkan jeda tunggu buta saat koneksi WhatsApp belum siap, sehingga staf kasir tidak perlu menunggu lama dan langsung dialihkan ke opsi kirim manual secara instan.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+    ],
+  },
   {
     version: "3.7.3",
     versionLabel: "v3.7.3",

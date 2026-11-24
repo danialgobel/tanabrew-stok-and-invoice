@@ -106,7 +106,7 @@ export default function WhatsAppFallbackModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 rounded-2xl">
+      <DialogContent className="z-[150] max-w-md p-6 rounded-2xl" overlayClassName="z-[140]">
         <DialogHeader className="space-y-1">
           <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
             <div className="h-9 w-9 rounded-xl bg-amber-500/15 flex items-center justify-center">
