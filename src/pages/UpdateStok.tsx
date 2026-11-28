@@ -43,6 +43,10 @@ const emptyForm = {
   image_url: "",
   web_visible: true,
   web_description: "",
+  origin_region: "",
+  brew_type: "" as "" | "filter" | "espresso" | "both",
+  tasting_notes: "",
+  roast_profile: "",
 };
 type StockFilter = "semua" | "menipis" | "habis";
 
@@ -446,6 +450,10 @@ const UpdateStok = () => {
         image_url: form.image_url.trim(),
         web_visible: form.web_visible,
         web_description: form.web_description.trim(),
+        origin_region: form.origin_region.trim(),
+        brew_type: form.brew_type,
+        tasting_notes: form.tasting_notes.trim(),
+        roast_profile: form.roast_profile.trim(),
       };
       const auditUser = { uid: currentUser.uid, name: userProfile.name, role: userProfile.role };
 
@@ -561,6 +569,10 @@ const UpdateStok = () => {
       image_url: p.image_url ?? "",
       web_visible: p.web_visible !== false,
       web_description: p.web_description ?? "",
+      origin_region: p.origin_region ?? "",
+      brew_type: p.brew_type ?? "",
+      tasting_notes: p.tasting_notes ?? "",
+      roast_profile: p.roast_profile ?? "",
     });
     setEditId(p.id!);
     setEditingProductName(p.nama_barang);
@@ -878,6 +890,65 @@ const UpdateStok = () => {
                 onChange={(e) => setForm({ ...form, web_description: e.target.value })}
                 className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring resize-none"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Asal / Origin (opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Toraja, Sulawesi Selatan"
+                  value={form.origin_region}
+                  onChange={(e) => setForm({ ...form, origin_region: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Rekomendasi Seduh (opsional)
+                </label>
+                <select
+                  value={form.brew_type}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      brew_type: e.target.value as "" | "filter" | "espresso" | "both",
+                    })
+                  }
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">Otomatis / Tidak diatur</option>
+                  <option value="filter">Filter (V60 / Manual Brew)</option>
+                  <option value="espresso">Espresso / Kopi Susu</option>
+                  <option value="both">Filter &amp; Espresso</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Roast Profile (opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Medium / Omni Roast"
+                  value={form.roast_profile}
+                  onChange={(e) => setForm({ ...form, roast_profile: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Tasting Notes (pisahkan koma, opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Dark Chocolate, Caramel, Citrus"
+                  value={form.tasting_notes}
+                  onChange={(e) => setForm({ ...form, tasting_notes: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
             </div>
           </div>
 

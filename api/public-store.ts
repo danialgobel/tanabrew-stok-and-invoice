@@ -192,6 +192,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             harga: Number(data.harga) || 0,
             image_url: typeof data.image_url === "string" ? data.image_url : "",
             web_description: typeof data.web_description === "string" ? data.web_description : "",
+            origin_region: typeof data.origin_region === "string" ? data.origin_region : "",
+            brew_type: typeof data.brew_type === "string" ? data.brew_type : "",
+            tasting_notes: typeof data.tasting_notes === "string" ? data.tasting_notes : "",
+            roast_profile: typeof data.roast_profile === "string" ? data.roast_profile : "",
           };
         })
         .filter((p) => p.nama_barang.trim().length > 0)

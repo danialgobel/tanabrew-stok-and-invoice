@@ -13,6 +13,10 @@ export interface Product {
   image_url?: string;
   web_visible?: boolean;
   web_description?: string;
+  origin_region?: string;
+  brew_type?: "filter" | "espresso" | "both" | "";
+  tasting_notes?: string;
+  roast_profile?: string;
   dibuat_oleh?: string;
   dibuat_oleh_uid?: string;
   dibuat_oleh_role?: string;
