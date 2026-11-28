@@ -73,6 +73,7 @@ export default function PesananWeb() {
 
   const [orders, setOrders] = useState<WebOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"SEMUA" | WebOrderStatus>("SEMUA");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
@@ -87,10 +88,16 @@ export default function PesananWeb() {
       (snap) => {
         const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as WebOrder));
         setOrders(list);
+        setLoadError(null);
         setLoading(false);
       },
       (error) => {
         console.warn("Gagal memuat pesanan web", error);
+        setLoadError(
+          error?.code === "permission-denied"
+            ? "Akses membaca koleksi web_orders ditolak oleh Firestore Rules. Tambahkan rule baca untuk web_orders di Firebase Console."
+            : "Gagal memuat daftar pesanan website dari database."
+        );
         setLoading(false);
       }
     );
@@ -173,6 +180,10 @@ export default function PesananWeb() {
             {[1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-32 w-full rounded-xl" />
             ))}
+          </div>
+        ) : loadError ? (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive">
+            {loadError}
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-2">

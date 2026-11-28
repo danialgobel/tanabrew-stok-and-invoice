@@ -2,7 +2,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { arrayUnion, collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Sparkles, Plus, Printer } from "lucide-react";
+import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Sparkles, Plus, Printer, Globe } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
@@ -114,6 +114,21 @@ const Beranda = () => {
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [showOwnerCommandMode, setShowOwnerCommandMode] = useState(false);
   const [showNotificationHelpModal, setShowNotificationHelpModal] = useState(false);
+  const [newWebOrdersCount, setNewWebOrdersCount] = useState(0);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, "web_orders"),
+      where("status", "==", "BARU"),
+      limit(20)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => setNewWebOrdersCount(snap.size),
+      () => setNewWebOrdersCount(0)
+    );
+    return () => unsub();
+  }, []);
   const shouldShowWelcomeFromRoute = Boolean((location.state as { showWelcomeAnimation?: boolean } | null)?.showWelcomeAnimation);
   const shouldShowWelcome = shouldShowWelcomeFromRoute || hasWelcomeAnimationFlag();
   const [showWelcomeAnimation, setShowWelcomeAnimation] = useState(() => shouldShowWelcome);
@@ -1534,6 +1549,40 @@ const Beranda = () => {
                 </button>
               </div>
             )}
+
+            {/* Shortcut Pesanan Website (utama untuk akses HP) */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(12);
+                navigate("/pesanan-web");
+              }}
+              className="w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.98] order-3 lg:order-none"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Globe size={17} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground truncate">
+                    Pesanan Website
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {newWebOrdersCount > 0
+                      ? `${newWebOrdersCount} pesanan baru menunggu konfirmasi`
+                      : "Pantau order masuk dari website jualan"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {newWebOrdersCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
+                    {newWebOrdersCount}
+                  </span>
+                )}
+                <ChevronRight size={16} className="text-primary" />
+              </div>
+            </button>
 
             {/* Ringkasan Cepat Hari Ini & Bulanan */}
             <div className="tanabrew-waterfall-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2.5 order-4 lg:order-none">

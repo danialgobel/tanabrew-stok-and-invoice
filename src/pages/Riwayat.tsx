@@ -16,7 +16,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
-import { Activity, Download, Edit, Eye, FileText, Package, Printer, RotateCcw, Search, Trash2, X, Smartphone, Receipt, Share2, Copy, ExternalLink, Coffee, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Activity, Download, Edit, Eye, FileText, Globe, Package, Printer, RotateCcw, Search, Trash2, X, Smartphone, Receipt, Share2, Copy, ExternalLink, Coffee, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { addActivityLog } from "@/lib/activityLog";
 import { triggerHaptic } from "@/lib/haptics";
@@ -1744,6 +1744,14 @@ const Riwayat = () => {
             Laporan lengkap penjualan invoice, mutasi stok antar cabang, dan log audit aktivitas tim.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => navigate("/pesanan-web")}
+          className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-xl border border-primary/25 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors"
+        >
+          <Globe size={14} />
+          <span>Pesanan Website</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-3 gap-2 mb-4">
