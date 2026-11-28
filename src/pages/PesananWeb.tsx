@@ -1,0 +1,300 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { isAdminRole } from "@/lib/roleUtils";
+import type { WebOrder, WebOrderStatus } from "@/types";
+import { Skeleton } from "@/components/Skeleton";
+import { Globe, MessageCircle, ArrowLeft, Package, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+const STATUS_BADGES: Record<WebOrderStatus, { label: string; className: string }> = {
+  BARU: {
+    label: "Baru",
+    className: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+  },
+  DIPROSES: {
+    label: "Diproses",
+    className: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+  },
+  SELESAI: {
+    label: "Selesai",
+    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+  },
+  BATAL: {
+    label: "Batal",
+    className: "bg-destructive/15 text-destructive border-destructive/25",
+  },
+};
+
+const fmt = (n: number) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
+
+const formatOrderTime = (ts: unknown): string => {
+  if (!ts) return "-";
+  try {
+    if (typeof (ts as { toDate?: () => Date }).toDate === "function") {
+      return new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format((ts as { toDate: () => Date }).toDate());
+    }
+    return String(ts);
+  } catch {
+    return "-";
+  }
+};
+
+const normalizeWaPhone = (raw: string) => {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  if (digits.startsWith("62")) return digits;
+  return `62${digits}`;
+};
+
+export default function PesananWeb() {
+  const navigate = useNavigate();
+  const { userProfile, currentUser } = useAuth();
+  const { toast } = useToast();
+  const canManage = isAdminRole(userProfile?.role, currentUser?.email);
+
+  const [orders, setOrders] = useState<WebOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<"SEMUA" | WebOrderStatus>("SEMUA");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, "web_orders"),
+      orderBy("created_at", "desc"),
+      limit(50)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as WebOrder));
+        setOrders(list);
+        setLoading(false);
+      },
+      (error) => {
+        console.warn("Gagal memuat pesanan web", error);
+        setLoading(false);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  const filteredOrders = useMemo(() => {
+    if (statusFilter === "SEMUA") return orders;
+    return orders.filter((o) => o.status === statusFilter);
+  }, [orders, statusFilter]);
+
+  const handleStatusChange = async (order: WebOrder, nextStatus: WebOrderStatus) => {
+    if (!order.id || !canManage) return;
+    setUpdatingId(order.id);
+    try {
+      await updateDoc(doc(db, "web_orders", order.id), {
+        status: nextStatus,
+        updated_at: serverTimestamp(),
+        updated_by: userProfile?.name || currentUser?.email || "Admin",
+      });
+      toast({
+        title: "Status Diperbarui",
+        description: `Pesanan ${order.order_code || ""} ditandai ${STATUS_BADGES[nextStatus].label}.`,
+      });
+    } catch {
+      toast({
+        title: "Gagal",
+        description: "Tidak dapat memperbarui status pesanan.",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-28 lg:pb-10">
+      <div className="mx-auto max-w-5xl px-4 pt-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card hover:bg-muted transition-colors"
+              aria-label="Kembali ke Beranda"
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <div>
+              <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
+                <Globe size={18} className="text-primary" />
+                Pesanan Website
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Daftar pesanan dari website jualan. Klik Balas WA untuk konfirmasi ke pembeli.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["SEMUA", "BARU", "DIPROSES", "SELESAI", "BATAL"] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
+                statusFilter === status
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              {status === "SEMUA" ? `Semua (${orders.length})` : STATUS_BADGES[status].label}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-32 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-2">
+            <Package size={28} className="mx-auto text-muted-foreground/50" />
+            <p className="text-sm font-semibold text-foreground">Belum ada pesanan website</p>
+            <p className="text-xs text-muted-foreground">
+              Pesanan dari pembeli di website jualan Tanabrew akan otomatis muncul di sini.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredOrders.map((order) => {
+              const badge = STATUS_BADGES[order.status] || STATUS_BADGES.BARU;
+              const waPhone = normalizeWaPhone(order.customer_phone || "");
+              const waReplyText = encodeURIComponent(
+                `Halo ${order.customer_name}, terima kasih sudah memesan di Tanabrew (${order.order_code || ""}). Kami konfirmasi pesanan Anda ya.`
+              );
+
+              return (
+                <div
+                  key={order.id}
+                  className="rounded-2xl border border-border bg-card p-4 space-y-3 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-mono font-bold text-primary">
+                          {order.order_code || order.id}
+                        </span>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="text-sm font-bold text-foreground mt-1">
+                        {order.customer_name} •{" "}
+                        <span className="font-normal text-muted-foreground">{order.customer_phone}</span>
+                      </p>
+                      {order.customer_address && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Alamat: {order.customer_address}
+                        </p>
+                      )}
+                      {order.notes && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Catatan: {order.notes}
+                        </p>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-foreground">
+                        {fmt(order.total_estimated)}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatOrderTime(order.created_at)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-muted/40 p-2.5 space-y-1">
+                    {order.items?.map((item, idx) => (
+                      <div
+                        key={`${item.product_id || idx}-${idx}`}
+                        className="flex items-center justify-between text-xs"
+                      >
+                        <span className="text-foreground font-medium">
+                          {item.nama_barang} <span className="text-muted-foreground">x{item.jumlah}</span>
+                        </span>
+                        <span className="text-muted-foreground">{fmt(item.subtotal)}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {waPhone ? (
+                      <a
+                        href={`https://wa.me/${waPhone}?text=${waReplyText}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                      >
+                        <MessageCircle size={13} />
+                        Balas WA Pelanggan
+                      </a>
+                    ) : (
+                      <span />
+                    )}
+
+                    {canManage && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={updatingId === order.id || order.status === "DIPROSES"}
+                          onClick={() => handleStatusChange(order, "DIPROSES")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 disabled:opacity-40"
+                        >
+                          <Clock size={12} /> Proses
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingId === order.id || order.status === "SELESAI"}
+                          onClick={() => handleStatusChange(order, "SELESAI")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-40"
+                        >
+                          <CheckCircle2 size={12} /> Selesai
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingId === order.id || order.status === "BATAL"}
+                          onClick={() => handleStatusChange(order, "BATAL")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive disabled:opacity-40"
+                        >
+                          <XCircle size={12} /> Batal
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

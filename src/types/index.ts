@@ -10,6 +10,9 @@ export interface Product {
   total_stok: number;
   harga: number;
   harga_b2b?: number;
+  image_url?: string;
+  web_visible?: boolean;
+  web_description?: string;
   dibuat_oleh?: string;
   dibuat_oleh_uid?: string;
   dibuat_oleh_role?: string;
@@ -102,4 +105,30 @@ export interface StockMovement {
   user_name?: string;
   user_role?: string;
   created_at?: unknown;
+}
+
+export interface WebOrderItem {
+  product_id: string;
+  nama_barang: string;
+  harga: number;
+  jumlah: number;
+  subtotal: number;
+}
+
+export type WebOrderStatus = "BARU" | "DIPROSES" | "SELESAI" | "BATAL";
+
+export interface WebOrder {
+  id?: string;
+  order_code?: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_address?: string;
+  notes?: string;
+  items: WebOrderItem[];
+  total_estimated: number;
+  status: WebOrderStatus;
+  source?: string;
+  created_at?: unknown;
+  updated_at?: unknown;
+  updated_by?: string;
 }

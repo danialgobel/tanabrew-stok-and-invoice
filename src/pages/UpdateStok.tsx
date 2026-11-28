@@ -6,7 +6,8 @@ import { addStockMovement } from "@/lib/stockMovement";
 import { useProducts } from "@/hooks/useProducts";
 import { useAuth } from "@/context/AuthContext";
 import type { Product } from "@/types";
-import { Pencil, Printer, RotateCcw, Search, Trash2, Plus, ArrowLeft, X, ArrowRightLeft, AlertTriangle, Tag, Coffee, Package } from "lucide-react";
+import { Pencil, Printer, RotateCcw, Search, Trash2, Plus, ArrowLeft, X, ArrowRightLeft, AlertTriangle, Tag, Coffee, Package, Upload, Globe, Image as ImageIcon, Loader2 } from "lucide-react";
+import { uploadProductImageToCloudinary } from "@/lib/cloudinaryUpload";
 import { useToast } from "@/hooks/use-toast";
 import { printStockReport } from "@/lib/reportPrint";
 import { Skeleton } from "@/components/Skeleton";
@@ -39,6 +40,9 @@ const emptyForm = {
   stok_lombok: 0,
   harga: 0,
   harga_b2b: 0,
+  image_url: "",
+  web_visible: true,
+  web_description: "",
 };
 type StockFilter = "semua" | "menipis" | "habis";
 
@@ -80,7 +84,9 @@ const UpdateStok = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
   const [editingProductName, setEditingProductName] = useState("");
   const [highlightEditForm, setHighlightEditForm] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
 
   // Transfer Stok feature state
@@ -437,6 +443,9 @@ const UpdateStok = () => {
         total_stok: totalStok,
         harga: Number(form.harga) || 0,
         harga_b2b: Number(form.harga_b2b) || 0,
+        image_url: form.image_url.trim(),
+        web_visible: form.web_visible,
+        web_description: form.web_description.trim(),
       };
       const auditUser = { uid: currentUser.uid, name: userProfile.name, role: userProfile.role };
 
@@ -549,6 +558,9 @@ const UpdateStok = () => {
       stok_lombok: p.stok_lombok,
       harga: p.harga,
       harga_b2b: p.harga_b2b ?? 0,
+      image_url: p.image_url ?? "",
+      web_visible: p.web_visible !== false,
+      web_description: p.web_description ?? "",
     });
     setEditId(p.id!);
     setEditingProductName(p.nama_barang);
@@ -759,9 +771,119 @@ const UpdateStok = () => {
             <p className="text-xs text-muted-foreground">Total Stok</p>
             <p className="text-lg font-bold text-primary">{totalStok}</p>
           </div>
+
+          {/* Pengaturan Website Jualan */}
+          <div className="rounded-xl border border-border/80 bg-muted/25 p-3 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Globe size={14} className="text-primary" />
+                <span>Tampilan di Website Jualan</span>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={form.web_visible}
+                  onChange={(e) => setForm({ ...form, web_visible: e.target.checked })}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                />
+                <span>Tampilkan di Website</span>
+              </label>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="relative h-16 w-16 shrink-0 rounded-lg border border-border bg-background overflow-hidden flex items-center justify-center">
+                {form.image_url ? (
+                  <img
+                    src={form.image_url}
+                    alt="Preview produk"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImageIcon size={20} className="text-muted-foreground/50" />
+                )}
+              </div>
+
+              <div className="flex-1 w-full space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      setUploadingImage(true);
+                      try {
+                        const url = await uploadProductImageToCloudinary(file);
+                        setForm((prev) => ({ ...prev, image_url: url }));
+                        toast({
+                          title: "Foto Berhasil Disimpan",
+                          description: "Foto produk siap tampil di website jualan.",
+                        });
+                      } catch (err) {
+                        toast({
+                          title: "Gagal Mengunggah Foto",
+                          description: err instanceof Error ? err.message : "Terjadi kendala saat upload.",
+                          variant: "destructive",
+                        });
+                      } finally {
+                        setUploadingImage(false);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/15 disabled:opacity-50"
+                  >
+                    {uploadingImage ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin" />
+                        Sedang Mengupload Foto...
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={13} />
+                        {form.image_url ? "Ganti Foto Produk" : "Pilih Foto Produk"}
+                      </>
+                    )}
+                  </button>
+                  {form.image_url && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, image_url: "" }))}
+                      className="inline-flex items-center gap-1 rounded-lg border border-destructive/25 bg-destructive/10 px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/15"
+                    >
+                      <X size={12} /> Hapus Foto
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Foto akan otomatis tampil di katalog website jualan Tanabrew.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] text-muted-foreground mb-1 block">
+                Catatan Produk di Website (opsional)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Contoh: Rasa cokelat dan buah segar, cocok untuk kopi susu atau seduh manual."
+                value={form.web_description}
+                onChange={(e) => setForm({ ...form, web_description: e.target.value })}
+                className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              />
+            </div>
+          </div>
+
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploadingImage}
             className="w-full bg-primary text-primary-foreground rounded-lg py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {saving ? (editId ? "Menyimpan Perubahan..." : "Menyimpan...") : editId ? "Simpan Perubahan" : "Simpan"}
@@ -991,9 +1113,23 @@ const UpdateStok = () => {
                 filteredProducts.map((p) => (
                   <tr key={p.id} className={`border-t border-border ${stockState(p.total_stok || 0).rowClass}`}>
                     <td className="px-2 py-2 text-xs">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-medium text-foreground">{p.nama_barang}</span>
+                      <div className="flex items-start gap-2">
+                        {p.image_url && (
+                          <img
+                            src={p.image_url}
+                            alt={p.nama_barang}
+                            className="h-9 w-9 shrink-0 rounded-md object-cover border border-border"
+                            loading="lazy"
+                          />
+                        )}
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-medium text-foreground">{p.nama_barang}</span>
+                            {p.web_visible === false && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
+                                Tidak Tampil di Web
+                              </span>
+                            )}
                           {getProductDivision(p) === "Roastery" ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
                               <Coffee size={10} /> Roastery
@@ -1009,6 +1145,7 @@ const UpdateStok = () => {
                             {stockState(p.total_stok || 0).label}
                           </span>
                         )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-2 py-2 text-center text-xs">{p.stok_jogja}</td>

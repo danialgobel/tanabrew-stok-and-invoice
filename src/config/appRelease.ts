@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.7.5",
-  versionLabel: "v3.7.5",
-  releaseDate: "24 November 2026",
-  title: "Penyempurnaan Dialog Kirim Manual & Alur Pengiriman WhatsApp Mobile",
-  subtitle: "Peningkatan prioritas lapisan modal (z-150), auto-scroll halus ke tombol aksi, dan penutupan otomatis lembar faktur saat dokumen sukses terkirim",
+  version: "3.8.0",
+  versionLabel: "v3.8.0",
+  releaseDate: "28 November 2026",
+  title: "Integrasi Katalog Website Resmi (.com) & Upload Foto Produk Cloudinary",
+  subtitle: "Menambahkan upload foto produk terkompresi, pengaturan visibilitas website, API katalog publik, dan halaman monitoring Pesanan Web",
   highlights: [
     {
-      title: "Lapisan Dialog Paling Depan (Anti-Freeze Kirim Manual)",
-      desc: "Meningkatkan prioritas z-index pop-up kirim manual ke lapisan paling depan (z-150) sehingga tidak lagi tertumpuk di belakang detail faktur dan dapat ditutup dengan mulus tanpa kendala layar terkunci di smartphone.",
-      badge: "Perbaikan",
+      title: "Upload Foto Produk ke Cloudinary",
+      desc: "Admin dan Owner kini dapat mengunggah foto per produk langsung dari halaman Update Stok dengan kompresi otomatis di browser, preview instan, dan toggle tampil di website.",
+      badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Auto-Scroll & Loading Responsif Kirim Ulang",
-      desc: "Menekan tombol Kirim Ulang kini otomatis menggulirkan layar HP secara halus ke tombol aksi bawah serta menampilkan animasi loading putar instan langsung pada tombol yang diklik.",
-      badge: "Peningkatan",
+      title: "API Katalog & Order Website (/api/public-store)",
+      desc: "Menyediakan endpoint publik aman untuk menyinkronkan stok gabungan dan harga retail ke website resmi, serta menerima notifikasi pesanan WA masuk.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Auto-Close Modal Faktur Mobile Saat Sukses",
-      desc: "Setelah invoice berhasil terkirim ke WhatsApp, sistem menampilkan konfirmasi sukses dan otomatis menutup lembar detail faktur di HP, mengembalikan kasir langsung ke tab Riwayat.",
-      badge: "Fitur",
+      title: "Halaman Monitoring Pesanan Web",
+      desc: "Menambahkan halaman Pesanan Web untuk memantau order masuk dari website resmi secara real-time beserta tombol balas WhatsApp langsung.",
+      badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.7.5",
+    versionLabel: "v3.7.5",
+    releaseDate: "24 November 2026",
+    title: "Penyempurnaan Dialog Kirim Manual & Alur Pengiriman WhatsApp Mobile",
+    subtitle: "Peningkatan prioritas lapisan modal (z-150), auto-scroll halus ke tombol aksi, dan penutupan otomatis lembar faktur saat dokumen sukses terkirim",
+    highlights: [
+      {
+        title: "Lapisan Dialog Paling Depan (Anti-Freeze Kirim Manual)",
+        desc: "Meningkatkan prioritas z-index pop-up kirim manual ke lapisan paling depan (z-150) sehingga tidak lagi tertumpuk di belakang detail faktur dan dapat ditutup dengan mulus tanpa kendala layar terkunci di smartphone.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Auto-Scroll & Loading Responsif Kirim Ulang",
+        desc: "Menekan tombol Kirim Ulang kini otomatis menggulirkan layar HP secara halus ke tombol aksi bawah serta menampilkan animasi loading putar instan langsung pada tombol yang diklik.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Auto-Close Modal Faktur Mobile Saat Sukses",
+        desc: "Setelah invoice berhasil terkirim ke WhatsApp, sistem menampilkan konfirmasi sukses dan otomatis menutup lembar detail faktur di HP, mengembalikan kasir langsung ke tab Riwayat.",
+        badge: "Fitur",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.7.4",
     versionLabel: "v3.7.4",

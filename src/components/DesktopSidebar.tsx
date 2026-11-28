@@ -13,6 +13,7 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  Globe,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -113,6 +114,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     { path: "/update-stok", label: "Update Stok", icon: Package, desc: "Gudang & Inventaris" },
     { path: "/cetak-invoice", label: "Cetak Invoice", icon: FileText, desc: "Kasir & Transaksi" },
     { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid, desc: "Laporan & Log" },
+    { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, desc: "Order masuk dari web" },
     { path: "/obrolan", label: "Obrolan Tim", icon: MessageSquare, badge: hasUnreadChat, desc: "Pesan & Koordinasi" },
     { path: "/akun", label: "Akun Saya", icon: User, desc: "Profil & Pengaturan" },
     ...(isOwnerOrDev
