@@ -26,6 +26,8 @@ type FirebaseServiceAccountJson = {
 interface OrderItemInput {
   product_id?: unknown;
   nama_barang?: unknown;
+  variant_label?: unknown;
+  grind?: unknown;
   harga?: unknown;
   jumlah?: unknown;
   subtotal?: unknown;
@@ -36,6 +38,7 @@ interface WebOrderPayload {
   customer_phone?: unknown;
   customer_address?: unknown;
   notes?: unknown;
+  company_website?: unknown;
   items?: unknown;
   total_estimated?: unknown;
 }
@@ -52,6 +55,7 @@ const getHeader = (req: ApiRequest, name: string) => {
 const isAllowedOrigin = (origin: string) => {
   if (!origin) return false;
   if (/^https:\/\/tanabrew-web(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  if (/^https:\/\/tanabrew-website(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
   if (/^https:\/\/(www\.)?tanabrew\.com$/i.test(origin)) return true;
   if (/^https:\/\/tanabrew-stok-and-invoice(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
   if (/^http:\/\/localhost:\d+$/i.test(origin)) return true;
@@ -72,8 +76,6 @@ const applyCorsHeaders = (req: ApiRequest, res: ApiResponse) => {
   const origin = getHeader(req, "origin") || "";
   if (isAllowedOrigin(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
-  } else {
-    res.setHeader("Access-Control-Allow-Origin", "*");
   }
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -235,43 +237,31 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   if (req.method === "POST") {
+    const reqOrigin = getHeader(req, "origin") || "";
+    if (reqOrigin && !isAllowedOrigin(reqOrigin)) {
+      return res.status(403).json({ success: false, error: "Origin tidak diizinkan." });
+    }
+
     const body = parseBody(req.body);
     if (!body) {
       return res.status(400).json({ success: false, error: "Payload tidak valid." });
     }
 
-    const customerName = String(body.customer_name || "").trim();
-    const customerPhone = String(body.customer_phone || "").trim();
-    const customerAddress = String(body.customer_address || "").trim();
-    const notes = String(body.notes || "").trim();
-    const rawItems = Array.isArray(body.items) ? (body.items as OrderItemInput[]) : [];
+    // Honeypot check against automated bots
+    if (String(body.company_website || "").trim().length > 0) {
+      return res.status(400).json({ success: false, error: "Permintaan ditolak." });
+    }
+
+    const customerName = String(body.customer_name || "").trim().slice(0, 100);
+    const customerPhone = String(body.customer_phone || "").trim().slice(0, 30);
+    const customerAddress = String(body.customer_address || "").trim().slice(0, 400);
+    const notes = String(body.notes || "").trim().slice(0, 400);
+    const rawItems = Array.isArray(body.items) ? (body.items as OrderItemInput[]).slice(0, 30) : [];
 
     if (!customerName || !customerPhone) {
       return res.status(400).json({
         success: false,
         error: "Nama dan nomor WhatsApp wajib diisi.",
-      });
-    }
-
-    const items = rawItems
-      .map((item) => {
-        const jumlah = Math.max(1, Math.floor(Number(item.jumlah) || 0));
-        const harga = Math.max(0, Number(item.harga) || 0);
-        const subtotal = Math.max(0, Number(item.subtotal) || harga * jumlah);
-        return {
-          product_id: String(item.product_id || ""),
-          nama_barang: String(item.nama_barang || "").trim(),
-          harga,
-          jumlah,
-          subtotal,
-        };
-      })
-      .filter((item) => item.nama_barang.length > 0 && item.jumlah > 0);
-
-    if (items.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: "Minimal satu produk harus dipilih.",
       });
     }
 
@@ -294,9 +284,73 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     }
 
-    const totalEstimated =
-      Number(body.total_estimated) ||
-      items.reduce((acc, item) => acc + item.subtotal, 0);
+    const candidateItems = rawItems
+      .map((item) => ({
+        product_id: String(item.product_id || "").trim(),
+        variant_label: String(item.variant_label || "").trim().slice(0, 40),
+        grind: String(item.grind || "").trim().slice(0, 40),
+        jumlah: Math.min(99, Math.max(1, Math.floor(Number(item.jumlah) || 0))),
+      }))
+      .filter((item) => item.product_id.length > 0 && item.jumlah > 0);
+
+    if (candidateItems.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Minimal satu produk harus dipilih.",
+      });
+    }
+
+    // Recompute authoritative product names & prices directly from Firestore
+    const verifiedItems: {
+      product_id: string;
+      nama_barang: string;
+      variant_label: string;
+      grind: string;
+      harga: number;
+      jumlah: number;
+      subtotal: number;
+    }[] = [];
+
+    for (const item of candidateItems) {
+      const snap = await db.collection("products").doc(item.product_id).get();
+      if (!snap.exists) continue;
+      const pData = snap.data() || {};
+      if (pData.is_system_config || pData.web_visible === false) continue;
+
+      let unitPrice = Math.max(0, Number(pData.harga) || 0);
+      if (item.variant_label && Array.isArray(pData.web_variants)) {
+        const matched = pData.web_variants.find(
+          (v: { label?: unknown; price?: unknown }) =>
+            String(v?.label || "").trim().toLowerCase() === item.variant_label.toLowerCase()
+        );
+        if (matched && Number(matched.price) > 0) {
+          unitPrice = Math.max(0, Number(matched.price) || 0);
+        }
+      }
+
+      const namaBarang = String(pData.nama_barang || "").trim();
+      if (!namaBarang || unitPrice <= 0) continue;
+
+      verifiedItems.push({
+        product_id: snap.id,
+        nama_barang: namaBarang,
+        variant_label: item.variant_label,
+        grind: item.grind,
+        harga: unitPrice,
+        jumlah: item.jumlah,
+        subtotal: unitPrice * item.jumlah,
+      });
+    }
+
+    if (verifiedItems.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Produk yang dipilih tidak valid atau sedang tidak tersedia.",
+      });
+    }
+
+    const items = verifiedItems;
+    const totalEstimated = items.reduce((acc, item) => acc + item.subtotal, 0);
     const orderCode = generateOrderCode();
 
     try {

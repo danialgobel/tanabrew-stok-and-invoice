@@ -1,6 +1,6 @@
 import type { App } from "firebase-admin/app";
 
-type VisitorEventType = "VISIT_PRICELIST" | "VISIT_SHOPEE";
+type VisitorEventType = "VISIT_PRICELIST" | "VISIT_SHOPEE" | "VISIT_WEB";
 
 type ApiRequest = {
   method?: string;
@@ -24,9 +24,11 @@ type FirebaseServiceAccountJson = {
   privateKey?: string;
 };
 
-// Rate limit: 30 seconds cooldown per IP per event type
+// Rate limit: 30 seconds cooldown per IP per event type; 5 minutes global throttle for VISIT_WEB
 const COOLDOWN_MS = 30 * 1000;
+const GLOBAL_VISIT_WEB_COOLDOWN_MS = 5 * 60 * 1000;
 const cooldownStore = new Map<string, number>();
+let lastGlobalWebVisitAt = 0;
 let firebaseAdminAppPromise: Promise<App> | null = null;
 
 const getHeader = (req: ApiRequest, name: string) => {
@@ -117,7 +119,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const body = parseBody(req.body);
   const event = body?.event;
 
-  if (event !== "VISIT_PRICELIST" && event !== "VISIT_SHOPEE") {
+  if (event !== "VISIT_PRICELIST" && event !== "VISIT_SHOPEE" && event !== "VISIT_WEB") {
     return res.status(400).json({ success: false, error: "Invalid event type" });
   }
 
@@ -137,7 +139,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
+  if (event === "VISIT_WEB" && now - lastGlobalWebVisitAt < GLOBAL_VISIT_WEB_COOLDOWN_MS) {
+    return res.status(200).json({
+      success: true,
+      skipped: true,
+      message: "Global web visitor throttle active",
+    });
+  }
+
   cooldownStore.set(rateLimitKey, now);
+  if (event === "VISIT_WEB") {
+    lastGlobalWebVisitAt = now;
+  }
 
   // Clean old cooldown entries periodically
   if (cooldownStore.size > 2000) {
@@ -150,13 +163,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const origin = getRequestOrigin(req);
   const isPricelist = event === "VISIT_PRICELIST";
-  
-  // Notification Content: Tanpa emot emot sesuai permintaan Owner
-  const notificationTitle = "Tanabrew";
-  const notificationMessage = isPricelist
+  const isWeb = event === "VISIT_WEB";
+
+  // Notification Content: Singkat & tanpa emot
+  const notificationTitle = isWeb ? "Pengunjung Website" : "Tanabrew";
+  const notificationMessage = isWeb
+    ? "seseorang mengunjungi website tanabrew"
+    : isPricelist
     ? "seseorang mengunjungi pricelist"
     : "seseorang mengunjungi shopee tanabrew";
-  const targetUrl = isPricelist
+  const targetUrl = isWeb
+    ? "https://tanabrew-website.vercel.app"
+    : isPricelist
     ? (origin ? `${origin}/pricelist` : "https://tanabrew-stok-and-invoice.vercel.app/pricelist")
     : "https://id.shp.ee/qYbNbEvQ";
 
@@ -213,9 +231,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       await db.collection("activity_logs").add({
         action: event,
         description: notificationMessage,
-        target_type: "pricelist",
+        target_type: isWeb ? "website" : "pricelist",
         target_id: "public",
-        target_name: isPricelist ? "Price List" : "Shopee Store",
+        target_name: isWeb ? "Tanabrew Website" : isPricelist ? "Price List" : "Shopee Store",
         user_id: "visitor",
         user_name: "Pengunjung",
         user_role: "visitor",
