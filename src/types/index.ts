@@ -1,5 +1,10 @@
 export type ProductDivision = "Roastery" | "Warehouse";
 
+export interface ProductWebVariant {
+  label: string;
+  price: number;
+}
+
 export interface Product {
   id?: string;
   nama_barang: string;
@@ -13,10 +18,16 @@ export interface Product {
   image_url?: string;
   web_visible?: boolean;
   web_description?: string;
+  web_weight?: string;
+  web_variants?: ProductWebVariant[];
   origin_region?: string;
   brew_type?: "filter" | "espresso" | "both" | "";
+  coffee_process?: string;
+  varietal?: string;
+  altitude?: string;
   tasting_notes?: string;
   roast_profile?: string;
+  roaster_notes?: string;
   dibuat_oleh?: string;
   dibuat_oleh_uid?: string;
   dibuat_oleh_role?: string;

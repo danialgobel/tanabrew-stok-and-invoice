@@ -43,10 +43,16 @@ const emptyForm = {
   image_url: "",
   web_visible: true,
   web_description: "",
+  web_weight: "",
+  web_variants: [] as { label: string; price: number }[],
   origin_region: "",
   brew_type: "" as "" | "filter" | "espresso" | "both",
+  coffee_process: "",
+  varietal: "",
+  altitude: "",
   tasting_notes: "",
   roast_profile: "",
+  roaster_notes: "",
 };
 type StockFilter = "semua" | "menipis" | "habis";
 
@@ -434,10 +440,22 @@ const UpdateStok = () => {
       return;
     }
 
+    if (!editId && form.web_visible && !form.web_weight.trim()) {
+      toast({
+        title: "Berat Kemasan Wajib Diisi",
+        description: "Isi kolom Berat / Kemasan Utama (mis. 200g, 1kg, atau 500ml) jika produk ditampilkan di website.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSaving(true);
     triggerHaptic(15);
     try {
       const assignedDivision = form.divisi || getProductDivision({ kategori: form.kategori, nama_barang: form.nama_barang });
+      const cleanVariants = (form.web_variants || [])
+        .map((v) => ({ label: v.label.trim(), price: Math.max(0, Number(v.price) || 0) }))
+        .filter((v) => v.label.length > 0 && v.price > 0);
       const data = {
         nama_barang: form.nama_barang.trim(),
         kategori: form.kategori || "Kopi Biji (Beans)",
@@ -450,10 +468,16 @@ const UpdateStok = () => {
         image_url: form.image_url.trim(),
         web_visible: form.web_visible,
         web_description: form.web_description.trim(),
+        web_weight: form.web_weight.trim(),
+        web_variants: cleanVariants,
         origin_region: form.origin_region.trim(),
         brew_type: form.brew_type,
+        coffee_process: form.coffee_process.trim(),
+        varietal: form.varietal.trim(),
+        altitude: form.altitude.trim(),
         tasting_notes: form.tasting_notes.trim(),
         roast_profile: form.roast_profile.trim(),
+        roaster_notes: form.roaster_notes.trim(),
       };
       const auditUser = { uid: currentUser.uid, name: userProfile.name, role: userProfile.role };
 
@@ -569,10 +593,16 @@ const UpdateStok = () => {
       image_url: p.image_url ?? "",
       web_visible: p.web_visible !== false,
       web_description: p.web_description ?? "",
+      web_weight: p.web_weight ?? "",
+      web_variants: Array.isArray(p.web_variants) ? p.web_variants.map((v) => ({ ...v })) : [],
       origin_region: p.origin_region ?? "",
       brew_type: p.brew_type ?? "",
+      coffee_process: p.coffee_process ?? "",
+      varietal: p.varietal ?? "",
+      altitude: p.altitude ?? "",
       tasting_notes: p.tasting_notes ?? "",
       roast_profile: p.roast_profile ?? "",
+      roaster_notes: p.roaster_notes ?? "",
     });
     setEditId(p.id!);
     setEditingProductName(p.nama_barang);
@@ -895,6 +925,30 @@ const UpdateStok = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <div>
                 <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Berat / Kemasan Utama {!editId && form.web_visible ? "*" : "(opsional)"}
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: 200g, 1kg, atau 500ml"
+                  value={form.web_weight}
+                  onChange={(e) => setForm({ ...form, web_weight: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Proses Pascapanen (opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Natural, Washed, HSN, Anaerob"
+                  value={form.coffee_process}
+                  onChange={(e) => setForm({ ...form, coffee_process: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
                   Asal / Origin (opsional)
                 </label>
                 <input
@@ -939,6 +993,30 @@ const UpdateStok = () => {
               </div>
               <div>
                 <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Varietal (opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Lini S, Kartika, Mix"
+                  value={form.varietal}
+                  onChange={(e) => setForm({ ...form, varietal: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
+                  Altitude / Ketinggian (opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: 1.400 - 1.600 mdpl"
+                  value={form.altitude}
+                  onChange={(e) => setForm({ ...form, altitude: e.target.value })}
+                  className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1 block">
                   Tasting Notes (pisahkan koma, opsional)
                 </label>
                 <input
@@ -949,6 +1027,107 @@ const UpdateStok = () => {
                   className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] text-muted-foreground mb-1 block">
+                Catatan Roaster / Story (opsional, tampil di halaman detail website)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Contoh: Cocok diseduh di suhu 91C, rasio 1:15 untuk rasa manis buah yang lebih keluar."
+                value={form.roaster_notes}
+                onChange={(e) => setForm({ ...form, roaster_notes: e.target.value })}
+                className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              />
+            </div>
+
+            <div className="rounded-lg border border-border bg-background/70 p-2.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[11px] font-semibold text-foreground">
+                  Varian Ukuran &amp; Harga Website (opsional)
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {["100g", "200g", "500g", "1kg"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        if (form.web_variants.some((v) => v.label.toLowerCase() === preset.toLowerCase())) return;
+                        setForm((prev) => ({
+                          ...prev,
+                          web_variants: [...prev.web_variants, { label: preset, price: Number(prev.harga) || 0 }],
+                        }));
+                      }}
+                      className="rounded border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/15"
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        web_variants: [...prev.web_variants, { label: "", price: Number(prev.harga) || 0 }],
+                      }))
+                    }
+                    className="rounded border border-dashed border-primary px-2 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/10"
+                  >
+                    + Ukuran Manual
+                  </button>
+                </div>
+              </div>
+
+              {form.web_variants.length > 0 && (
+                <div className="space-y-1.5">
+                  {form.web_variants.map((variant, vIdx) => (
+                    <div key={vIdx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Ukuran (mis. 250g)"
+                        value={variant.label}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            web_variants: prev.web_variants.map((item, idx) =>
+                              idx === vIdx ? { ...item, label: e.target.value } : item
+                            ),
+                          }))
+                        }
+                        className="w-28 rounded-lg border border-input bg-background px-2 py-1 text-xs"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Harga Rp"
+                        value={variant.price || ""}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            web_variants: prev.web_variants.map((item, idx) =>
+                              idx === vIdx ? { ...item, price: Number(e.target.value) || 0 } : item
+                            ),
+                          }))
+                        }
+                        className="flex-1 rounded-lg border border-input bg-background px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            web_variants: prev.web_variants.filter((_, idx) => idx !== vIdx),
+                          }))
+                        }
+                        className="rounded border border-destructive/25 bg-destructive/10 px-2 py-1 text-[10px] font-semibold text-destructive"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1196,11 +1375,15 @@ const UpdateStok = () => {
                         <div className="flex flex-col gap-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-medium text-foreground">{p.nama_barang}</span>
-                            {p.web_visible === false && (
+                            {p.web_visible === false ? (
                               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
                                 Tidak Tampil di Web
                               </span>
-                            )}
+                            ) : !p.web_weight ? (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                                Lengkapi Info Web
+                              </span>
+                            ) : null}
                           {getProductDivision(p) === "Roastery" ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
                               <Coffee size={10} /> Roastery

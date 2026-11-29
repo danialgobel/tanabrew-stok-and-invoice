@@ -182,6 +182,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           const totalStok =
             typeof data.total_stok === "number" ? data.total_stok : stokJogja + stokLombok;
 
+          const rawVariants = Array.isArray(data.web_variants)
+            ? data.web_variants
+                .map((v: unknown) => {
+                  const item = v as { label?: unknown; price?: unknown };
+                  return {
+                    label: String(item?.label || "").trim(),
+                    price: Math.max(0, Number(item?.price) || 0),
+                  };
+                })
+                .filter((v) => v.label.length > 0 && v.price > 0)
+            : [];
+
           // Only expose safe public catalog fields (never harga_b2b or warehouse breakdown)
           return {
             id: doc.id,
@@ -192,10 +204,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             harga: Number(data.harga) || 0,
             image_url: typeof data.image_url === "string" ? data.image_url : "",
             web_description: typeof data.web_description === "string" ? data.web_description : "",
+            web_weight: typeof data.web_weight === "string" ? data.web_weight : "",
+            web_variants: rawVariants,
             origin_region: typeof data.origin_region === "string" ? data.origin_region : "",
             brew_type: typeof data.brew_type === "string" ? data.brew_type : "",
+            coffee_process: typeof data.coffee_process === "string" ? data.coffee_process : "",
+            varietal: typeof data.varietal === "string" ? data.varietal : "",
+            altitude: typeof data.altitude === "string" ? data.altitude : "",
             tasting_notes: typeof data.tasting_notes === "string" ? data.tasting_notes : "",
             roast_profile: typeof data.roast_profile === "string" ? data.roast_profile : "",
+            roaster_notes: typeof data.roaster_notes === "string" ? data.roaster_notes : "",
           };
         })
         .filter((p) => p.nama_barang.trim().length > 0)

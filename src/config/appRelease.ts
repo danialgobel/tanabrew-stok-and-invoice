@@ -15,34 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.8.0",
-  versionLabel: "v3.8.0",
-  releaseDate: "28 November 2026",
-  title: "Integrasi Katalog Website Resmi (.com) & Upload Foto Produk Cloudinary",
-  subtitle: "Menambahkan upload foto produk terkompresi, pengaturan visibilitas website, API katalog publik, dan halaman monitoring Pesanan Web",
+  version: "3.9.0",
+  versionLabel: "v3.9.0",
+  releaseDate: "29 November 2026",
+  title: "Varian Gramasi & Spesifikasi Lengkap Katalog Website",
+  subtitle: "Menambahkan input berat kemasan, varian harga ukuran (preset 100g/200g/500g/1kg + manual), proses, varietal, altitude, dan catatan roaster",
   highlights: [
     {
-      title: "Upload Foto Produk ke Cloudinary",
-      desc: "Admin dan Owner kini dapat mengunggah foto per produk langsung dari halaman Update Stok dengan kompresi otomatis di browser, preview instan, dan toggle tampil di website.",
+      title: "Varian Ukuran & Harga Website (Preset + Manual)",
+      desc: "Owner dapat mengatur berat kemasan utama dan daftar harga varian (100g, 200g, 500g, 1kg, atau ukuran manual) langsung dari Update Stok tanpa mengubah stok kasir.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "API Katalog & Order Website (/api/public-store)",
-      desc: "Menyediakan endpoint publik aman untuk menyinkronkan stok gabungan dan harga retail ke website resmi, serta menerima notifikasi pesanan WA masuk.",
-      badge: "Fitur",
+      title: "Spesifikasi Kopi & Penanda Lengkapi Info Web",
+      desc: "Menambahkan kolom opsional Proses, Varietal, Altitude, serta Catatan Roaster untuk halaman detail produk website, beserta badge pengingat pada produk lama.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Halaman Monitoring Pesanan Web",
-      desc: "Menambahkan halaman Pesanan Web untuk memantau order masuk dari website resmi secara real-time beserta tombol balas WhatsApp langsung.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.8.0",
+    versionLabel: "v3.8.0",
+    releaseDate: "28 November 2026",
+    title: "Integrasi Katalog Website Resmi (.com) & Upload Foto Produk Cloudinary",
+    subtitle: "Menambahkan upload foto produk terkompresi, pengaturan visibilitas website, API katalog publik, dan halaman monitoring Pesanan Web",
+    highlights: [
+      {
+        title: "Upload Foto Produk ke Cloudinary",
+        desc: "Admin dan Owner kini dapat mengunggah foto per produk langsung dari halaman Update Stok dengan kompresi otomatis di browser, preview instan, dan toggle tampil di website.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "API Katalog & Order Website (/api/public-store)",
+        desc: "Menyediakan endpoint publik aman untuk menyinkronkan stok gabungan dan harga retail ke website resmi, serta menerima notifikasi pesanan WA masuk.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Halaman Monitoring Pesanan Web",
+        desc: "Menambahkan halaman Pesanan Web untuk memantau order masuk dari website resmi secara real-time beserta tombol balas WhatsApp langsung.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.7.5",
     versionLabel: "v3.7.5",
