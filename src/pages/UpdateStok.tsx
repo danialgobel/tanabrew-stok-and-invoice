@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/Skeleton";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PullToRefresh from "@/components/PullToRefresh";
 import SquareImageCropModal from "@/components/SquareImageCropModal";
+import StockProductCard from "@/components/StockProductCard";
 import { printPricelist, type PricelistCategory, type PricelistItem } from "@/lib/pricelistPrint";
 import { triggerHaptic } from "@/lib/haptics";
 import { isOwnerRole, isAdminRole, canPrintDocument, getCleanRoleLabel } from "@/lib/roleUtils";
@@ -1338,118 +1339,37 @@ const UpdateStok = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="rounded-xl border border-border overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-primary text-primary-foreground">
-                <th className="px-2 py-2 text-left font-medium">Nama</th>
-                <th className="px-2 py-2 text-center font-medium">Jogja</th>
-                <th className="px-2 py-2 text-center font-medium">Lombok</th>
-                <th className="px-2 py-2 text-center font-medium">Total</th>
-                <th className="px-2 py-2 text-right font-medium">Harga</th>
-                <th className="px-2 py-2 text-center font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, index) => (
-                  <tr key={index} className="border-t border-border">
-                    <td className="px-2 py-3"><Skeleton className="h-4 w-24" /></td>
-                    <td className="px-2 py-3"><Skeleton className="mx-auto h-4 w-8" /></td>
-                    <td className="px-2 py-3"><Skeleton className="mx-auto h-4 w-8" /></td>
-                    <td className="px-2 py-3"><Skeleton className="mx-auto h-4 w-8" /></td>
-                    <td className="px-2 py-3"><Skeleton className="ml-auto h-4 w-14" /></td>
-                    <td className="px-2 py-3"><Skeleton className="mx-auto h-6 w-12" /></td>
-                  </tr>
-                ))
-              ) : filteredProducts.length === 0 ? (
-                <tr><td colSpan={6} className="px-3 py-4 text-center text-muted-foreground">Tidak ada stok sesuai filter.</td></tr>
-              ) : (
-                filteredProducts.map((p) => (
-                  <tr key={p.id} className={`border-t border-border ${stockState(p.total_stok || 0).rowClass}`}>
-                    <td className="px-2 py-2 text-xs">
-                      <div className="flex items-start gap-2">
-                        {p.image_url && (
-                          <img
-                            src={p.image_url}
-                            alt={p.nama_barang}
-                            className="h-9 w-9 shrink-0 rounded-md object-cover border border-border"
-                            loading="lazy"
-                          />
-                        )}
-                        <div className="flex flex-col gap-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-medium text-foreground">{p.nama_barang}</span>
-                            {p.web_visible === false ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
-                                Tidak Tampil di Web
-                              </span>
-                            ) : !p.web_weight ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-                                Lengkapi Info Web
-                              </span>
-                            ) : null}
-                          {getProductDivision(p) === "Roastery" ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
-                              <Coffee size={10} /> Roastery
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-800 dark:text-blue-300 border border-blue-500/20">
-                              <Package size={10} /> Warehouse
-                            </span>
-                          )}
-                        </div>
-                        {stockState(p.total_stok || 0).label && (
-                          <span className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${stockState(p.total_stok || 0).labelClass}`}>
-                            {stockState(p.total_stok || 0).label}
-                          </span>
-                        )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-2 py-2 text-center text-xs">{p.stok_jogja}</td>
-                    <td className="px-2 py-2 text-center text-xs">{p.stok_lombok}</td>
-                    <td className="px-2 py-2 text-center text-xs font-medium">{p.total_stok}</td>
-                    <td className="px-2 py-2 text-right text-xs">
-                      <div>{fmt(p.harga)}</div>
-                      {(p.harga_b2b ?? 0) > 0 && (
-                        <div className="text-[10px] text-blue-600 font-medium">B2B: {fmt(p.harga_b2b!)}</div>
-                      )}
-                    </td>
-                    <td className="px-2 py-2 text-center align-middle">
-                      {isOwner ? (
-                        <div className="flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-                          <button
-                            onClick={() => handleEdit(p)}
-                            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg bg-primary/10 px-2.5 py-2 text-xs font-semibold text-primary hover:bg-primary/15 sm:min-h-9 sm:min-w-9 sm:px-2"
-                            aria-label="Edit produk"
-                          >
-                            <Pencil size={18} />
-                            <span className="sm:hidden">Edit</span>
-                          </button>
-                          <button
-                            onClick={() => setPendingDelete(p)}
-                            disabled={deletingId === p.id}
-                            className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg bg-destructive/10 px-2.5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/15 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9 sm:px-2"
-                            aria-label={deletingId === p.id ? "Menghapus..." : "Hapus produk"}
-                          >
-                            <Trash2 size={18} />
-                            <span className="sm:hidden">{deletingId === p.id ? "Menghapus..." : "Hapus"}</span>
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-muted-foreground italic">Lihat Saja</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {/* Compact Product Card Grid (3-col Mobile, 4-6 col Desktop) */}
+      {loading ? (
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-2.5">
+          {Array.from({ length: 12 }).map((_, index) => (
+            <div key={index} className="rounded-xl border border-border bg-card overflow-hidden p-2 space-y-2">
+              <Skeleton className="aspect-square w-full rounded-lg" />
+              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ))}
         </div>
-      </div>
+      ) : filteredProducts.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+          Tidak ada stok sesuai filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-2.5">
+          {filteredProducts.map((p) => (
+            <StockProductCard
+              key={p.id}
+              product={p}
+              isOwner={isOwner}
+              isDeleting={deletingId === p.id}
+              formatPrice={fmt}
+              onEdit={handleEdit}
+              onDelete={setPendingDelete}
+            />
+          ))}
+        </div>
+      )}
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="Hapus produk ini?"
