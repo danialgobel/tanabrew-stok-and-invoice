@@ -177,6 +177,10 @@ export default function SquareImageCropModal({
     }
   };
 
+  const isAlreadySquare =
+    naturalSize != null &&
+    Math.abs(naturalSize.w - naturalSize.h) <= Math.max(2, naturalSize.w * 0.01);
+
   if (!file || !imageUrl) return null;
 
   const busy = cropping || isUploading;
@@ -316,6 +320,16 @@ export default function SquareImageCropModal({
           >
             Batal
           </button>
+          {isAlreadySquare && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onConfirm(file)}
+              className="rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary hover:bg-primary/15 disabled:opacity-50"
+            >
+              Upload Langsung
+            </button>
+          )}
           <button
             type="button"
             disabled={busy || !naturalSize}
