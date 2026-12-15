@@ -5,7 +5,7 @@
 
 const DEFAULT_CLOUD_NAME = "dqtuvlznb";
 const DEFAULT_UPLOAD_PRESET = "tanabrew_products";
-const MAX_DIMENSION = 1200;
+const MAX_DIMENSION = 1600;
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB Cloudinary free plan limit
 
 export const getCloudinaryConfig = () => ({
@@ -55,14 +55,14 @@ const compressImageForWeb = async (file: File): Promise<Blob> => {
     ctx.drawImage(img, 0, 0, width, height);
 
     const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, "image/webp", 0.84);
+      canvas.toBlob(resolve, "image/webp", 0.9);
     });
 
     if (blob && blob.size > 0) return blob;
 
     // Fallback to JPEG if WebP encoding is unavailable
     const jpegBlob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, "image/jpeg", 0.85);
+      canvas.toBlob(resolve, "image/jpeg", 0.9);
     });
 
     if (!jpegBlob) {

@@ -41,3 +41,6 @@ wa_session/
 *.tsbuildinfo
 whatsapp-service/.wwebjs_cache/
 .wwebjs_cache/
+
+# Graphify local code graph
+graphify-out/
