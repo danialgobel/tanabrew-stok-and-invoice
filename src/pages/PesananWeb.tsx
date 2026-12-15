@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   collection,
+  deleteDoc,
   doc,
   limit,
   onSnapshot,
@@ -8,6 +9,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
@@ -15,7 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { isAdminRole } from "@/lib/roleUtils";
 import type { WebOrder, WebOrderStatus } from "@/types";
 import { Skeleton } from "@/components/Skeleton";
-import { Globe, MessageCircle, ArrowLeft, Package, Clock, CheckCircle2, XCircle } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { Globe, MessageCircle, ArrowLeft, Package, Clock, CheckCircle2, XCircle, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const STATUS_BADGES: Record<WebOrderStatus, { label: string; className: string }> = {
@@ -76,6 +79,71 @@ export default function PesananWeb() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"SEMUA" | WebOrderStatus>("SEMUA");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [clearingCanceled, setClearingCanceled] = useState(false);
+  const [pendingDeleteOrder, setPendingDeleteOrder] = useState<WebOrder | null>(null);
+  const [pendingClearCanceled, setPendingClearCanceled] = useState(false);
+
+  const canceledOrders = useMemo(
+    () => orders.filter((o) => o.status === "BATAL" && Boolean(o.id)),
+    [orders]
+  );
+
+  const getDeleteErrorDescription = (err: unknown) => {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "permission-denied") {
+      return "Akses hapus web_orders masih diblokir Firestore Rules. Ubah rule delete web_orders di Firebase Console.";
+    }
+    return "Tidak dapat menghapus pesanan website dari database.";
+  };
+
+  const handleDeleteOrder = async (order: WebOrder) => {
+    if (!order.id || !canManage) return;
+    setDeletingId(order.id);
+    try {
+      await deleteDoc(doc(db, "web_orders", order.id));
+      setPendingDeleteOrder(null);
+      toast({
+        title: "Pesanan Dihapus",
+        description: `Pesanan ${order.order_code || order.customer_name || ""} telah dihapus permanen.`,
+      });
+    } catch (err) {
+      toast({
+        title: "Gagal Menghapus",
+        description: getDeleteErrorDescription(err),
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleClearCanceledOrders = async () => {
+    if (!canManage || canceledOrders.length === 0) return;
+    setClearingCanceled(true);
+    try {
+      const batch = writeBatch(db);
+      for (const order of canceledOrders) {
+        if (order.id) {
+          batch.delete(doc(db, "web_orders", order.id));
+        }
+      }
+      await batch.commit();
+      setPendingClearCanceled(false);
+      toast({
+        title: "Pesanan Batal Dibersihkan",
+        description: `${canceledOrders.length} pesanan berstatus Batal telah dihapus.`,
+      });
+    } catch (err) {
+      toast({
+        title: "Gagal Membersihkan",
+        description: getDeleteErrorDescription(err),
+        variant: "destructive",
+      });
+    } finally {
+      setClearingCanceled(false);
+    }
+  };
 
   useEffect(() => {
     const q = query(
@@ -156,6 +224,18 @@ export default function PesananWeb() {
               </p>
             </div>
           </div>
+
+          {canManage && canceledOrders.length > 0 && (
+            <button
+              type="button"
+              disabled={clearingCanceled}
+              onClick={() => setPendingClearCanceled(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/15 disabled:opacity-50"
+            >
+              <Trash2 size={14} />
+              Bersihkan Batal ({canceledOrders.length})
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -297,6 +377,15 @@ export default function PesananWeb() {
                         >
                           <XCircle size={12} /> Batal
                         </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === order.id}
+                          onClick={() => setPendingDeleteOrder(order)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-card px-2.5 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-40"
+                          aria-label={`Hapus pesanan ${order.order_code || order.customer_name || ""}`}
+                        >
+                          <Trash2 size={12} /> Hapus
+                        </button>
                       </div>
                     )}
                   </div>
@@ -306,6 +395,28 @@ export default function PesananWeb() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteOrder)}
+        title="Hapus pesanan website ini?"
+        description={`Pesanan ${pendingDeleteOrder?.order_code || pendingDeleteOrder?.customer_name || ""} akan dihapus permanen dari database dan tidak dapat dikembalikan.`}
+        confirmLabel="Hapus Permanen"
+        danger
+        loading={Boolean(pendingDeleteOrder?.id && deletingId === pendingDeleteOrder.id)}
+        onCancel={() => setPendingDeleteOrder(null)}
+        onConfirm={() => pendingDeleteOrder && void handleDeleteOrder(pendingDeleteOrder)}
+      />
+
+      <ConfirmDialog
+        open={pendingClearCanceled}
+        title="Bersihkan semua pesanan Batal?"
+        description={`${canceledOrders.length} pesanan berstatus Batal akan dihapus permanen dari database.`}
+        confirmLabel="Hapus Semua Batal"
+        danger
+        loading={clearingCanceled}
+        onCancel={() => setPendingClearCanceled(false)}
+        onConfirm={() => void handleClearCanceledOrders()}
+      />
     </div>
   );
 }
