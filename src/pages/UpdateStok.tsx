@@ -13,6 +13,7 @@ import { printStockReport } from "@/lib/reportPrint";
 import { Skeleton } from "@/components/Skeleton";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PullToRefresh from "@/components/PullToRefresh";
+import SquareImageCropModal from "@/components/SquareImageCropModal";
 import { printPricelist, type PricelistCategory, type PricelistItem } from "@/lib/pricelistPrint";
 import { triggerHaptic } from "@/lib/haptics";
 import { isOwnerRole, isAdminRole, canPrintDocument, getCleanRoleLabel } from "@/lib/roleUtils";
@@ -95,9 +96,31 @@ const UpdateStok = () => {
   const [editingProductName, setEditingProductName] = useState("");
   const [highlightEditForm, setHighlightEditForm] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
+
+  const handleUploadCroppedImage = async (croppedFile: File) => {
+    setUploadingImage(true);
+    try {
+      const url = await uploadProductImageToCloudinary(croppedFile);
+      setForm((prev) => ({ ...prev, image_url: url }));
+      setPendingCropFile(null);
+      toast({
+        title: "Foto Berhasil Disimpan",
+        description: "Foto produk 1:1 siap tampil di website jualan.",
+      });
+    } catch (err) {
+      toast({
+        title: "Gagal Mengunggah Foto",
+        description: err instanceof Error ? err.message : "Terjadi kendala saat upload.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   // Transfer Stok feature state
   const [showTransferModal, setShowTransferModal] = useState(false);
@@ -852,27 +875,11 @@ const UpdateStok = () => {
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = "";
                       if (!file) return;
-                      setUploadingImage(true);
-                      try {
-                        const url = await uploadProductImageToCloudinary(file);
-                        setForm((prev) => ({ ...prev, image_url: url }));
-                        toast({
-                          title: "Foto Berhasil Disimpan",
-                          description: "Foto produk siap tampil di website jualan.",
-                        });
-                      } catch (err) {
-                        toast({
-                          title: "Gagal Mengunggah Foto",
-                          description: err instanceof Error ? err.message : "Terjadi kendala saat upload.",
-                          variant: "destructive",
-                        });
-                      } finally {
-                        setUploadingImage(false);
-                      }
+                      setPendingCropFile(file);
                     }}
                   />
                   <button
@@ -1815,6 +1822,13 @@ const UpdateStok = () => {
           </div>
         </div>
       )}
+
+      <SquareImageCropModal
+        file={pendingCropFile}
+        isUploading={uploadingImage}
+        onCancel={() => setPendingCropFile(null)}
+        onConfirm={handleUploadCroppedImage}
+      />
     </div>
     </>
   );
