@@ -29,6 +29,7 @@ import { AppUpdateAnnouncementModal } from "@/components/AppUpdateAnnouncementMo
 import { AutoUpdateBanner } from "@/components/AutoUpdateBanner";
 import PriceListManagerModal from "@/components/PriceListManagerModal";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
+import WebOrderLiveNotifier from "@/components/WebOrderLiveNotifier";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -122,6 +123,7 @@ const AppRoutes = () => {
       {!isPublicMenu && <PWAInstallPrompt />}
       {!isPublicMenu && <AppUpdateAnnouncementModal />}
       {!isPublicMenu && <AutoUpdateBanner />}
+      {!isPublicMenu && <WebOrderLiveNotifier />}
       {/* Global Price List Modal — triggered by 5-tap logo on any page/device */}
       <PriceListManagerModal open={showPriceListModal} onOpenChange={setShowPriceListModal} />
     </>

@@ -72,6 +72,8 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     return () => clearInterval(timer);
   }, []);
 
+  const [hasNewWebOrder, setHasNewWebOrder] = useState(false);
+
   useEffect(() => {
     const q = query(
       collection(db, "invoices"),
@@ -85,6 +87,24 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
       },
       (error) => {
         console.warn("Unpaid badge listener error", error);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, "web_orders"),
+      where("status", "==", "BARU"),
+      limit(1)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        setHasNewWebOrder(!snapshot.empty);
+      },
+      () => {
+        setHasNewWebOrder(false);
       }
     );
     return () => unsubscribe();
@@ -114,7 +134,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     { path: "/update-stok", label: "Update Stok", icon: Package, desc: "Gudang & Inventaris" },
     { path: "/cetak-invoice", label: "Cetak Invoice", icon: FileText, desc: "Kasir & Transaksi" },
     { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid, desc: "Laporan & Log" },
-    { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, desc: "Order masuk dari web" },
+    { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, badge: hasNewWebOrder, desc: "Order masuk dari web" },
     { path: "/obrolan", label: "Obrolan Tim", icon: MessageSquare, badge: hasUnreadChat, desc: "Pesan & Koordinasi" },
     { path: "/akun", label: "Akun Saya", icon: User, desc: "Profil & Pengaturan" },
     ...(isOwnerOrDev
