@@ -68,6 +68,56 @@ const normalizeWaPhone = (raw: string) => {
   return `62${digits}`;
 };
 
+const formatGrindLabel = (grind?: string): string => {
+  if (!grind) return "";
+  const map: Record<string, string> = {
+    "biji-utuh": "Biji Utuh",
+    kasar: "Giling Kasar",
+    sedang: "Giling Sedang",
+    halus: "Giling Halus",
+  };
+  return map[grind] || grind;
+};
+
+const formatItemMeta = (item: WebOrder["items"][number]): string => {
+  const variant = (item as { variant_label?: string }).variant_label || "";
+  const grind = formatGrindLabel(item.grind);
+  return [variant, grind].filter(Boolean).join(" · ");
+};
+
+const buildCustomerReplyText = (order: WebOrder): string => {
+  const header = `Halo Kak ${order.customer_name || ""}, terima kasih sudah memesan di Tanabrew${
+    order.order_code ? ` (${order.order_code})` : ""
+  }.`;
+  const itemLines = (order.items || []).map((item) => {
+    const meta = formatItemMeta(item);
+    return `- ${item.nama_barang}${meta ? ` (${meta})` : ""} x${item.jumlah} — ${fmt(item.subtotal)}`;
+  });
+
+  const lines = [
+    header,
+    "",
+    "Kami konfirmasi dulu ya pesanan Anda:",
+    ...(itemLines.length > 0 ? itemLines : ["- (Daftar item terlampir)"]),
+    "",
+    `Estimasi Total: ${fmt(order.total_estimated)} (belum termasuk ongkir)`,
+  ];
+
+  if (order.customer_address) {
+    lines.push(`Pengiriman/Pengambilan: ${order.customer_address}`);
+  }
+  if (order.notes) {
+    lines.push(`Catatan: ${order.notes}`);
+  }
+
+  lines.push(
+    "",
+    "Admin kami akan segera menginformasikan ongkos kirim dan rincian pembayarannya ya Kak."
+  );
+
+  return lines.join("\n");
+};
+
 export default function PesananWeb() {
   const navigate = useNavigate();
   const { userProfile, currentUser } = useAuth();
@@ -278,9 +328,7 @@ export default function PesananWeb() {
             {filteredOrders.map((order) => {
               const badge = STATUS_BADGES[order.status] || STATUS_BADGES.BARU;
               const waPhone = normalizeWaPhone(order.customer_phone || "");
-              const waReplyText = encodeURIComponent(
-                `Halo ${order.customer_name}, terima kasih sudah memesan di Tanabrew (${order.order_code || ""}). Kami konfirmasi pesanan Anda ya.`
-              );
+              const waReplyText = encodeURIComponent(buildCustomerReplyText(order));
 
               return (
                 <div
@@ -323,17 +371,24 @@ export default function PesananWeb() {
                   </div>
 
                   <div className="rounded-xl bg-muted/40 p-2.5 space-y-1">
-                    {order.items?.map((item, idx) => (
-                      <div
-                        key={`${item.product_id || idx}-${idx}`}
-                        className="flex items-center justify-between text-xs"
-                      >
-                        <span className="text-foreground font-medium">
-                          {item.nama_barang} <span className="text-muted-foreground">x{item.jumlah}</span>
-                        </span>
-                        <span className="text-muted-foreground">{fmt(item.subtotal)}</span>
-                      </div>
-                    ))}
+                    {order.items?.map((item, idx) => {
+                      const meta = formatItemMeta(item);
+                      return (
+                        <div
+                          key={`${item.product_id || idx}-${idx}`}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="text-foreground font-medium">
+                            {item.nama_barang}
+                            {meta ? (
+                              <span className="font-normal text-muted-foreground"> ({meta})</span>
+                            ) : null}{" "}
+                            <span className="text-muted-foreground">x{item.jumlah}</span>
+                          </span>
+                          <span className="shrink-0 text-muted-foreground">{fmt(item.subtotal)}</span>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
