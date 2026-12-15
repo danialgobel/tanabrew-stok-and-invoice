@@ -62,6 +62,7 @@ app.get("/status", requireAuth, (_req, res) => {
   res.json({
     success: true,
     ...status,
+    tunnel: tunnelSyncState,
   });
 });
 
@@ -198,6 +199,32 @@ app.post("/recover", requireAuth, async (_req, res) => {
 // Mendeteksi URL tunnel cloudflared dari port metrics (20241) dan mendaftarkannya ke Vercel
 // =========================================================================
 let lastRegisteredTunnelUrl: string | null = null;
+const tunnelSyncState: {
+  tunnelUrl: string | null;
+  tunnelReachable: boolean;
+  cloudSynced: boolean;
+  lastSyncError: string | null;
+  lastCheckedAt: string | null;
+} = {
+  tunnelUrl: null,
+  tunnelReachable: false,
+  cloudSynced: false,
+  lastSyncError: null,
+  lastCheckedAt: null,
+};
+
+async function checkPublicTunnelHealth(url: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(`${url}/health`, { signal: controller.signal });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function syncCloudflareTunnelUrl(): Promise<void> {
   try {
@@ -208,9 +235,17 @@ async function syncCloudflareTunnelUrl(): Promise<void> {
     if (!match || !match[1]) return;
 
     const currentUrl = match[1].trim().replace(/\/$/, "");
-    if (currentUrl === lastRegisteredTunnelUrl) return;
+    tunnelSyncState.tunnelUrl = currentUrl;
+    tunnelSyncState.lastCheckedAt = new Date().toISOString();
 
-    console.log(`[TUNNEL-SYNC] Discovered active Cloudflare Tunnel: ${currentUrl}`);
+    const reachable = await checkPublicTunnelHealth(currentUrl);
+    tunnelSyncState.tunnelReachable = reachable;
+
+    if (currentUrl === lastRegisteredTunnelUrl && tunnelSyncState.cloudSynced) {
+      return;
+    }
+
+    console.log(`[TUNNEL-SYNC] Discovered active Cloudflare Tunnel: ${currentUrl} (reachable: ${reachable})`);
     console.log("[TUNNEL-SYNC] Registering to Tanabrew Cloud...");
 
     const syncRes = await fetch("https://tanabrew-stok-and-invoice.vercel.app/api/whatsapp", {
@@ -218,19 +253,24 @@ async function syncCloudflareTunnelUrl(): Promise<void> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "sync_url",
-        sync_secret: "tanabrew-wa-sync-key-2026",
+        sync_secret: process.env.WHATSAPP_SERVICE_API_KEY || "tanabrew-wa-sync-key-2026",
         service_url: currentUrl,
       }),
     });
 
     if (syncRes.ok) {
       lastRegisteredTunnelUrl = currentUrl;
+      tunnelSyncState.cloudSynced = true;
+      tunnelSyncState.lastSyncError = null;
       console.log(`[TUNNEL-SYNC] ✅ Successfully registered tunnel URL to Tanabrew Cloud: ${currentUrl}`);
     } else {
-      console.warn(`[TUNNEL-SYNC] Cloud sync returned HTTP ${syncRes.status}`);
+      const errText = await syncRes.text().catch(() => "");
+      tunnelSyncState.cloudSynced = false;
+      tunnelSyncState.lastSyncError = `HTTP ${syncRes.status}${errText ? `: ${errText.slice(0, 120)}` : ""}`;
+      console.warn(`[TUNNEL-SYNC] Cloud sync returned ${tunnelSyncState.lastSyncError}`);
     }
-  } catch {
-    // Ignore when cloudflared or internet not ready yet
+  } catch (err: any) {
+    tunnelSyncState.lastSyncError = err?.message || "Gagal memeriksa tunnel / cloud sync.";
   }
 }
 

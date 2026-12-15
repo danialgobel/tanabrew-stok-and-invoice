@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Invoice } from "@/types";
 import { generateInvoicePdfBlob } from "@/lib/invoicePdfGenerator";
-import { shareToWhatsAppOrNative } from "@/lib/nativeShare";
+import { base64PdfToBlob, sharePdfToWhatsApp, triggerBlobDownload } from "@/lib/nativeShare";
 import { formatInvoiceDate } from "@/lib/dateUtils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -28,6 +28,7 @@ export default function WhatsAppFallbackModal({
 }: WhatsAppFallbackModalProps) {
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   if (!invoice) return null;
 
@@ -50,19 +51,8 @@ export default function WhatsAppFallbackModal({
     setDownloading(true);
     try {
       const { base64, fileName } = await generateInvoicePdfBlob(invoice);
-      const byteCharacters = atob(base64.replace(/^data:application\/pdf;base64,/, ""));
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(url);
+      const blob = base64PdfToBlob(base64);
+      triggerBlobDownload(blob, fileName);
       toast({
         title: "PDF Berhasil Diunduh",
         description: `File ${fileName} siap diteruskan atau disimpan.`,
@@ -78,30 +68,51 @@ export default function WhatsAppFallbackModal({
     }
   };
 
-  const handleManualWhatsAppShare = () => {
-    const itemsSummary = (invoice.items || [])
-      .map((item) => `• ${item.nama_barang} (${item.jumlah} pcs) - ${formatCurrency(item.subtotal)}`)
-      .join("\n");
+  const handleManualWhatsAppShare = async () => {
+    setSharing(true);
+    try {
+      const { base64, fileName } = await generateInvoicePdfBlob(invoice);
+      const itemsSummary = (invoice.items || [])
+        .map((item) => `• ${item.nama_barang} (${item.jumlah} pcs) - ${formatCurrency(item.subtotal)}`)
+        .join("\n");
 
-    const statusBadge = invoice.status === "LUNAS" ? "🟢 LUNAS" : "🔴 BELUM LUNAS";
+      const statusBadge = invoice.status === "LUNAS" ? "🟢 LUNAS" : "🔴 BELUM LUNAS";
 
-    const waText =
-      `*FAKTUR / INVOICE TANABREW ROASTERY*\n\n` +
-      `• *No. Invoice:* ${invoice.no_invoice || "-"}\n` +
-      `• *Tanggal:* ${formatInvoiceDate(invoice)}\n` +
-      `• *Customer:* ${invoice.customer || "Pelanggan"}\n` +
-      `• *Gudang:* ${invoice.stock_location || "Jogja"}\n\n` +
-      `*Rincian Belanja:*\n${itemsSummary}\n\n` +
-      `*Total Tagihan: ${formatCurrency(invoice.total)}*\n` +
-      `Jumlah Dibayar: ${formatCurrency(invoice.jumlah_dibayar)}\n` +
-      `Status: *${statusBadge}*\n\n` +
-      `_Terima kasih telah mempercayakan kebutuhan kopi Anda di Tanabrew! ☕_`;
+      const waText =
+        `*FAKTUR / INVOICE TANABREW ROASTERY*\n\n` +
+        `• *No. Invoice:* ${invoice.no_invoice || "-"}\n` +
+        `• *Tanggal:* ${formatInvoiceDate(invoice)}\n` +
+        `• *Customer:* ${invoice.customer || "Pelanggan"}\n` +
+        `• *Gudang:* ${invoice.stock_location || "Jogja"}\n\n` +
+        `*Rincian Belanja:*\n${itemsSummary}\n\n` +
+        `*Total Tagihan: ${formatCurrency(invoice.total)}*\n` +
+        `Jumlah Dibayar: ${formatCurrency(invoice.jumlah_dibayar)}\n` +
+        `Status: *${statusBadge}*\n\n` +
+        `_Terima kasih telah mempercayakan kebutuhan kopi Anda di Tanabrew! ☕_`;
 
-    void shareToWhatsAppOrNative({
-      title: `Invoice ${invoice.no_invoice}`,
-      text: waText,
-      dialogTitle: `Bagikan Invoice ${invoice.no_invoice}`,
-    });
+      const result = await sharePdfToWhatsApp({
+        title: `Invoice ${invoice.no_invoice}`,
+        text: waText,
+        dialogTitle: `Bagikan PDF Invoice ${invoice.no_invoice}`,
+        pdfBase64: base64,
+        fileName,
+      });
+
+      if (result === "downloaded-and-opened-wa") {
+        toast({
+          title: "PDF Diunduh & WhatsApp Dibuka",
+          description: `File ${fileName} sudah diunduh. Silakan lampirkan (attach) file PDF tersebut di chat WhatsApp yang terbuka.`,
+        });
+      }
+    } catch {
+      toast({
+        title: "Gagal Menyiapkan PDF",
+        description: "Kendala memproses dokumen PDF untuk dibagikan ke WhatsApp.",
+        variant: "destructive",
+      });
+    } finally {
+      setSharing(false);
+    }
   };
 
   return (
@@ -172,11 +183,12 @@ export default function WhatsAppFallbackModal({
 
             <button
               type="button"
-              onClick={handleManualWhatsAppShare}
-              className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 transition-all cursor-pointer text-xs"
+              onClick={() => void handleManualWhatsAppShare()}
+              disabled={sharing}
+              className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 transition-all cursor-pointer text-xs disabled:opacity-50"
             >
               <Smartphone size={15} />
-              2. Buka WhatsApp untuk Teruskan Manual
+              {sharing ? "Menyiapkan PDF..." : "2. Kirim PDF via WhatsApp (Manual)"}
             </button>
           </div>
 
