@@ -2180,219 +2180,235 @@ const Beranda = () => {
               )}
 
               {/* Konten Terjual Bulanan */}
-              {overviewModal === "terjual_bulan" && (
-                <div className="space-y-4">
-                  {/* Switch Mode Per Bulan / Rentang Bulan */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <PillTabs
-                      size="sm"
-                      value={monthlyMode}
-                      onChange={(val) => {
-                        triggerHaptic(10);
-                        setMonthlyMode(val as "single" | "range");
-                      }}
-                      options={[
-                        { value: "single", label: "Per Bulan" },
-                        { value: "range", label: "Rentang Bulan" },
-                      ]}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic(10);
-                        setMonthlyMode("range");
-                        setRangeStartKey("2026-01");
-                        setRangeEndKey(currentMonthKey);
-                      }}
-                      className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 cursor-pointer"
-                    >
-                      Jan 2026 – Sekarang
-                    </button>
-                  </div>
+              {overviewModal === "terjual_bulan" && (() => {
+                const totalDivQty = monthlyDetails.roasteryQty + monthlyDetails.warehouseQty;
+                const roasteryPct = totalDivQty > 0 ? Math.round((monthlyDetails.roasteryQty / totalDivQty) * 100) : 0;
+                const warehousePct = totalDivQty > 0 ? 100 - roasteryPct : 0;
+                const displayRevenue = monthlyDivision === "Semua" ? monthlyOverview.revenue : monthlyDetails.filteredTotal;
 
-                  {/* Selector Bulan / Rentang di dalam modal */}
-                  {monthlyMode === "single" ? (
-                    <div className="flex items-center justify-between bg-muted/40 p-2.5 rounded-xl border border-border">
-                      <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        <Calendar size={14} className="text-primary" />
-                        Periode Bulan:
-                      </span>
-                      <select
-                        value={selectedMonthKey}
-                        onChange={(e) => {
-                          triggerHaptic(10);
-                          setSelectedMonthKey(e.target.value);
-                        }}
-                        className="text-xs font-bold bg-background text-foreground rounded-lg px-2.5 py-1.5 border border-border shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
-                      >
-                        {availableMonths.map((m) => (
-                          <option key={m.key} value={m.key}>
-                            {m.label} {m.isCurrent ? "(Bulan Ini)" : ""}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2 bg-muted/40 p-2.5 rounded-xl border border-border">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                          <Calendar size={11} className="text-primary" /> Dari Bulan
-                        </label>
-                        <select
-                          value={rangeStartKey}
-                          onChange={(e) => {
-                            triggerHaptic(10);
-                            setRangeStartKey(e.target.value);
-                          }}
-                          className="w-full text-xs font-bold bg-background text-foreground rounded-lg px-2 py-1.5 border border-border focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
-                        >
-                          {[...availableMonths].reverse().map((m) => (
-                            <option key={m.key} value={m.key}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                          <Calendar size={11} className="text-primary" /> Sampai Bulan
-                        </label>
-                        <select
-                          value={rangeEndKey}
-                          onChange={(e) => {
-                            triggerHaptic(10);
-                            setRangeEndKey(e.target.value);
-                          }}
-                          className="w-full text-xs font-bold bg-background text-foreground rounded-lg px-2 py-1.5 border border-border focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
-                        >
-                          {availableMonths.map((m) => (
-                            <option key={m.key} value={m.key}>
-                              {m.label} {m.isCurrent ? "(Sekarang)" : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Filter Divisi Semua / Roastery / Warehouse */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-muted-foreground">Divisi:</span>
-                    <PillTabs
-                      size="sm"
-                      value={monthlyDivision}
-                      onChange={(val) => {
-                        triggerHaptic(10);
-                        setMonthlyDivision(val as "Semua" | ProductDivision);
-                      }}
-                      options={[
-                        { value: "Semua", label: "Semua" },
-                        { value: "Roastery", label: "Roastery" },
-                        { value: "Warehouse", label: "Warehouse" },
-                      ]}
-                    />
-                  </div>
-
-                  {/* Ringkasan Header Modal */}
-                  <div className="rounded-2xl border border-purple-500/20 bg-purple-500/10 p-4 text-center">
-                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                      Total Produk Terjual ({activeRangeInfo.label})
-                      {monthlyDivision !== "Semua" ? ` • ${monthlyDivision}` : ""}
+                return (
+                  <div className="space-y-4">
+                    {/* Sub-info periode & divisi aktif */}
+                    <p className="text-xs text-muted-foreground -mt-2">
+                      {activeRangeInfo.label}
+                      {monthlyDivision !== "Semua" ? ` · ${monthlyDivision}` : ""}
                     </p>
-                    <p className="text-2xl font-black text-purple-700 dark:text-purple-400 mt-1">
-                      {loadingMonthInvoices ? "Memuat..." : `${fmt(monthlyDetails.filteredQty)} Pcs`}
-                    </p>
-                    <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground mt-2 font-medium">
-                      <span>{monthlyDetails.filteredInvoiceCount} Transaksi</span>
-                      <span>•</span>
-                      <span>
-                        Omzet: Rp {fmt(monthlyDivision === "Semua" ? monthlyOverview.revenue : monthlyDetails.filteredTotal)}
-                      </span>
-                    </div>
-                    {monthlyDivision === "Semua" && !loadingMonthInvoices && (
-                      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] mt-2 pt-2 border-t border-purple-500/20">
-                        <span className="text-amber-700 dark:text-amber-300 font-semibold">
-                          Roastery: {fmt(monthlyDetails.roasteryQty)} Pcs (Rp {fmt(monthlyDetails.roasteryTotal)})
-                        </span>
-                        <span className="text-muted-foreground">•</span>
-                        <span className="text-sky-700 dark:text-sky-300 font-semibold">
-                          Warehouse: {fmt(monthlyDetails.warehouseQty)} Pcs (Rp {fmt(monthlyDetails.warehouseTotal)})
-                        </span>
-                      </div>
-                    )}
-                  </div>
 
-                  {/* Daftar Item Terjual */}
-                  {loadingMonthInvoices ? (
-                    <div className="space-y-2 py-4">
-                      <Skeleton className="h-14 w-full rounded-xl" />
-                      <Skeleton className="h-14 w-full rounded-xl" />
-                    </div>
-                  ) : monthlyDetails.soldItemsList.length === 0 ? (
-                    <div className="text-center py-8 bg-muted/20 rounded-2xl border border-border">
-                      <Package size={28} className="mx-auto text-muted-foreground/50 mb-2" />
-                      <p className="text-sm font-semibold text-foreground">Belum ada barang terjual</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Tidak ada transaksi produk {monthlyDivision !== "Semua" ? `${monthlyDivision} ` : ""}pada {activeRangeInfo.label}.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2 max-h-[42vh] overflow-y-auto pr-1">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground px-1">
-                        <span>Nama Produk ({monthlyDetails.soldItemsList.length} jenis)</span>
-                        <span>Kuantitas Terjual</span>
+                    {/* Kontrol Mode & Periode (flat, tanpa kotak bertumpuk) */}
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <PillTabs
+                          size="sm"
+                          value={monthlyMode}
+                          onChange={(val) => {
+                            triggerHaptic(10);
+                            setMonthlyMode(val as "single" | "range");
+                          }}
+                          options={[
+                            { value: "single", label: "Per Bulan" },
+                            { value: "range", label: "Rentang" },
+                          ]}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic(10);
+                            setMonthlyMode("range");
+                            setRangeStartKey("2026-01");
+                            setRangeEndKey(currentMonthKey);
+                          }}
+                          className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                        >
+                          Jan 2026 - Sekarang
+                        </button>
                       </div>
-                      {monthlyDetails.soldItemsList.map((item, idx) => (
-                        <div key={`${item.nama}-${idx}`} className="flex justify-between items-center p-3 rounded-xl border border-border bg-card hover:bg-muted/30 transition-colors text-xs shadow-xs">
-                          <div className="min-w-0 flex-1 pr-3">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <p className="font-bold text-foreground truncate">{item.nama}</p>
-                              <span
-                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold border ${
-                                  item.divisi === "Roastery"
-                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20"
-                                    : "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20"
-                                }`}
-                              >
-                                {item.divisi}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">Total: Rp {fmt(item.total)}</p>
+
+                      {monthlyMode === "single" ? (
+                        <div className="flex items-center gap-2.5">
+                          <label className="text-xs text-muted-foreground shrink-0">Periode</label>
+                          <select
+                            value={selectedMonthKey}
+                            onChange={(e) => {
+                              triggerHaptic(10);
+                              setSelectedMonthKey(e.target.value);
+                            }}
+                            className="flex-1 min-h-[44px] rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+                          >
+                            {availableMonths.map((m) => (
+                              <option key={m.key} value={m.key}>
+                                {m.label} {m.isCurrent ? "(Bulan Ini)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <label className="text-[11px] text-muted-foreground">Dari bulan</label>
+                            <select
+                              value={rangeStartKey}
+                              onChange={(e) => {
+                                triggerHaptic(10);
+                                setRangeStartKey(e.target.value);
+                              }}
+                              className="w-full min-h-[44px] rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+                            >
+                              {[...availableMonths].reverse().map((m) => (
+                                <option key={m.key} value={m.key}>
+                                  {m.label}
+                                </option>
+                              ))}
+                            </select>
                           </div>
-                          <div className="shrink-0 text-right">
-                            <span className="inline-block font-bold text-purple-700 dark:text-purple-300 bg-purple-500/10 border border-purple-500/20 px-2.5 py-1 rounded-lg">
-                              {fmt(item.qty)} pcs
+                          <div className="space-y-1">
+                            <label className="text-[11px] text-muted-foreground">Sampai bulan</label>
+                            <select
+                              value={rangeEndKey}
+                              onChange={(e) => {
+                                triggerHaptic(10);
+                                setRangeEndKey(e.target.value);
+                              }}
+                              className="w-full min-h-[44px] rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+                            >
+                              {availableMonths.map((m) => (
+                                <option key={m.key} value={m.key}>
+                                  {m.label} {m.isCurrent ? "(Sekarang)" : ""}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Ringkasan Utama (hairline top/bottom, tabular-nums, palet hijau Tanabrew) */}
+                    <div className="py-4 border-y border-border space-y-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Total terjual</p>
+                          <p className="text-3xl font-bold tracking-tight tabular-nums text-foreground mt-0.5">
+                            {loadingMonthInvoices ? "..." : fmt(monthlyDetails.filteredQty)}
+                            <span className="text-sm font-medium text-muted-foreground ml-1.5">Pcs</span>
+                          </p>
+                        </div>
+                        <div className="text-right tabular-nums">
+                          <p className="text-xs text-muted-foreground">Omzet</p>
+                          <p className="text-base font-bold text-primary mt-0.5">
+                            {loadingMonthInvoices ? "..." : `Rp ${fmt(displayRevenue)}`}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {monthlyDetails.filteredInvoiceCount} transaksi
+                          </p>
+                        </div>
+                      </div>
+
+                      {monthlyDivision === "Semua" && !loadingMonthInvoices && totalDivQty > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="h-1.5 w-full rounded-full bg-border/80 overflow-hidden flex">
+                            <div
+                              style={{ width: `${roasteryPct}%` }}
+                              className="h-full bg-primary transition-[width] duration-300"
+                            />
+                            <div
+                              style={{ width: `${warehousePct}%` }}
+                              className="h-full bg-primary/35 transition-[width] duration-300"
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
+                            <span>
+                              <strong className="text-foreground font-semibold">Roastery</strong> {fmt(monthlyDetails.roasteryQty)} Pcs (Rp {fmt(monthlyDetails.roasteryTotal)})
+                            </span>
+                            <span>
+                              <strong className="text-foreground font-semibold">Warehouse</strong> {fmt(monthlyDetails.warehouseQty)} Pcs (Rp {fmt(monthlyDetails.warehouseTotal)})
                             </span>
                           </div>
                         </div>
-                      ))}
+                      )}
                     </div>
-                  )}
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button
-                      type="button"
-                      disabled={printingMonthlyReport || monthlyDetails.soldItemsList.length === 0}
-                      onClick={handlePrintMonthlyProductsReport}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white py-2.5 px-3 text-xs font-bold shadow-md shadow-purple-600/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Printer size={14} />
-                      <span>{printingMonthlyReport ? "Menyiapkan..." : "Cetak Rekap (PDF)"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOverviewModal(null);
-                        navigate("/riwayat?tab=invoice", { state: { tab: "invoice" } });
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/80 hover:bg-muted text-foreground py-2.5 px-3 text-xs font-bold transition-all active:scale-95 cursor-pointer"
-                    >
-                      <span>Buka Riwayat</span>
-                      <ArrowRight size={13} />
-                    </button>
+                    {/* Tab Garis Bawah Divisi: Semua / Roastery / Warehouse */}
+                    <div className="flex items-center gap-5 border-b border-border text-xs">
+                      {(["Semua", "Roastery", "Warehouse"] as const).map((divKey) => {
+                        const active = monthlyDivision === divKey;
+                        return (
+                          <button
+                            key={divKey}
+                            type="button"
+                            data-no-press
+                            onClick={() => {
+                              triggerHaptic(10);
+                              setMonthlyDivision(divKey);
+                            }}
+                            className={`min-h-[40px] pb-2 border-b-2 -mb-px transition-colors cursor-pointer ${
+                              active
+                                ? "font-semibold text-primary border-primary"
+                                : "font-medium text-muted-foreground border-transparent hover:text-foreground"
+                            }`}
+                          >
+                            {divKey}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Daftar Produk ala Ledger (hairline divider, tanpa kartu bertumpuk / pil) */}
+                    {loadingMonthInvoices ? (
+                      <div className="space-y-2 py-2">
+                        <Skeleton className="h-12 w-full rounded-lg" />
+                        <Skeleton className="h-12 w-full rounded-lg" />
+                        <Skeleton className="h-12 w-full rounded-lg" />
+                      </div>
+                    ) : monthlyDetails.soldItemsList.length === 0 ? (
+                      <div className="text-center py-8">
+                        <Package size={24} className="mx-auto text-muted-foreground/50 mb-2" />
+                        <p className="text-sm font-semibold text-foreground">Belum ada produk terjual</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Tidak ada transaksi {monthlyDivision !== "Semua" ? `${monthlyDivision} ` : ""}pada {activeRangeInfo.label}.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="max-h-[40vh] overflow-y-auto pr-1 divide-y divide-border">
+                        {monthlyDetails.soldItemsList.map((item, idx) => (
+                          <div key={`${item.nama}-${idx}`} className="py-3 flex items-center justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-foreground truncate">{item.nama}</p>
+                              <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
+                                {item.divisi} · Rp {fmt(item.total)}
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
+                              {fmt(item.qty)} Pcs
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Tombol Aksi (1 primary solid hijau Tanabrew + 1 secondary netral, min 44px) */}
+                    <div className="grid grid-cols-2 gap-2.5 pt-2">
+                      <button
+                        type="button"
+                        disabled={printingMonthlyReport || monthlyDetails.soldItemsList.length === 0}
+                        onClick={handlePrintMonthlyProductsReport}
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-3 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Printer size={14} />
+                        <span>{printingMonthlyReport ? "Menyiapkan..." : "Cetak PDF"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOverviewModal(null);
+                          navigate("/riwayat?tab=invoice", { state: { tab: "invoice" } });
+                        }}
+                        className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground px-3 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Buka Riwayat
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           </div>,
           document.body

@@ -15,17 +15,17 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.6",
-  versionLabel: "v3.10.6",
+  version: "3.10.7",
+  versionLabel: "v3.10.7",
   releaseDate: "19 Desember 2026",
-  title: "Filter Divisi Roastery & Warehouse di Rekap Bulanan Beranda",
-  subtitle: "Menambahkan filter Semua, Roastery, dan Warehouse pada modal Produk Terjual Bulanan di Beranda tanpa mengubah halaman lain atau skema database",
+  title: "Desain Bersih Anti-Slop pada Modal Produk Terjual Bulanan",
+  subtitle: "Menghilangkan nested boxes, warna ungu acak, dan badge ramai pada modal Produk Terjual Bulanan di Beranda agar lebih selaras dengan identitas Tanabrew",
   highlights: [
     {
-      title: "Filter Semua / Roastery / Warehouse di Beranda",
-      desc: "Modal Produk Terjual Bulanan kini dilengkapi filter divisi untuk melihat total produk terjual khusus Roastery, khusus Warehouse, atau gabungan keduanya beserta badge divisi di tiap item dan cetak PDF.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Tata Letak Ledger Bersih & Palet Tanabrew",
+      desc: "Modal Produk Terjual Bulanan kini memakai palet Forest Green + netral, garis pemisah tipis tanpa kotak bertumpuk, bar proporsi Roastery vs Warehouse, tabular-nums, dan target sentuh 44px.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
