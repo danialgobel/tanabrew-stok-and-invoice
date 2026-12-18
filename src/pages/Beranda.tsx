@@ -24,6 +24,7 @@ import {
 } from "@/lib/onesignal";
 import { isDeveloperRole, isOwnerRole, isAdminRole, getCleanRoleLabel } from "@/lib/roleUtils";
 import { getInvoiceDateValue, getDateValue, formatInvoiceDate as formatInvoiceDateUtil, formatDisplayDate, formatMonthYear } from "@/lib/dateUtils";
+import { getProductDivision, type ProductDivision } from "@/lib/productDivision";
 import type { ActivityLog, Invoice } from "@/types";
 
 const actionLabel = (action?: string) => {
@@ -493,6 +494,7 @@ const Beranda = () => {
   }, []);
 
   const [monthlyMode, setMonthlyMode] = useState<"single" | "range">("single");
+  const [monthlyDivision, setMonthlyDivision] = useState<"Semua" | ProductDivision>("Semua");
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -690,22 +692,77 @@ const Beranda = () => {
     const totalOmzet = omzetLunas + omzetBelumLunas;
     const avgOmzet = activeMonthInvoices.length > 0 ? totalOmzet / activeMonthInvoices.length : 0;
 
-    const soldItemsMap: Record<string, { nama: string; qty: number; total: number }> = {};
-    activeMonthInvoices.forEach((inv) => {
+    const productDivisionLookup = new Map<string, ProductDivision>();
+    products.forEach((p) => {
+      if (p.nama_barang) {
+        productDivisionLookup.set(p.nama_barang.toLowerCase().trim(), getProductDivision(p));
+      }
+    });
+
+    const soldItemsMap: Record<string, { nama: string; qty: number; total: number; divisi: ProductDivision }> = {};
+    let roasteryQty = 0;
+    let roasteryTotal = 0;
+    let warehouseQty = 0;
+    let warehouseTotal = 0;
+    const divisionInvoiceIds = new Set<string>();
+
+    activeMonthInvoices.forEach((inv, invIdx) => {
+      let invHasSelectedDivision = false;
       (inv.items || []).forEach((item) => {
         const key = item.nama_barang || (item as any).productName || "Produk";
         const itemQty = Number(item.jumlah ?? (item as any).quantity ?? 0);
         const itemPrice = Number(item.harga ?? (item as any).price ?? 0);
         const itemSubtotal = Number(item.subtotal ?? (itemPrice * itemQty));
+        const lookupDiv = productDivisionLookup.get(key.toLowerCase().trim());
+        const itemDivisi: ProductDivision =
+          lookupDiv ||
+          getProductDivision({
+            divisi: (item as any).divisi,
+            kategori: (item as any).kategori,
+            nama_barang: key,
+          });
+
+        if (itemDivisi === "Roastery") {
+          roasteryQty += itemQty;
+          roasteryTotal += itemSubtotal;
+        } else {
+          warehouseQty += itemQty;
+          warehouseTotal += itemSubtotal;
+        }
+
+        if (monthlyDivision === "Semua" || itemDivisi === monthlyDivision) {
+          invHasSelectedDivision = true;
+        }
+
         if (!soldItemsMap[key]) {
-          soldItemsMap[key] = { nama: key, qty: 0, total: 0 };
+          soldItemsMap[key] = { nama: key, qty: 0, total: 0, divisi: itemDivisi };
         }
         soldItemsMap[key].qty += itemQty;
         soldItemsMap[key].total += itemSubtotal;
       });
+      if (invHasSelectedDivision) {
+        divisionInvoiceIds.add(inv.id || `idx-${invIdx}`);
+      }
     });
 
-    const soldItemsList = Object.values(soldItemsMap).sort((a, b) => b.qty - a.qty);
+    const allSoldItemsList = Object.values(soldItemsMap).sort((a, b) => b.qty - a.qty);
+    const soldItemsList =
+      monthlyDivision === "Semua"
+        ? allSoldItemsList
+        : allSoldItemsList.filter((item) => item.divisi === monthlyDivision);
+
+    const filteredQty =
+      monthlyDivision === "Roastery"
+        ? roasteryQty
+        : monthlyDivision === "Warehouse"
+          ? warehouseQty
+          : roasteryQty + warehouseQty;
+    const filteredTotal =
+      monthlyDivision === "Roastery"
+        ? roasteryTotal
+        : monthlyDivision === "Warehouse"
+          ? warehouseTotal
+          : roasteryTotal + warehouseTotal;
 
     return {
       invoices: activeMonthInvoices,
@@ -716,8 +773,15 @@ const Beranda = () => {
       totalOmzet,
       avgOmzet,
       soldItemsList,
+      roasteryQty,
+      roasteryTotal,
+      warehouseQty,
+      warehouseTotal,
+      filteredQty,
+      filteredTotal,
+      filteredInvoiceCount: monthlyDivision === "Semua" ? activeMonthInvoices.length : divisionInvoiceIds.size,
     };
-  }, [activeMonthInvoices]);
+  }, [activeMonthInvoices, products, monthlyDivision]);
 
   const [printingMonthlyReport, setPrintingMonthlyReport] = useState(false);
 
@@ -726,13 +790,14 @@ const Beranda = () => {
     const reportWindow = openReportWindow();
     setPrintingMonthlyReport(true);
     try {
+      const divisionSuffix = monthlyDivision === "Semua" ? "" : ` • Khusus ${monthlyDivision}`;
       const ok = printMonthlyProductsReport(
         {
-          monthLabel: activeRangeInfo.label,
+          monthLabel: `${activeRangeInfo.label}${divisionSuffix}`,
           items: monthlyDetails.soldItemsList,
-          totalQty: monthlyOverview.itemsSold,
-          totalRevenue: monthlyOverview.revenue,
-          totalInvoices: monthlyOverview.count,
+          totalQty: monthlyDetails.filteredQty,
+          totalRevenue: monthlyDivision === "Semua" ? monthlyOverview.revenue : monthlyDetails.filteredTotal,
+          totalInvoices: monthlyDetails.filteredInvoiceCount,
           printedBy: userProfile?.name || currentUser?.displayName || currentUser?.email || "Kasir",
           roleLabel: getCleanRoleLabel(userProfile?.role, currentUser?.email),
         },
@@ -750,7 +815,7 @@ const Beranda = () => {
     } finally {
       setPrintingMonthlyReport(false);
     }
-  }, [activeRangeInfo.label, monthlyDetails.soldItemsList, monthlyOverview.itemsSold, monthlyOverview.revenue, monthlyOverview.count, userProfile, currentUser, toast]);
+  }, [activeRangeInfo.label, monthlyDivision, monthlyDetails.soldItemsList, monthlyDetails.filteredQty, monthlyDetails.filteredTotal, monthlyDetails.filteredInvoiceCount, monthlyOverview.revenue, userProfile, currentUser, toast]);
 
   const chartRevenueData = useMemo(() => {
     const now = new Date();
@@ -2210,19 +2275,51 @@ const Beranda = () => {
                     </div>
                   )}
 
+                  {/* Filter Divisi Semua / Roastery / Warehouse */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-muted-foreground">Divisi:</span>
+                    <PillTabs
+                      size="sm"
+                      value={monthlyDivision}
+                      onChange={(val) => {
+                        triggerHaptic(10);
+                        setMonthlyDivision(val as "Semua" | ProductDivision);
+                      }}
+                      options={[
+                        { value: "Semua", label: "Semua" },
+                        { value: "Roastery", label: "Roastery" },
+                        { value: "Warehouse", label: "Warehouse" },
+                      ]}
+                    />
+                  </div>
+
                   {/* Ringkasan Header Modal */}
                   <div className="rounded-2xl border border-purple-500/20 bg-purple-500/10 p-4 text-center">
                     <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
                       Total Produk Terjual ({activeRangeInfo.label})
+                      {monthlyDivision !== "Semua" ? ` • ${monthlyDivision}` : ""}
                     </p>
                     <p className="text-2xl font-black text-purple-700 dark:text-purple-400 mt-1">
-                      {loadingMonthInvoices ? "Memuat..." : `${fmt(monthlyOverview.itemsSold)} Pcs`}
+                      {loadingMonthInvoices ? "Memuat..." : `${fmt(monthlyDetails.filteredQty)} Pcs`}
                     </p>
                     <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground mt-2 font-medium">
-                      <span>{monthlyOverview.count} Transaksi</span>
+                      <span>{monthlyDetails.filteredInvoiceCount} Transaksi</span>
                       <span>•</span>
-                      <span>Omzet: Rp {fmt(monthlyOverview.revenue)}</span>
+                      <span>
+                        Omzet: Rp {fmt(monthlyDivision === "Semua" ? monthlyOverview.revenue : monthlyDetails.filteredTotal)}
+                      </span>
                     </div>
+                    {monthlyDivision === "Semua" && !loadingMonthInvoices && (
+                      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] mt-2 pt-2 border-t border-purple-500/20">
+                        <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                          Roastery: {fmt(monthlyDetails.roasteryQty)} Pcs (Rp {fmt(monthlyDetails.roasteryTotal)})
+                        </span>
+                        <span className="text-muted-foreground">•</span>
+                        <span className="text-sky-700 dark:text-sky-300 font-semibold">
+                          Warehouse: {fmt(monthlyDetails.warehouseQty)} Pcs (Rp {fmt(monthlyDetails.warehouseTotal)})
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Daftar Item Terjual */}
@@ -2236,7 +2333,7 @@ const Beranda = () => {
                       <Package size={28} className="mx-auto text-muted-foreground/50 mb-2" />
                       <p className="text-sm font-semibold text-foreground">Belum ada barang terjual</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Tidak ada transaksi produk pada {activeRangeInfo.label}.
+                        Tidak ada transaksi produk {monthlyDivision !== "Semua" ? `${monthlyDivision} ` : ""}pada {activeRangeInfo.label}.
                       </p>
                     </div>
                   ) : (
@@ -2248,7 +2345,18 @@ const Beranda = () => {
                       {monthlyDetails.soldItemsList.map((item, idx) => (
                         <div key={`${item.nama}-${idx}`} className="flex justify-between items-center p-3 rounded-xl border border-border bg-card hover:bg-muted/30 transition-colors text-xs shadow-xs">
                           <div className="min-w-0 flex-1 pr-3">
-                            <p className="font-bold text-foreground truncate">{item.nama}</p>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <p className="font-bold text-foreground truncate">{item.nama}</p>
+                              <span
+                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold border ${
+                                  item.divisi === "Roastery"
+                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20"
+                                    : "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20"
+                                }`}
+                              >
+                                {item.divisi}
+                              </span>
+                            </div>
                             <p className="text-[11px] text-muted-foreground mt-0.5">Total: Rp {fmt(item.total)}</p>
                           </div>
                           <div className="shrink-0 text-right">

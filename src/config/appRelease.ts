@@ -15,23 +15,17 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.5",
-  versionLabel: "v3.10.5",
+  version: "3.10.6",
+  versionLabel: "v3.10.6",
   releaseDate: "19 Desember 2026",
-  title: "Rentang Periode Akurat pada Produk Terjual Bulanan",
-  subtitle: "Menambahkan mode Per Bulan & Rentang Bulan (sejak Januari 2026) tanpa batas 100 invoice pada rekap Produk Terjual Bulanan di Beranda",
+  title: "Filter Divisi Roastery & Warehouse di Rekap Bulanan Beranda",
+  subtitle: "Menambahkan filter Semua, Roastery, dan Warehouse pada modal Produk Terjual Bulanan di Beranda tanpa mengubah halaman lain atau skema database",
   highlights: [
     {
-      title: "Mode Per Bulan & Rentang Bulan (Jan 2026 – Sekarang)",
-      desc: "Di modal Produk Terjual Bulanan, kini tersedia switch Per Bulan / Rentang Bulan lengkap dengan tombol cepat Jan 2026 – Sekarang.",
+      title: "Filter Semua / Roastery / Warehouse di Beranda",
+      desc: "Modal Produk Terjual Bulanan kini dilengkapi filter divisi untuk melihat total produk terjual khusus Roastery, khusus Warehouse, atau gabungan keduanya beserta badge divisi di tiap item dan cetak PDF.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    },
-    {
-      title: "Akurasi Data Penuh Tanpa Limit 100 Invoice",
-      desc: "Query Firestore untuk rekap bulan lampau dan rentang bulan kini mengambil seluruh dokumen pada periode terpilih (dicache per periode) dan tersinkron ke tombol Cetak Rekap (PDF).",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
   ],
 };
