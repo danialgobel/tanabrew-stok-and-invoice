@@ -1585,7 +1585,7 @@ const Riwayat = () => {
           )}
         </div>
 
-        <h3 className="text-center text-sm font-black text-primary mb-3 uppercase tracking-wider">INVOICE</h3>
+        <h3 className="text-center text-sm font-bold text-primary mb-3 tracking-wide">INVOICE</h3>
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs mb-3">
@@ -1608,7 +1608,7 @@ const Riwayat = () => {
           )}
           <div className="flex justify-between font-bold text-sm text-foreground pt-1 border-t border-border/60">
             <span>Total Tagihan</span>
-            <span className="text-primary font-black text-base">{formatCurrency(invoice.total)}</span>
+            <span className="text-primary font-bold text-base tabular-nums">{formatCurrency(invoice.total)}</span>
           </div>
           <div className="flex justify-between"><span>Jumlah Dibayar</span><span>{formatCurrency(invoice.jumlah_dibayar)}</span></div>
           <div className="flex justify-between">
@@ -2046,7 +2046,7 @@ const Riwayat = () => {
                           <p className="text-xs font-semibold text-foreground truncate">{invoice.customer || "-"}</p>
                           <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-muted-foreground">
                             <span className="truncate">{formatInvoiceDate(invoice)} · {invoice.stock_location || "Jogja"}</span>
-                            <span className="font-bold text-foreground shrink-0">{formatCurrency(invoice.total)}</span>
+                            <span className="font-bold text-foreground tabular-nums shrink-0">{formatCurrency(invoice.total)}</span>
                           </div>
                           <div className="flex items-center justify-between text-[10px] rounded-md bg-muted/50 px-2 py-1">
                             <span className="text-muted-foreground truncate">
@@ -2073,7 +2073,7 @@ const Riwayat = () => {
                               e.stopPropagation();
                               handleSelectInvoice(invoice);
                             }}
-                            className="inline-flex items-center justify-center gap-1 rounded-md bg-muted/80 hover:bg-muted px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-foreground transition-colors cursor-pointer"
+                            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-md bg-muted/80 hover:bg-muted px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold text-foreground transition-colors cursor-pointer"
                           >
                             <Eye size={11} /> Detail
                           </button>
@@ -2084,7 +2084,7 @@ const Riwayat = () => {
                               handleSendWhatsAppAuto(invoice);
                             }}
                             disabled={sendingWaInvoiceId === invoice.id}
-                            className="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer"
+                            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-md bg-primary hover:bg-primary/90 px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold text-primary-foreground disabled:opacity-50 transition-colors cursor-pointer"
                           >
                             {sendingWaInvoiceId === invoice.id ? (
                               <Loader2 size={11} className="animate-spin" />
@@ -2100,7 +2100,7 @@ const Riwayat = () => {
                               handlePrintManual(invoice);
                             }}
                             disabled={printingInvoiceId === invoice.id}
-                            className="inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card hover:bg-muted px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-foreground disabled:opacity-50 transition-colors cursor-pointer"
+                            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-md border border-border bg-card hover:bg-muted px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold text-foreground disabled:opacity-50 transition-colors cursor-pointer"
                           >
                             <Printer size={11} /> {printingInvoiceId === invoice.id ? "..." : "Cetak"}
                           </button>
@@ -2111,7 +2111,7 @@ const Riwayat = () => {
                                 e.stopPropagation();
                                 navigate(`/cetak-invoice?edit=${invoice.id}`);
                               }}
-                              className="inline-flex items-center justify-center gap-1 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/15 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-primary transition-colors cursor-pointer"
+                              className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/15 px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold text-primary transition-colors cursor-pointer"
                             >
                               <Edit size={11} /> Edit
                             </button>
@@ -2124,7 +2124,7 @@ const Riwayat = () => {
                                 setSelectedInvoice(null);
                                 setDeleteTarget(invoice);
                               }}
-                              className="inline-flex items-center justify-center gap-1 rounded-md border border-destructive/30 bg-destructive/5 hover:bg-destructive/15 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-destructive transition-colors cursor-pointer"
+                              className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-md border border-destructive/30 bg-destructive/5 hover:bg-destructive/15 px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold text-destructive transition-colors cursor-pointer"
                             >
                               <Trash2 size={11} /> Hapus
                             </button>
@@ -2137,7 +2137,7 @@ const Riwayat = () => {
                                 setPaymentTarget(invoice);
                               }}
                               disabled={payingInvoiceId === invoice.id}
-                              className="inline-flex items-center justify-center gap-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 disabled:opacity-50 transition-colors cursor-pointer sm:ml-auto"
+                              className="inline-flex min-h-[32px] items-center justify-center gap-0.5 rounded-md bg-primary/10 border border-primary/25 hover:bg-primary/15 px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold text-primary disabled:opacity-50 transition-colors cursor-pointer sm:ml-auto"
                             >
                               ✓ Lunas
                             </button>
@@ -2164,11 +2164,11 @@ const Riwayat = () => {
       {/* Document Preview Modal Portal (Desktop & Mobile) */}
       {mobileModalInvoice && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={() => setMobileModalInvoice(null)}
         >
           <div
-            className="relative bg-card w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl border-t sm:border border-border text-foreground animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 select-text"
+            className="relative bg-card w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-lg border-t sm:border border-border text-foreground animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 select-text"
             style={{ paddingBottom: "calc(3rem + env(safe-area-inset-bottom))" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -2288,13 +2288,13 @@ const Riwayat = () => {
       />
 
       {/* MODAL SHARE WHATSAPP INVOICE */}
-      {waShareInvoice && (
+      {waShareInvoice && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
           onClick={() => setWaShareInvoice(null)}
         >
           <div
-            className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-border shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
+            className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-border shadow-lg space-y-4 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
             style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -2364,7 +2364,7 @@ const Riwayat = () => {
               <button
                 type="button"
                 onClick={handleDirectWhatsAppSend}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 text-xs font-bold shadow-md shadow-emerald-600/25 transition-all cursor-pointer active:scale-95"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-4 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Smartphone size={16} />
                 <span>Buka Chat WhatsApp</span>
@@ -2374,7 +2374,7 @@ const Riwayat = () => {
               <button
                 type="button"
                 onClick={() => handleSharePdfInvoice(waShareInvoice)}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-4 text-xs font-bold shadow-md shadow-primary/20 transition-all cursor-pointer active:scale-95"
+                className="w-full flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-muted text-foreground py-2.5 px-4 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Share2 size={16} />
                 <span>Buka Dokumen PDF & Bagikan</span>
@@ -2399,7 +2399,8 @@ const Riwayat = () => {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
     </>

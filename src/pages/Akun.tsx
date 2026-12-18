@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -172,15 +173,15 @@ const Akun = () => {
 
   const getRoleBadge = (role?: string) => {
     if (isDeveloperRole(role, currentUser?.email)) {
-      return { label: "Developer", class: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20" };
+      return { label: "Developer", class: "bg-primary/10 text-primary border-primary/20" };
     }
     if (isOwnerRole(role, currentUser?.email)) {
       return { label: "Owner", class: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" };
     }
     if (isAdminRole(role, currentUser?.email)) {
-      return { label: "Admin", class: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" };
+      return { label: "Admin", class: "bg-primary/10 text-primary border-primary/20" };
     }
-    return { label: "Staff", class: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20" };
+    return { label: "Staff", class: "bg-muted text-muted-foreground border-border" };
   };
 
   const handleWarehouseChange = (loc: "Jogja" | "Lombok") => {
@@ -474,7 +475,7 @@ const Akun = () => {
             <span className="font-semibold text-foreground">Tanabrew Coffee & Roastery</span>
           </div>
           <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400 text-[11px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
             Online Realtime
           </span>
         </div>
@@ -482,7 +483,7 @@ const Akun = () => {
 
       {/* 2. GRUP AKUN & KEAMANAN (GROUPED INSET) */}
       <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 px-1">
+        <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 px-1">
           <Lock size={13} /> Akun & Keamanan
         </h2>
 
@@ -546,7 +547,7 @@ const Akun = () => {
 
       {/* 3. GRUP PREFERENSI TOKO & INVOICE */}
       <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 px-1">
+        <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 px-1">
           <Store size={13} /> Preferensi Operasional
         </h2>
 
@@ -628,7 +629,7 @@ const Akun = () => {
                 ) : waServerOnline ? (
                   waStatus?.connected ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-bold">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       WA Terhubung
                     </span>
                   ) : (
@@ -678,7 +679,7 @@ const Akun = () => {
 
       {/* 4. GRUP KOMUNIKASI & BANTUAN */}
       <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 px-1">
+        <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 px-1">
           <MessageSquare size={13} /> Komunikasi & Bantuan
         </h2>
 
@@ -755,10 +756,10 @@ const Akun = () => {
 
       {/* 5. SHORTCUT KHUSUS DEVELOPER CENTER */}
       {isDeveloperRole(userProfile?.role, currentUser?.email) && (
-        <div className="rounded-3xl border border-purple-500/30 bg-purple-500/5 p-4 space-y-2 shadow-sm">
+        <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Terminal size={16} className="text-purple-600 dark:text-purple-400" />
+              <Terminal size={16} className="text-primary" />
               <p className="text-xs font-bold text-foreground">Developer Center (Dev Tools)</p>
             </div>
             <button
@@ -766,7 +767,7 @@ const Akun = () => {
                 triggerHaptic(15);
                 navigate("/god-mode");
               }}
-              className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
             >
               Buka Panel <ChevronRight size={13} />
             </button>
@@ -777,7 +778,7 @@ const Akun = () => {
 
       {/* 6. INFO SISTEM & LOGOUT */}
       <div className="rounded-3xl border border-border bg-card p-4 space-y-2.5 text-xs shadow-sm">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 px-1">
+        <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 px-1">
           <Info size={13} /> Informasi Sistem
         </h2>
         <div 
@@ -845,13 +846,13 @@ const Akun = () => {
       </button>
 
       {/* MODAL EDIT NAMA */}
-      {showEditNameModal && (
+      {showEditNameModal && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in"
           onClick={() => setShowEditNameModal(false)}
         >
           <div
-            className="bg-card w-full max-w-sm rounded-2xl p-5 sm:p-6 border border-border shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+            className="bg-card w-full max-w-sm rounded-2xl p-5 sm:p-6 border border-border shadow-lg space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -894,17 +895,18 @@ const Akun = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL GANTI PASSWORD */}
-      {showChangePasswordModal && (
+      {showChangePasswordModal && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in"
           onClick={() => setShowChangePasswordModal(false)}
         >
           <div
-            className="bg-card w-full max-w-sm rounded-2xl p-5 sm:p-6 border border-border shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+            className="bg-card w-full max-w-sm rounded-2xl p-5 sm:p-6 border border-border shadow-lg space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -999,7 +1001,8 @@ const Akun = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* DIALOG KONFIRMASI LOGOUT */}

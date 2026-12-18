@@ -209,7 +209,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
       {!collapsed && (
         <div className="mx-3 mt-3 rounded-xl border border-border/60 bg-muted/40 p-2 flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Clock size={12} className="text-primary animate-pulse" />
+            <Clock size={12} className="text-primary" />
             <span className="font-mono font-bold text-foreground text-[11px]">{currentTime || "..."}</span>
           </div>
           <span className="text-[10px] font-semibold text-muted-foreground truncate">{currentDate}</span>
@@ -412,7 +412,7 @@ const SidebarNavItems = ({
               />
               {item.badge && (
                 <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-destructive opacity-0"></span>
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive border border-background"></span>
                 </span>
               )}

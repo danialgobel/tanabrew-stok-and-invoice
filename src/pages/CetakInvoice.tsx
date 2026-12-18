@@ -613,7 +613,7 @@ const CetakInvoice = () => {
             <div className="flex-1 text-sm">
               <div className="flex items-center gap-2 font-semibold">
                 <span>Stok Otomatis Terpotong ({stockLocation})</span>
-                <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+                <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
                   Inventaris Berkurang
                 </span>
               </div>
@@ -705,22 +705,22 @@ const CetakInvoice = () => {
 
         <div className="mt-4 flex flex-col gap-2.5 print:hidden">
           {waSending && (
-            <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 py-2.5 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 animate-pulse">
-              <Loader2 size={15} className="animate-spin text-emerald-600" />
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-primary/10 border border-primary/20 py-2.5 px-3 text-xs font-semibold text-primary">
+              <Loader2 size={15} className="animate-spin text-primary" />
               <span>Server sedang mengirim dokumen ke grup WA...</span>
             </div>
           )}
 
           {waSentToGroup && !waSending && (
-            <div className="flex items-center justify-between rounded-xl bg-emerald-500/10 border border-emerald-500/20 py-2 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            <div className="flex items-center justify-between rounded-xl bg-primary/10 border border-primary/20 py-2 px-3 text-xs font-semibold text-primary">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 size={15} className="text-emerald-600" />
+                <CheckCircle2 size={15} className="text-primary" />
                 Terkirim ke grup {waSentToGroup}
               </span>
               <button
                 type="button"
                 onClick={handleManualSendWhatsApp}
-                className="text-[11px] underline text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                className="text-[11px] underline text-primary hover:opacity-80 cursor-pointer"
               >
                 Kirim Ulang
               </button>
@@ -732,11 +732,7 @@ const CetakInvoice = () => {
               type="button"
               onClick={handleSendWhatsAppAuto}
               disabled={waSending}
-              className={`w-full rounded-xl py-3 px-4 text-sm font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-sm ${
-                waSentToGroup && !waSending
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "bg-emerald-600 hover:bg-emerald-700 text-white"
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              className="w-full rounded-xl py-3 px-4 text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {waSending ? (
                 <>

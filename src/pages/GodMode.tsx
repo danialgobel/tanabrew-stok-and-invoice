@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   collection,
   getDocs,
@@ -1061,7 +1062,7 @@ const GodMode = () => {
                       <button
                         onClick={() => handleSwitchAccount(user)}
                         disabled={switchingAccount === user.id || user.id === currentUser?.uid}
-                        className="inline-flex items-center gap-1 rounded-lg bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 px-2 py-1 text-[10px] font-bold transition-all disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-2 py-1 text-[10px] font-bold transition-all disabled:opacity-40"
                         title="Beralih dan masuk sebagai akun ini"
                       >
                         {switchingAccount === user.id ? (
@@ -1330,7 +1331,7 @@ const GodMode = () => {
                 <button
                   type="submit"
                   disabled={sendingEmailReport}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 py-2.5 text-xs font-bold text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer active:scale-95"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:bg-primary/90 py-2.5 text-xs font-bold text-primary-foreground transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <Mail size={14} />
                   {sendingEmailReport ? "Mengirim Email Laporan..." : `Kirim Laporan Email (${emailReportDate})`}
@@ -1495,8 +1496,8 @@ const GodMode = () => {
       </div>
 
       {/* EDIT MODAL */}
-      {editModalOpen && editingRecord && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-foreground/40 p-4" onClick={() => setEditModalOpen(false)}>
+      {editModalOpen && editingRecord && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/40 backdrop-blur-xs p-4" onClick={() => setEditModalOpen(false)}>
           <div className="bg-card w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div>
@@ -1536,12 +1537,13 @@ const GodMode = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* CREATE MODAL */}
-      {createModalOpen && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-foreground/40 p-4" onClick={() => setCreateModalOpen(false)}>
+      {createModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/40 backdrop-blur-xs p-4" onClick={() => setCreateModalOpen(false)}>
           <div className="bg-card w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div>
@@ -1581,7 +1583,8 @@ const GodMode = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* CONFIRM DELETE DIALOG */}

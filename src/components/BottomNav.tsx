@@ -126,7 +126,6 @@ const BottomNav = () => {
                 />
                 {tab.badge && (
                   <span className="absolute -top-1 -right-1.5 flex h-2.5 w-2.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive border border-background"></span>
                   </span>
                 )}

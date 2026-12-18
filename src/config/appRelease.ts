@@ -15,15 +15,27 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.7",
-  versionLabel: "v3.10.7",
+  version: "3.11.0",
+  versionLabel: "v3.11.0",
   releaseDate: "19 Desember 2026",
-  title: "Desain Bersih Anti-Slop pada Modal Produk Terjual Bulanan",
-  subtitle: "Menghilangkan nested boxes, warna ungu acak, dan badge ramai pada modal Produk Terjual Bulanan di Beranda agar lebih selaras dengan identitas Tanabrew",
+  title: "Penyeragaman Visual Anti-Slop Global & Perbaikan Portal Modal",
+  subtitle: "Menyelaraskan seluruh halaman ke palet Tanabrew (Forest Green & netral), menghapus nested boxes, dot berkedip berlebih, serta membungkus 8 modal tersisa ke React Portal",
   highlights: [
     {
-      title: "Tata Letak Ledger Bersih & Palet Tanabrew",
-      desc: "Modal Produk Terjual Bulanan kini memakai palet Forest Green + netral, garis pemisah tipis tanpa kotak bertumpuk, bar proporsi Roastery vs Warehouse, tabular-nums, dan target sentuh 44px.",
+      title: "Desain Ledger Bersih di Beranda & Semua Modal",
+      desc: "Kartu ringkasan dan seluruh modal di Beranda kini seragam dengan palet hijau Tanabrew + netral, pemisah garis tipis tanpa kotak bertumpuk, angka tabular-nums, dan tombol tutup lebih besar di HP.",
+      badge: "Peningkatan",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    {
+      title: "Perbaikan Portal pada 8 Modal Tersisa",
+      desc: "Modal di Update Stok, Riwayat, Akun, Obrolan, dan God Mode kini memakai createPortal ke document.body agar selalu tampil aman di atas layar tanpa bug stacking context.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    },
+    {
+      title: "Tampilan Lebih Tenang di Seluruh Halaman",
+      desc: "Menghapus animasi pulse/ping berulang pada dot status dan menyeragamkan warna tombol/badge di Riwayat, Update Stok, Cetak Invoice, Pesanan Web, Akun, Obrolan, dan God Mode.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
@@ -31,6 +43,21 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.10.7",
+    versionLabel: "v3.10.7",
+    releaseDate: "19 Desember 2026",
+    title: "Desain Bersih Anti-Slop pada Modal Produk Terjual Bulanan",
+    subtitle: "Menghilangkan nested boxes, warna ungu acak, dan badge ramai pada modal Produk Terjual Bulanan di Beranda agar lebih selaras dengan identitas Tanabrew",
+    highlights: [
+      {
+        title: "Tata Letak Ledger Bersih & Palet Tanabrew",
+        desc: "Modal Produk Terjual Bulanan kini memakai palet Forest Green + netral, garis pemisah tipis tanpa kotak bertumpuk, bar proporsi Roastery vs Warehouse, tabular-nums, dan target sentuh 44px.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.9.0",
     versionLabel: "v3.9.0",
