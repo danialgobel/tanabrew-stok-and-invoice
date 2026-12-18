@@ -1360,8 +1360,8 @@ const UpdateStok = () => {
           {filteredProducts.map((p, idx) => (
             <div
               key={p.id}
-              className="tanabrew-stagger-item"
-              style={{ "--stagger-index": idx } as React.CSSProperties}
+              className={idx < 6 ? "tanabrew-stagger-item" : undefined}
+              style={idx < 6 ? ({ "--stagger-index": idx } as React.CSSProperties) : undefined}
             >
               <StockProductCard
                 product={p}

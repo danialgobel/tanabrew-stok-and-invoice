@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
+import { useState, useEffect, useRef, useLayoutEffect, useCallback, startTransition } from "react";
 import {
   Home,
   Package,
@@ -223,7 +223,9 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
         pathname={location.pathname}
         onNavigate={(path, active) => {
           triggerHaptic(active ? 8 : 12);
-          navigate(path);
+          startTransition(() => {
+            navigate(path);
+          });
         }}
       />
 
@@ -326,10 +328,10 @@ const SidebarNavItems = ({
 }) => {
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevIdxRef = useRef<number>(-1);
-  const [pill, setPill] = useState<{ top: number; height: number; transition: string }>({
+  const [pill, setPill] = useState<{ top: number; height: number; animate: boolean }>({
     top: 0,
     height: 0,
-    transition: "none",
+    animate: false,
   });
 
   const activeIdx = navItems.findIndex((item) => item.path === pathname);
@@ -337,19 +339,13 @@ const SidebarNavItems = ({
   const measure = useCallback(
     (instant = false) => {
       if (activeIdx < 0) {
-        setPill((p) => (p.height === 0 ? p : { top: 0, height: 0, transition: "none" }));
+        setPill((p) => (p.height === 0 ? p : { top: 0, height: 0, animate: false }));
         return;
       }
       const el = itemRefs.current[activeIdx];
       if (!el) return;
-      const movingDown = prevIdxRef.current >= 0 && activeIdx > prevIdxRef.current;
       const isFirst = prevIdxRef.current < 0 || instant;
-      const transition = isFirst
-        ? "none"
-        : movingDown
-          ? "height 260ms cubic-bezier(0.22, 1, 0.36, 1), top 360ms cubic-bezier(0.22, 1, 0.36, 1) 45ms"
-          : "top 260ms cubic-bezier(0.22, 1, 0.36, 1), height 360ms cubic-bezier(0.22, 1, 0.36, 1) 45ms";
-      setPill({ top: el.offsetTop, height: el.offsetHeight, transition });
+      setPill({ top: el.offsetTop, height: el.offsetHeight, animate: !isFirst });
       prevIdxRef.current = activeIdx;
     },
     [activeIdx],
@@ -366,24 +362,28 @@ const SidebarNavItems = ({
   }, [measure]);
 
   return (
-    <nav className="relative flex-1 overflow-y-auto px-2.5 py-3.5 space-y-1.5 scrollbar-thin">
+    <nav className="relative flex-1 overflow-y-auto px-2.5 py-3.5 scrollbar-thin">
       {!collapsed && (
-        <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+        <div className="px-2 pb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
           Menu Utama
         </div>
       )}
-      {pill.height > 0 && (
-        <span
-          aria-hidden="true"
-          style={{
-            top: `${pill.top}px`,
-            height: `${pill.height}px`,
-            transition: pill.transition,
-          }}
-          className="pointer-events-none absolute left-2.5 right-2.5 rounded-xl bg-primary shadow-md shadow-primary/25"
-        />
-      )}
-      {navItems.map((item, idx) => {
+      <div className="relative space-y-1.5">
+        {pill.height > 0 && (
+          <span
+            aria-hidden="true"
+            style={{
+              height: `${pill.height}px`,
+              transform: `translate3d(0, ${pill.top}px, 0)`,
+              transition: pill.animate
+                ? "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+                : "none",
+              willChange: "transform",
+            }}
+            className="pointer-events-none absolute left-0 right-0 top-0 !mt-0 rounded-xl bg-primary shadow-md shadow-primary/25"
+          />
+        )}
+        {navItems.map((item, idx) => {
         const active = idx === activeIdx;
         return (
           <button
@@ -435,6 +435,7 @@ const SidebarNavItems = ({
           </button>
         );
       })}
+      </div>
     </nav>
   );
 };

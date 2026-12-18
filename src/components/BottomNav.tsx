@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useLayoutEffect, useCallback } from "react";
+import { useEffect, useState, useRef, useLayoutEffect, useCallback, startTransition } from "react";
 import { Home, Package, FileText, History, User, MessageSquare } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -15,10 +15,10 @@ const BottomNav = () => {
   const [hasUnpaid, setHasUnpaid] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevIdxRef = useRef<number>(-1);
-  const [pill, setPill] = useState<{ left: number; width: number; transition: string }>({
+  const [pill, setPill] = useState<{ left: number; width: number; animate: boolean }>({
     left: 0,
     width: 0,
-    transition: "none",
+    animate: false,
   });
 
   useEffect(() => {
@@ -53,19 +53,13 @@ const BottomNav = () => {
   const measurePill = useCallback(
     (instant = false) => {
       if (activeIdx < 0) {
-        setPill((p) => (p.width === 0 ? p : { left: 0, width: 0, transition: "none" }));
+        setPill((p) => (p.width === 0 ? p : { left: 0, width: 0, animate: false }));
         return;
       }
       const el = tabRefs.current[activeIdx];
       if (!el) return;
-      const movingRight = prevIdxRef.current >= 0 && activeIdx > prevIdxRef.current;
       const isFirst = prevIdxRef.current < 0 || instant;
-      const transition = isFirst
-        ? "none"
-        : movingRight
-          ? "width 280ms cubic-bezier(0.22, 1, 0.36, 1), left 380ms cubic-bezier(0.22, 1, 0.36, 1) 45ms"
-          : "left 280ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1) 45ms";
-      setPill({ left: el.offsetLeft, width: el.offsetWidth, transition });
+      setPill({ left: el.offsetLeft, width: el.offsetWidth, animate: !isFirst });
       prevIdxRef.current = activeIdx;
     },
     [activeIdx],
@@ -83,7 +77,7 @@ const BottomNav = () => {
 
   return (
     <nav
-      className="lg:hidden fixed bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.25rem)] max-w-lg print:hidden select-none transition-all duration-300"
+      className="lg:hidden fixed bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.25rem)] max-w-lg print:hidden select-none"
       style={{
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
@@ -93,11 +87,14 @@ const BottomNav = () => {
           <span
             aria-hidden="true"
             style={{
-              left: `${pill.left}px`,
               width: `${pill.width}px`,
-              transition: pill.transition,
+              transform: `translate3d(${pill.left}px, 0, 0)`,
+              transition: pill.animate
+                ? "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)"
+                : "none",
+              willChange: "transform",
             }}
-            className="pointer-events-none absolute top-1 bottom-1 rounded-xl sm:rounded-2xl bg-primary shadow-md shadow-primary/25"
+            className="pointer-events-none absolute left-0 top-1 bottom-1 rounded-xl sm:rounded-2xl bg-primary shadow-md shadow-primary/25"
           />
         )}
         {tabs.map((tab, idx) => {
@@ -111,7 +108,9 @@ const BottomNav = () => {
               type="button"
               onClick={() => {
                 triggerHaptic(active ? 8 : 14);
-                navigate(tab.path);
+                startTransition(() => {
+                  navigate(tab.path);
+                });
               }}
               className={`relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center h-full py-1 rounded-xl sm:rounded-2xl transition-colors duration-200 cursor-pointer ${
                 active

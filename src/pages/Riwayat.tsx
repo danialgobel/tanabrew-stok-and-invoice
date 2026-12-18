@@ -2035,8 +2035,8 @@ const Riwayat = () => {
                       <div 
                         key={invoice.id} 
                         onClick={() => handleSelectInvoice(invoice)}
-                        style={{ "--stagger-index": index } as React.CSSProperties}
-                        className={`tanabrew-stagger-item tanabrew-press rounded-xl border p-4 space-y-3 transition-all cursor-pointer ${
+                        style={index < 6 ? ({ "--stagger-index": index } as React.CSSProperties) : undefined}
+                        className={`${index < 6 ? "tanabrew-stagger-item" : ""} tanabrew-press rounded-xl border p-4 space-y-3 transition-all cursor-pointer ${
                           isSelected
                             ? "border-primary bg-primary/5 ring-1 ring-primary/40 shadow-sm"
                             : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
