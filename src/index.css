@@ -108,7 +108,6 @@
 
   .tanabrew-route-enter {
     animation: tanabrew-route-enter 180ms var(--tb-ease-out);
-    will-change: transform, opacity;
   }
 
   .tanabrew-tab-panel {

@@ -15,23 +15,17 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.3",
-  versionLabel: "v3.10.3",
+  version: "3.10.4",
+  versionLabel: "v3.10.4",
   releaseDate: "19 Desember 2026",
-  title: "Tampilan Grid 3 Kolom Desktop & 2 Kolom Ringkas HP di Riwayat",
-  subtitle: "Menata ulang daftar invoice Riwayat menjadi 3 kolom di desktop dan 2 kolom ringkas di HP dengan tombol aksi lengkap dan pratinjau modal instan",
+  title: "Perbaikan Pop-up Modal Kartu & Analitik Beranda",
+  subtitle: "Memindahkan seluruh modal Beranda ke React Portal (document.body) agar selalu tampil di atas layar saat kartu stok, omzet, transaksi, atau produk terlaris ditekan",
   highlights: [
     {
-      title: "Grid 3 Kolom Desktop & 2 Kolom Ringkas HP",
-      desc: "Daftar invoice di Riwayat kini tampil 3 kolom ke bawah di desktop dan 2 kolom ringkas di HP agar lebih banyak invoice terlihat tanpa scroll panjang.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    },
-    {
-      title: "Aksi Lengkap di Setiap Kartu & Modal Pratinjau",
-      desc: "Tombol Detail, Kirim WA, Cetak, Edit, Hapus, dan Tandai Lunas tetap tersedia langsung pada setiap kartu, dan klik kartu langsung membuka pratinjau dokumen resmi.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      title: "Perbaikan Modal Beranda (Stok, Omzet, Terlaris & Status)",
+      desc: "Menghapus jebakan stacking context pada transisi rute dan merender seluruh modal Beranda (Total Produk, Total Stok, Jogja/Lombok, Omzet, Transaksi, Terjual, 5 Produk Terlaris, Lunas/Belum Lunas, dan Stok Menipis) via createPortal ke document.body.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
   ],
 };

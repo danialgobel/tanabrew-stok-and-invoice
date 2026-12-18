@@ -1,5 +1,6 @@
 import { useProducts } from "@/hooks/useProducts";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { arrayUnion, collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Sparkles, Plus, Printer, Globe } from "lucide-react";
@@ -1808,8 +1809,8 @@ const Beranda = () => {
       </div>
 
         {/* MODAL DETAIL PROFIL PENGGUNA */}
-        {profileModalOpen && (
-          <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-foreground/40" onClick={() => setProfileModalOpen(false)}>
+        {profileModalOpen && typeof document !== "undefined" && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setProfileModalOpen(false)}>
             <div 
               className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-10 sm:pb-5 max-h-[85vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300"
               style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
@@ -1878,12 +1879,13 @@ const Beranda = () => {
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* MODAL RINCIAN HARI INI (OMZET / TRANSAKSI / TERJUAL) */}
-        {overviewModal && (
-          <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-foreground/40" onClick={() => setOverviewModal(null)}>
+        {overviewModal && typeof document !== "undefined" && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setOverviewModal(null)}>
             <div 
               className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-10 sm:pb-5 max-h-[85vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300"
               style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
@@ -2140,12 +2142,13 @@ const Beranda = () => {
                 </div>
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* MODAL RINCIAN STOK INVENTARIS */}
-        {modal && (
-          <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-foreground/40" onClick={() => setModal(null)}>
+        {modal && typeof document !== "undefined" && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setModal(null)}>
             <div 
               className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-12 sm:pb-5 max-h-[75vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300" 
               style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
@@ -2183,11 +2186,12 @@ const Beranda = () => {
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
-        {summaryModal && (
-          <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-foreground/40" onClick={() => setSummaryModal(null)}>
+        {summaryModal && typeof document !== "undefined" && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setSummaryModal(null)}>
             <div 
               className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-12 sm:pb-5 max-h-[80vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300" 
               style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
@@ -2306,15 +2310,16 @@ const Beranda = () => {
                 })()}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* MODAL DETAIL TOP BEST SELLER */}
-        {selectedBestSeller && (() => {
+        {selectedBestSeller && typeof document !== "undefined" && createPortal((() => {
           const matchedProduct = products.find((p) => p.nama_barang.toLowerCase() === selectedBestSeller.name.toLowerCase());
           return (
             <div
-              className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
+              className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
               onClick={() => setSelectedBestSeller(null)}
             >
               <div
@@ -2436,10 +2441,10 @@ const Beranda = () => {
               </div>
             </div>
           );
-        })()}
+        })(), document.body)}
 
         {/* MODAL PANDUAN IZIN NOTIFIKASI */}
-        {showNotificationHelpModal && (
+        {showNotificationHelpModal && typeof document !== "undefined" && createPortal(
           <div
             className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
             onClick={() => setShowNotificationHelpModal(false)}
@@ -2566,7 +2571,8 @@ const Beranda = () => {
                 </div>
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* MODAL PENGATURAN PRICE LIST RAHASIA (5-TAP LOGO) */}
