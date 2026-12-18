@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
 import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp, doc, updateDoc, getDocs } from "firebase/firestore";
@@ -627,13 +628,13 @@ export const Obrolan = () => {
 
   const getRoleBadge = (role?: string) => {
     if (isDeveloperRole(role)) {
-      return { label: "Dev", class: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20" };
+      return { label: "Dev", class: "bg-primary/15 text-primary border-primary/20" };
     }
     if (isOwnerRole(role)) {
       return { label: "Owner", class: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20" };
     }
     if (isAdminRole(role)) {
-      return { label: "Admin", class: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20" };
+      return { label: "Admin", class: "bg-primary/10 text-primary border-primary/20" };
     }
     return { label: "Staff", class: "bg-muted text-muted-foreground border-border" };
   };
@@ -695,7 +696,7 @@ export const Obrolan = () => {
               <h1 className="text-xs sm:text-sm font-bold text-foreground">Obrolan Tim Tanabrew</h1>
               <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mt-0.5">
                 <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                   {onlineCount} Online
                 </span>
                 <span>•</span>
@@ -761,7 +762,7 @@ export const Obrolan = () => {
             <MessageSquare size={14} />
             <span>Pesan Pribadi</span>
             {onlineCount > 0 && (
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
+              <span className="h-2 w-2 rounded-full bg-emerald-500 ml-0.5" />
             )}
           </button>
         </div>
@@ -838,14 +839,14 @@ export const Obrolan = () => {
                       </div>
                       <span
                         className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
-                          isOnline ? "bg-emerald-500 ring-1 ring-emerald-500/30 animate-pulse" : "bg-muted-foreground/40"
+                          isOnline ? "bg-emerald-500 ring-1 ring-emerald-500/30" : "bg-muted-foreground/40"
                         }`}
                         title={isOnline ? "Online" : "Offline"}
                       />
                     </div>
 
                     <span className={`text-[9px] truncate w-full leading-tight mt-0.5 ${
-                      isSelected ? "font-black text-primary" : "font-bold text-foreground"
+                      isSelected ? "font-bold text-primary" : "font-semibold text-foreground"
                     }`}>
                       {isMe ? "Saya" : member.name.split(" ")[0]}
                     </span>
@@ -864,7 +865,7 @@ export const Obrolan = () => {
       {activeRecipient && (
         <div className="shrink-0 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 mb-2 text-xs shadow-xs animate-in fade-in">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+            <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
             <p className="truncate text-foreground font-semibold text-[11px] sm:text-xs">
               Koordinasi Pribadi: <span className="font-bold text-primary">{activeRecipient.name}</span>{" "}
               <span className="text-[10px] text-muted-foreground">({getRoleBadge(activeRecipient.role).label})</span>
@@ -934,7 +935,7 @@ export const Obrolan = () => {
                           </div>
                           <span
                             className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card ${
-                              isOnline ? "bg-emerald-500 ring-1 ring-emerald-500/30 animate-pulse" : "bg-muted-foreground/40"
+                              isOnline ? "bg-emerald-500 ring-1 ring-emerald-500/30" : "bg-muted-foreground/40"
                             }`}
                           />
                         </div>
@@ -1091,13 +1092,13 @@ export const Obrolan = () => {
   </div>
 
       {/* 5. MODAL DAFTAR LENGKAP ANGGOTA TIM */}
-      {showAllMembersModal && (
+      {showAllMembersModal && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
           onClick={() => setShowAllMembersModal(false)}
         >
           <div
-            className="bg-card w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-6 border border-border shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
+            className="bg-card w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-6 border border-border shadow-lg space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
             style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1232,7 +1233,8 @@ export const Obrolan = () => {
               Tutup
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

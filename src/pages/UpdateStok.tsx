@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { collection, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { addActivityLog } from "@/lib/activityLog";
@@ -1319,7 +1320,7 @@ const UpdateStok = () => {
               setPricelistStep(1);
               setShowPricelistModal(true);
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 transition-colors px-3 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/15 transition-colors px-3 py-2.5 text-sm font-semibold text-primary"
           >
             <Printer size={15} />
             Cetak Price List
@@ -1331,7 +1332,7 @@ const UpdateStok = () => {
               setPricelistStep(1);
               setShowPricelistModal(true);
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors px-3 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card hover:bg-muted transition-colors px-3 py-2.5 text-sm font-semibold text-foreground"
           >
             <Printer size={15} />
             Cetak Price List B2B
@@ -1386,13 +1387,13 @@ const UpdateStok = () => {
         onConfirm={() => pendingDelete && void handleDelete(pendingDelete)}
       />
 
-      {showPricelistModal && (
+      {showPricelistModal && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
           onClick={() => setShowPricelistModal(false)}
         >
           <div 
-            className="bg-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 pb-8 sm:pb-6 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 flex flex-col shadow-2xl border border-border" 
+            className="bg-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 pb-8 sm:pb-6 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 flex flex-col shadow-lg border border-border" 
             style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1597,14 +1598,14 @@ const UpdateStok = () => {
                     <button
                       type="button"
                       onClick={() => handlePrintPricelist("normal")}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg py-2.5 text-xs font-bold transition-colors"
+                      className="min-h-[44px] bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-semibold transition-colors"
                     >
                       Cetak Price List
                     </button>
                     <button
                       type="button"
                       onClick={() => handlePrintPricelist("b2b")}
-                      className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-2.5 text-xs font-bold transition-colors"
+                      className="min-h-[44px] border border-border bg-card hover:bg-muted text-foreground rounded-lg text-xs font-semibold transition-colors"
                     >
                       Cetak Price List B2B
                     </button>
@@ -1613,17 +1614,18 @@ const UpdateStok = () => {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL TRANSFER STOK ANTAR GUDANG */}
-      {showTransferModal && (
+      {showTransferModal && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
           onClick={() => setShowTransferModal(false)}
         >
           <div
-            className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border border-border shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
+            className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border border-border shadow-lg space-y-4 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
             style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1745,7 +1747,8 @@ const UpdateStok = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <SquareImageCropModal

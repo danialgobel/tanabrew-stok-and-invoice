@@ -7,6 +7,9 @@ export default defineConfig(() => ({
   server: {
     host: "::",
     port: 8080,
+    watch: {
+      ignored: ["**/whatsapp-service/**"],
+    },
     proxy: {
       "/api": {
         target: "https://tanabrew-stok-and-invoice.vercel.app",

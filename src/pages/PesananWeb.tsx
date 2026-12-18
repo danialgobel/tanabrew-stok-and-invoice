@@ -397,7 +397,7 @@ export default function PesananWeb() {
                         href={`https://wa.me/${waPhone}?text=${waReplyText}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
                       >
                         <MessageCircle size={13} />
                         Balas WA Pelanggan
@@ -412,7 +412,7 @@ export default function PesananWeb() {
                           type="button"
                           disabled={updatingId === order.id || order.status === "DIPROSES"}
                           onClick={() => handleStatusChange(order, "DIPROSES")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40"
                         >
                           <Clock size={12} /> Proses
                         </button>
@@ -420,7 +420,7 @@ export default function PesananWeb() {
                           type="button"
                           disabled={updatingId === order.id || order.status === "SELESAI"}
                           onClick={() => handleStatusChange(order, "SELESAI")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary disabled:opacity-40"
                         >
                           <CheckCircle2 size={12} /> Selesai
                         </button>

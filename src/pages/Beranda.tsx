@@ -1208,7 +1208,7 @@ const Beranda = () => {
                 className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition-all active:scale-95 cursor-pointer ${
                   isDenied
                     ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    : "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20"
+                    : "bg-amber-600 hover:bg-amber-700 text-white"
                 }`}
               >
                 {notificationLoading ? (
@@ -1599,8 +1599,8 @@ const Beranda = () => {
                     {isAdmin && notificationStatus === "granted" && (
                       <>
                         <span className="text-muted-foreground/30">•</span>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
                           Notif Aktif
                         </span>
                       </>
@@ -1634,8 +1634,7 @@ const Beranda = () => {
                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left select-none cursor-pointer group"
                 >
                   <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                   </span>
 
                   <div 
@@ -1716,17 +1715,17 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("omzet");
                 }}
-                className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 p-3.5 space-y-1 cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
+                <div className="flex items-center justify-between text-primary">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <DollarSign size={14} className="shrink-0" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider truncate">Omzet Hari Ini</span>
-                    <span className="text-[9px] font-semibold text-emerald-600/80 dark:text-emerald-400/80 shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
+                    <span className="text-[11px] font-semibold truncate">Omzet Hari Ini</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
-                <p className="text-sm sm:text-base font-bold text-foreground truncate">Rp {fmt(todayOverview.revenue)}</p>
+                <p className="text-sm sm:text-base font-bold tabular-nums text-foreground truncate">Rp {fmt(todayOverview.revenue)}</p>
               </div>
 
               <div 
@@ -1734,16 +1733,16 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("transaksi");
                 }}
-                className="rounded-2xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-border bg-card hover:bg-muted/40 p-3.5 space-y-1 cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-blue-700 dark:text-blue-400">
+                <div className="flex items-center justify-between text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <TrendingUp size={14} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Total Transaksi</span>
+                    <TrendingUp size={14} className="text-primary" />
+                    <span className="text-[11px] font-semibold">Total Transaksi</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                 </div>
-                <p className="text-sm sm:text-base font-bold text-foreground">{todayOverview.count} Transaksi</p>
+                <p className="text-sm sm:text-base font-bold tabular-nums text-foreground">{todayOverview.count} Transaksi</p>
               </div>
 
               <div 
@@ -1751,16 +1750,16 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("terjual");
                 }}
-                className="rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-border bg-card hover:bg-muted/40 p-3.5 space-y-1 cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
+                <div className="flex items-center justify-between text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <ShoppingBag size={14} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Terjual Hari Ini</span>
+                    <ShoppingBag size={14} className="text-primary" />
+                    <span className="text-[11px] font-semibold">Terjual Hari Ini</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                 </div>
-                <p className="text-sm sm:text-base font-bold text-foreground">{todayOverview.itemsSold} Pcs</p>
+                <p className="text-sm sm:text-base font-bold tabular-nums text-foreground">{todayOverview.itemsSold} Pcs</p>
               </div>
 
               {/* Card 4: Total Produk Terjual Bulanan (dengan pemilih bulan) */}
@@ -1769,16 +1768,16 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("terjual_bulan");
                 }}
-                className="rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-purple-700 dark:text-purple-400">
+                <div className="flex items-center justify-between text-primary">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <Package size={14} className="shrink-0" />
                     <span className="text-[10px] font-bold uppercase tracking-wider truncate">Terjual Bulanan</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
-                <p className="text-sm sm:text-base font-bold text-foreground truncate">
+                <p className="text-sm sm:text-base font-bold tabular-nums text-foreground truncate">
                   {loadingMonthInvoices ? "..." : `${fmt(monthlyOverview.itemsSold)} Pcs`}
                 </p>
                 <div className="flex items-center justify-between gap-1 pt-0.5" onClick={(e) => e.stopPropagation()}>
@@ -1790,7 +1789,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setOverviewModal("terjual_bulan");
                       }}
-                      className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer truncate max-w-[125px] sm:max-w-none"
+                      className="text-[10px] font-semibold bg-primary/10 hover:bg-primary/20 text-primary rounded-lg px-1.5 py-0.5 border border-primary/20 cursor-pointer truncate max-w-[125px] sm:max-w-none"
                       title={activeRangeInfo.label}
                     >
                       {activeRangeInfo.shortLabel}
@@ -1803,7 +1802,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setSelectedMonthKey(e.target.value);
                       }}
-                      className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500/40 max-w-[105px] sm:max-w-none truncate"
+                      className="text-[10px] font-semibold bg-primary/10 hover:bg-primary/20 text-primary rounded-lg px-1.5 py-0.5 border border-primary/20 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary/40 max-w-[105px] sm:max-w-none truncate"
                       title="Pilih Bulan"
                     >
                       {availableMonths.map((m) => (
@@ -1813,7 +1812,7 @@ const Beranda = () => {
                       ))}
                     </select>
                   )}
-                  <span className="text-[9px] text-muted-foreground font-medium shrink-0">
+                  <span className="text-[9px] text-muted-foreground font-medium tabular-nums shrink-0">
                     {monthlyOverview.count} Trx
                   </span>
                 </div>
@@ -1828,7 +1827,7 @@ const Beranda = () => {
                 <div className="flex items-center justify-between mb-4 border-b border-amber-500/20 pb-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                       Mode Owner Aktif
                     </span>
                   </div>
@@ -1981,16 +1980,16 @@ const Beranda = () => {
                 )}
               </div>
 
-              <div className="space-y-2 mb-4 text-xs">
-                <div className="flex justify-between items-center p-3 rounded-xl bg-muted/40 border border-border">
+              <div className="divide-y divide-border border-y border-border mb-4 text-xs">
+                <div className="flex justify-between items-center py-3">
                   <span className="text-muted-foreground font-medium">Status Notifikasi</span>
-                  <span className={`font-bold px-2 py-0.5 rounded-full ${
-                    notificationStatus === "granted" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-yellow-500/15 text-yellow-700"
+                  <span className={`font-semibold ${
+                    notificationStatus === "granted" ? "text-primary" : "text-amber-700 dark:text-amber-400"
                   }`}>
-                    {notificationStatus === "granted" ? "✓ Aktif" : "Belum Aktif"}
+                    {notificationStatus === "granted" ? "Aktif" : "Belum Aktif"}
                   </span>
                 </div>
-                <div className="flex justify-between items-center p-3 rounded-xl bg-muted/40 border border-border">
+                <div className="flex justify-between items-center py-3">
                   <span className="text-muted-foreground font-medium">ID Pengguna</span>
                   <span className="font-mono text-[11px] text-foreground/80 truncate max-w-[180px]">{currentUser?.uid || "-"}</span>
                 </div>
@@ -2036,7 +2035,7 @@ const Beranda = () => {
                   {overviewModal === "terjual" && <><ShoppingBag size={18} /> Produk Terjual Hari Ini</>}
                   {overviewModal === "terjual_bulan" && <><Package size={18} /> Produk Terjual Bulanan</>}
                 </h3>
-                <button onClick={() => setOverviewModal(null)} className="p-1 rounded-full hover:bg-muted" aria-label="Tutup">
+                <button onClick={() => setOverviewModal(null)} className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Tutup">
                   <X size={20} />
                 </button>
               </div>
@@ -2044,11 +2043,11 @@ const Beranda = () => {
               {/* Konten Omzet */}
               {overviewModal === "omzet" && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
-                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                      Total Pendapatan Hari Ini ({formatDisplayDate(new Date())})
+                  <div className="py-4 border-y border-border text-center">
+                    <p className="text-xs text-muted-foreground">
+                      Total pendapatan hari ini ({formatDisplayDate(new Date())})
                     </p>
-                    <p className="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1">Rp {fmt(todayDetails.totalOmzet)}</p>
+                    <p className="text-3xl font-bold tabular-nums text-primary mt-1">Rp {fmt(todayDetails.totalOmzet)}</p>
                     {todayDetails.totalOmzet === 0 && (
                       <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
                         Belum ada transaksi di tanggal ini. Seluruh omzet hari kemarin tersimpan rapi di Riwayat & Grafik Tren 7 Hari.
@@ -2056,25 +2055,25 @@ const Beranda = () => {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/15">
+                  <div className="grid grid-cols-2 gap-4 py-1 text-xs tabular-nums">
+                    <div>
                       <p className="text-muted-foreground text-[11px]">Sudah Lunas ({todayDetails.lunasInvoices.length})</p>
-                      <p className="font-bold text-emerald-600 dark:text-emerald-400 text-sm mt-0.5">Rp {fmt(todayDetails.omzetLunas)}</p>
+                      <p className="font-bold text-primary text-sm mt-0.5">Rp {fmt(todayDetails.omzetLunas)}</p>
                     </div>
-                    <div className="p-3 rounded-xl bg-destructive/5 border border-destructive/15">
+                    <div className="text-right">
                       <p className="text-muted-foreground text-[11px]">Belum Lunas ({todayDetails.belumLunasInvoices.length})</p>
                       <p className="font-bold text-destructive text-sm mt-0.5">Rp {fmt(todayDetails.omzetBelumLunas)}</p>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-muted/40 border border-border text-xs space-y-1.5">
-                    <div className="flex justify-between">
+                  <div className="divide-y divide-border border-y border-border text-xs tabular-nums">
+                    <div className="flex justify-between py-2.5">
                       <span className="text-muted-foreground">Total Transaksi</span>
-                      <span className="font-bold text-foreground">{todayDetails.invoicesToday.length} Invoice</span>
+                      <span className="font-semibold text-foreground">{todayDetails.invoicesToday.length} Invoice</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between py-2.5">
                       <span className="text-muted-foreground">Rata-rata per Transaksi</span>
-                      <span className="font-bold text-foreground">Rp {fmt(Math.round(todayDetails.avgOmzet))}</span>
+                      <span className="font-semibold text-foreground">Rp {fmt(Math.round(todayDetails.avgOmzet))}</span>
                     </div>
                   </div>
 
@@ -2084,38 +2083,37 @@ const Beranda = () => {
                       setOverviewModal(null);
                       navigate("/riwayat?tab=invoice", { state: { tab: "invoice" } });
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2.5 px-4 text-xs font-bold hover:opacity-90 transition-opacity"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-4 text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
                   >
-                    <span>Lihat Semua Invoice di Riwayat</span>
-                    <ArrowRight size={13} />
+                    Lihat Semua Invoice di Riwayat
                   </button>
                 </div>
               )}
 
               {/* Konten Transaksi */}
               {overviewModal === "transaksi" && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between bg-muted/50 p-3 rounded-xl border border-border text-xs">
-                    <span className="text-muted-foreground">Total Invoice Hari Ini:</span>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between py-2.5 border-y border-border text-xs tabular-nums">
+                    <span className="text-muted-foreground">Total Invoice Hari Ini</span>
                     <span className="font-bold text-foreground">{todayDetails.invoicesToday.length} Transaksi</span>
                   </div>
 
                   {todayDetails.invoicesToday.length === 0 ? (
                     <p className="text-center text-muted-foreground text-sm py-8">Belum ada transaksi hari ini.</p>
                   ) : (
-                    <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
+                    <div className="divide-y divide-border max-h-[45vh] overflow-y-auto pr-1">
                       {todayDetails.invoicesToday.map((inv) => (
-                        <div key={inv.id} className="p-3 rounded-xl border border-border bg-muted/20 text-xs space-y-1.5">
-                          <div className="flex justify-between items-start gap-2">
-                            <span className="font-bold text-primary truncate max-w-[65%]">{inv.no_invoice || "-"}</span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              inv.status === "LUNAS" ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive"
+                        <div key={inv.id} className="py-3 text-xs space-y-1">
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="font-semibold text-primary truncate max-w-[65%]">{inv.no_invoice || "-"}</span>
+                            <span className={`text-[11px] font-semibold shrink-0 ${
+                              inv.status === "LUNAS" ? "text-primary" : "text-destructive"
                             }`}>
-                              {inv.status || "-"}
+                              {inv.status === "LUNAS" ? "Lunas" : inv.status === "BELUM LUNAS" ? "Belum Lunas" : inv.status || "-"}
                             </span>
                           </div>
-                          <div className="flex justify-between text-muted-foreground">
-                            <span className="truncate max-w-[60%]">Customer: <strong className="text-foreground">{inv.customer || "-"}</strong></span>
+                          <div className="flex justify-between text-muted-foreground tabular-nums">
+                            <span className="truncate max-w-[60%]">{inv.customer || "-"}</span>
                             <span className="font-bold text-foreground">Rp {fmt(inv.total || 0)}</span>
                           </div>
                         </div>
@@ -2129,37 +2127,34 @@ const Beranda = () => {
                       setOverviewModal(null);
                       navigate("/riwayat?tab=invoice", { state: { tab: "invoice" } });
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2.5 px-4 text-xs font-bold hover:opacity-90 transition-opacity"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-4 text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
                   >
-                    <span>Buka Riwayat Transaksi</span>
-                    <ArrowRight size={13} />
+                    Buka Riwayat Transaksi
                   </button>
                 </div>
               )}
 
               {/* Konten Terjual */}
               {overviewModal === "terjual" && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between bg-amber-500/10 p-3 rounded-xl border border-amber-500/20 text-xs">
-                    <span className="text-amber-800 dark:text-amber-400 font-medium">Total Kuantitas Terjual:</span>
-                    <span className="font-bold text-amber-900 dark:text-amber-300 text-sm">{todayOverview.itemsSold} Pcs</span>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between py-2.5 border-y border-border text-xs tabular-nums">
+                    <span className="text-muted-foreground">Total Kuantitas Terjual</span>
+                    <span className="font-bold text-primary text-sm">{todayOverview.itemsSold} Pcs</span>
                   </div>
 
                   {todayDetails.soldItemsList.length === 0 ? (
                     <p className="text-center text-muted-foreground text-sm py-8">Belum ada barang terjual hari ini.</p>
                   ) : (
-                    <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
+                    <div className="divide-y divide-border max-h-[45vh] overflow-y-auto pr-1">
                       {todayDetails.soldItemsList.map((item, idx) => (
-                        <div key={`${item.nama}-${idx}`} className="flex justify-between items-center p-3 rounded-xl border border-border bg-muted/20 text-xs">
-                          <div className="min-w-0 flex-1 pr-2">
-                            <p className="font-bold text-foreground truncate">{item.nama}</p>
-                            <p className="text-[11px] text-muted-foreground">Total: Rp {fmt(item.total)}</p>
+                        <div key={`${item.nama}-${idx}`} className="flex justify-between items-center py-3 text-xs">
+                          <div className="min-w-0 flex-1 pr-3">
+                            <p className="font-semibold text-foreground truncate">{item.nama}</p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">Rp {fmt(item.total)}</p>
                           </div>
-                          <div className="shrink-0 text-right">
-                            <span className="inline-block font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">
-                              {item.qty} pcs
-                            </span>
-                          </div>
+                          <span className="shrink-0 font-bold text-foreground tabular-nums">
+                            {item.qty} Pcs
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -2171,10 +2166,9 @@ const Beranda = () => {
                       setOverviewModal(null);
                       navigate("/riwayat?tab=stok", { state: { tab: "stok" } });
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2.5 px-4 text-xs font-bold hover:opacity-90 transition-opacity"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-4 text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
                   >
-                    <span>Cek Mutasi Stok di Riwayat</span>
-                    <ArrowRight size={13} />
+                    Cek Mutasi Stok di Riwayat
                   </button>
                 </div>
               )}
@@ -2430,18 +2424,18 @@ const Beranda = () => {
                   {modal === "jogja" && `Stok Cabang Jogja (${stokJogja} Pcs)`}
                   {modal === "lombok" && `Stok Cabang Lombok (${stokLombok} Pcs)`}
                 </h3>
-                <button onClick={() => setModal(null)} className="p-1 rounded-full hover:bg-muted" aria-label="Tutup">
+                <button onClick={() => setModal(null)} className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Tutup">
                   <X size={20} />
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {products.map((p) => (
-                  <div key={p.id} className="flex justify-between items-center px-3 py-2.5 rounded-xl bg-muted/40 border border-border">
-                    <div className="min-w-0 flex-1 pr-2">
-                      <span className="text-xs font-bold text-foreground block truncate">{p.nama_barang}</span>
-                      <span className="text-[10px] text-muted-foreground">Harga: Rp {fmt(p.harga || 0)}</span>
+                  <div key={p.id} className="flex justify-between items-center py-3">
+                    <div className="min-w-0 flex-1 pr-3">
+                      <span className="text-xs font-semibold text-foreground block truncate">{p.nama_barang}</span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">Rp {fmt(p.harga || 0)}</span>
                     </div>
-                    <span className="text-xs font-bold text-primary shrink-0 bg-primary/10 px-2.5 py-1 rounded-lg">
+                    <span className="text-xs font-bold text-primary tabular-nums shrink-0">
                       {modal === "total_produk" && `Rp ${fmt(p.harga || 0)}`}
                       {modal === "total_stok" && `${p.total_stok || 0} Pcs`}
                       {modal === "jogja" && `${p.stok_jogja || 0} Pcs`}
@@ -2473,12 +2467,12 @@ const Beranda = () => {
                   {summaryModal === "stok_menipis" && "Stok Menipis"}
                   {summaryModal === "stok_habis" && "Stok Habis"}
                 </h3>
-                <button onClick={() => setSummaryModal(null)} className="p-1 rounded-full hover:bg-muted" aria-label="Tutup modal">
+                <button onClick={() => setSummaryModal(null)} className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Tutup modal">
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="divide-y divide-border">
                 {/* Render Invoices */}
                 {(summaryModal === "lunas" || summaryModal === "belum_lunas") && (() => {
                   const filtered = summaryModal === "lunas"
@@ -2494,29 +2488,28 @@ const Beranda = () => {
                   }
 
                   return filtered.map((invoice) => (
-                    <div key={invoice.id} className="rounded-xl border border-border p-3 space-y-2 bg-muted/30 text-left">
-                      <div className="flex justify-between items-start gap-2">
-                        <span className="font-bold text-primary text-xs truncate max-w-[70%]">{invoice.no_invoice || "-"}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          invoice.status === "LUNAS" ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive"
+                    <div key={invoice.id} className="py-3 space-y-1 text-left">
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="font-semibold text-primary text-xs truncate max-w-[70%]">{invoice.no_invoice || "-"}</span>
+                        <span className={`text-[11px] font-semibold shrink-0 ${
+                          invoice.status === "LUNAS" ? "text-primary" : "text-destructive"
                         }`}>
-                          {invoice.status}
+                          {invoice.status === "LUNAS" ? "Lunas" : "Belum Lunas"}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-                        <p><span className="font-medium text-foreground">Customer:</span> {invoice.customer || "-"}</p>
-                        <p className="text-right"><span className="font-medium text-foreground">Total:</span> Rp {fmt(invoice.total || 0)}</p>
-                        <p><span className="font-medium text-foreground">Tanggal:</span> {formatInvoiceDate(invoice)}</p>
-                        <p className="text-right truncate"><span className="font-medium text-foreground">Pembuat:</span> {invoice.dibuat_oleh || "-"}</p>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
+                        <span className="truncate">{invoice.customer || "-"} · {formatInvoiceDate(invoice)}</span>
+                        <span className="font-bold text-foreground shrink-0">Rp {fmt(invoice.total || 0)}</span>
                       </div>
-                      <div className="flex justify-end pt-1 border-t border-border/40">
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span className="truncate">{invoice.dibuat_oleh || "-"}</span>
                         <button
                           type="button"
                           onClick={() => {
                             setSummaryModal(null);
                             navigate("/riwayat");
                           }}
-                          className="text-[10px] font-bold text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                          className="font-semibold text-primary hover:underline cursor-pointer"
                         >
                           Lihat di Riwayat
                         </button>
@@ -2544,34 +2537,26 @@ const Beranda = () => {
                   }
 
                   return filtered.map((product) => (
-                    <div key={product.id} className="rounded-xl border border-border p-3 space-y-2 bg-muted/30 text-left">
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="font-bold text-foreground text-sm">{product.nama_barang}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    <div key={product.id} className="py-3 flex items-center justify-between gap-3 text-left">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-foreground text-xs truncate">{product.nama_barang}</p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
+                          Jogja {product.stok_jogja} · Lombok {product.stok_lombok}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <p className="text-xs font-bold text-foreground">{product.total_stok} Pcs</p>
+                        <p className={`text-[10px] font-semibold ${
                           summaryModal === "stok_aman"
-                            ? "bg-primary/15 text-primary"
+                            ? "text-primary"
                             : summaryModal === "stok_menipis"
-                              ? "bg-yellow-200/80 text-yellow-800"
-                              : "bg-destructive/15 text-destructive"
+                              ? "text-amber-700 dark:text-amber-400"
+                              : "text-destructive"
                         }`}>
                           {summaryModal === "stok_aman" && "Aman"}
                           {summaryModal === "stok_menipis" && "Menipis"}
                           {summaryModal === "stok_habis" && "Habis"}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
-                        <div className="rounded bg-muted py-1.5">
-                          <p className="text-[10px] text-muted-foreground">Jogja</p>
-                          <p className="font-bold text-foreground">{product.stok_jogja}</p>
-                        </div>
-                        <div className="rounded bg-muted py-1.5">
-                          <p className="text-[10px] text-muted-foreground">Lombok</p>
-                          <p className="font-bold text-foreground">{product.stok_lombok}</p>
-                        </div>
-                        <div className="rounded bg-primary/10 py-1.5">
-                          <p className="text-[10px] text-primary">Total</p>
-                          <p className="font-bold text-primary">{product.total_stok}</p>
-                        </div>
+                        </p>
                       </div>
                     </div>
                   ));
@@ -2591,19 +2576,14 @@ const Beranda = () => {
               onClick={() => setSelectedBestSeller(null)}
             >
               <div
-                className="bg-card w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-border shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
+                className="bg-card w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-border shadow-lg space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
                 style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header Modal */}
                 <div className="flex items-center justify-between border-b border-border/80 pb-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-xl font-black text-xs shrink-0 ${
-                      selectedBestSeller.rank === 1 ? "bg-amber-500/20 text-amber-600 border border-amber-500/30" :
-                      selectedBestSeller.rank === 2 ? "bg-slate-300/30 text-slate-700 dark:text-slate-300 border border-slate-300/40" :
-                      selectedBestSeller.rank === 3 ? "bg-amber-700/20 text-amber-800 dark:text-amber-300 border border-amber-700/30" :
-                      "bg-muted text-muted-foreground border border-border"
-                    }`}>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs tabular-nums shrink-0">
                       #{selectedBestSeller.rank}
                     </span>
                     <div className="min-w-0">
@@ -2616,65 +2596,55 @@ const Beranda = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedBestSeller(null)}
-                    className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
+                    className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
+                    aria-label="Tutup"
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                {/* Performance Stats Cards */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl border border-primary/20 bg-primary/10 p-3 space-y-0.5">
-                    <p className="text-[11px] font-semibold text-primary">Total Terjual</p>
-                    <p className="text-xl font-extrabold text-foreground">{selectedBestSeller.count} <span className="text-xs font-medium text-muted-foreground">pcs</span></p>
+                {/* Performance Stats */}
+                <div className="grid grid-cols-2 gap-4 py-3 border-b border-border tabular-nums">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Total Terjual</p>
+                    <p className="text-2xl font-bold text-foreground">{selectedBestSeller.count} <span className="text-xs font-medium text-muted-foreground">Pcs</span></p>
                   </div>
-                  <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 space-y-0.5">
-                    <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Porsi Penjualan</p>
-                    <p className="text-xl font-extrabold text-foreground">{selectedBestSeller.percentage.toFixed(1)}%</p>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Porsi Penjualan</p>
+                    <p className="text-2xl font-bold text-primary">{selectedBestSeller.percentage.toFixed(1)}%</p>
                   </div>
                 </div>
 
                 {/* Stock & Revenue Information */}
-                <div className="rounded-2xl border border-border bg-muted/30 p-3.5 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between font-bold text-foreground">
-                    <span>Status Stok Inventaris</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                <div className="divide-y divide-border text-xs tabular-nums">
+                  <div className="flex items-center justify-between py-2.5">
+                    <span className="text-muted-foreground">Status Stok</span>
+                    <span className={`font-semibold ${
                       (matchedProduct?.total_stok || 0) <= 0
-                        ? "bg-destructive/15 text-destructive"
+                        ? "text-destructive"
                         : (matchedProduct?.total_stok || 0) <= 5
-                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        ? "text-amber-700 dark:text-amber-400"
+                        : "text-primary"
                     }`}>
                       {(matchedProduct?.total_stok || 0) <= 0 ? "Stok Habis" : (matchedProduct?.total_stok || 0) <= 5 ? "Stok Menipis" : "Stok Aman"}
                     </span>
                   </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                    <div className="rounded-lg bg-card border border-border p-2">
-                      <p className="text-[10px] text-muted-foreground">Gudang Jogja</p>
-                      <p className="text-sm font-bold text-foreground">{matchedProduct?.stok_jogja ?? "-"}</p>
-                    </div>
-                    <div className="rounded-lg bg-card border border-border p-2">
-                      <p className="text-[10px] text-muted-foreground">Gudang Lombok</p>
-                      <p className="text-sm font-bold text-foreground">{matchedProduct?.stok_lombok ?? "-"}</p>
-                    </div>
-                    <div className="rounded-lg bg-primary/10 border border-primary/20 p-2">
-                      <p className="text-[10px] text-primary font-semibold">Total Stok</p>
-                      <p className="text-sm font-black text-primary">{matchedProduct?.total_stok ?? "-"}</p>
-                    </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <span className="text-muted-foreground">Stok Gudang</span>
+                    <span className="font-semibold text-foreground">
+                      Jogja {matchedProduct?.stok_jogja ?? "-"} · Lombok {matchedProduct?.stok_lombok ?? "-"} · Total {matchedProduct?.total_stok ?? "-"}
+                    </span>
                   </div>
-
                   {matchedProduct?.harga ? (
-                    <div className="border-t border-border/60 pt-2 flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Harga Satuan:</span>
-                      <span className="font-bold text-foreground">Rp {fmt(matchedProduct.harga)}</span>
+                    <div className="flex items-center justify-between py-2.5">
+                      <span className="text-muted-foreground">Harga Satuan</span>
+                      <span className="font-semibold text-foreground">Rp {fmt(matchedProduct.harga)}</span>
                     </div>
                   ) : null}
-
                   {matchedProduct?.harga ? (
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-muted-foreground">Total Omzet Produk:</span>
-                      <span className="font-black text-primary font-mono text-sm">
+                    <div className="flex items-center justify-between py-2.5">
+                      <span className="text-muted-foreground">Total Omzet Produk</span>
+                      <span className="font-bold text-primary text-sm">
                         Rp {fmt(matchedProduct.harga * selectedBestSeller.count)}
                       </span>
                     </div>
