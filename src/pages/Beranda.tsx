@@ -1715,13 +1715,13 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("omzet");
                 }}
-                className="rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 p-3.5 space-y-1 cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-primary">
+                <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <DollarSign size={14} className="shrink-0" />
-                    <span className="text-[11px] font-semibold truncate">Omzet Hari Ini</span>
-                    <span className="text-[10px] text-muted-foreground shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider truncate">Omzet Hari Ini</span>
+                    <span className="text-[9px] font-semibold text-emerald-600/80 dark:text-emerald-400/80 shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
@@ -1733,12 +1733,12 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("transaksi");
                 }}
-                className="rounded-2xl border border-border bg-card hover:bg-muted/40 p-3.5 space-y-1 cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-muted-foreground">
+                <div className="flex items-center justify-between text-blue-700 dark:text-blue-400">
                   <div className="flex items-center gap-1.5">
-                    <TrendingUp size={14} className="text-primary" />
-                    <span className="text-[11px] font-semibold">Total Transaksi</span>
+                    <TrendingUp size={14} />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">Total Transaksi</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                 </div>
@@ -1750,12 +1750,12 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("terjual");
                 }}
-                className="rounded-2xl border border-border bg-card hover:bg-muted/40 p-3.5 space-y-1 cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-muted-foreground">
+                <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
                   <div className="flex items-center gap-1.5">
-                    <ShoppingBag size={14} className="text-primary" />
-                    <span className="text-[11px] font-semibold">Terjual Hari Ini</span>
+                    <ShoppingBag size={14} />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">Terjual Hari Ini</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                 </div>
@@ -1768,9 +1768,9 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("terjual_bulan");
                 }}
-                className="rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
               >
-                <div className="flex items-center justify-between text-primary">
+                <div className="flex items-center justify-between text-purple-700 dark:text-purple-400">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <Package size={14} className="shrink-0" />
                     <span className="text-[10px] font-bold uppercase tracking-wider truncate">Terjual Bulanan</span>
@@ -1789,7 +1789,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setOverviewModal("terjual_bulan");
                       }}
-                      className="text-[10px] font-semibold bg-primary/10 hover:bg-primary/20 text-primary rounded-lg px-1.5 py-0.5 border border-primary/20 cursor-pointer truncate max-w-[125px] sm:max-w-none"
+                      className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer truncate max-w-[125px] sm:max-w-none"
                       title={activeRangeInfo.label}
                     >
                       {activeRangeInfo.shortLabel}
@@ -1802,7 +1802,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setSelectedMonthKey(e.target.value);
                       }}
-                      className="text-[10px] font-semibold bg-primary/10 hover:bg-primary/20 text-primary rounded-lg px-1.5 py-0.5 border border-primary/20 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary/40 max-w-[105px] sm:max-w-none truncate"
+                      className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500/40 max-w-[105px] sm:max-w-none truncate"
                       title="Pilih Bulan"
                     >
                       {availableMonths.map((m) => (
