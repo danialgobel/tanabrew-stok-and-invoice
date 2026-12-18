@@ -19,6 +19,7 @@ import { generateInvoicePdfBlob } from "@/lib/invoicePdfGenerator";
 import { sendInvoiceToWhatsApp } from "@/lib/whatsappClient";
 import { isDeveloperRole, isOwnerRole, isAdminRole, canPrintDocument } from "@/lib/roleUtils";
 import { printHtmlViaIframe } from "@/lib/printUtils";
+import { MagneticButton } from "@/components/motion/MagneticButton";
 
 type ActionNotice = {
   id: number;
@@ -963,10 +964,13 @@ const CetakInvoice = () => {
           </div>
         </div>
 
-        <button type="submit" disabled={saving || loadingProducts}
-          className="tanabrew-press w-full bg-primary text-primary-foreground rounded-lg py-3 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
+        <MagneticButton
+          type="submit"
+          disabled={saving || loadingProducts}
+          className="w-full bg-primary text-primary-foreground rounded-lg py-3 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+        >
           {saving ? "Menyimpan Invoice..." : loadingProducts ? "Memuat Produk..." : "Simpan & Lihat Invoice"}
-        </button>
+        </MagneticButton>
       </form>
 
       <WhatsAppFallbackModal

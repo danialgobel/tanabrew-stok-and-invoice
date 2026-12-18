@@ -15,28 +15,28 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.0",
-  versionLabel: "v3.10.0",
+  version: "3.10.1",
+  versionLabel: "v3.10.1",
   releaseDate: "19 Desember 2026",
-  title: "Peningkatan Motion & Micro-Interaction UI",
-  subtitle: "Menghadirkan respon tekan taktil, animasi switch squash, menu origin-aware, stagger daftar riwayat, shimmer sage, dan Hold-to-Confirm untuk hapus invoice",
+  title: "Penerapan Menyeluruh Motion & Navigasi Pill Glide",
+  subtitle: "Menambahkan Tab Pill Glide pada BottomNav & Sidebar Desktop, press feedback global di seluruh tombol, stagger Beranda/Stok, dan Magnetic CTA di POS",
   highlights: [
     {
-      title: "Respon Tekan & Kurva Ease-Out Standar",
-      desc: "Tombol, kartu Beranda, dan aksi POS kini memakai feedback tekan scale(0.96) dengan kurva spring serta transisi dropdown/popover yang tumbuh langsung dari tombol pemicu.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Toggle Squash, Shimmer Sage & Stagger Daftar",
-      desc: "Switch mendapat animasi squash halus, skeleton loading memakai sapuan kilap Sage Green yang mulus membuka konten, dan daftar invoice Riwayat muncul berurutan (+50ms).",
+      title: "Tab Pill Glide di Navigasi Utama",
+      desc: "Indikator menu aktif pada BottomNav (HP) dan DesktopSidebar kini meluncur mulus dengan efek melar antar halaman Beranda, Update Stok, Cetak Invoice, Obrolan, Riwayat, dan Akun.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Hold to Confirm untuk Hapus Invoice",
-      desc: "Penghapusan invoice permanen di Riwayat kini mewajibkan tekan dan tahan agar lebih aman dari salah pencet.",
-      badge: "Fitur",
+      title: "Press Feedback Global & Stagger Menyeluruh",
+      desc: "Seluruh tombol di aplikasi kini merespon tekan dengan scale(0.96) + spring, kartu Beranda dan grid Update Stok muncul bertahap (+50ms), serta tombol simpan POS memakai efek Magnetic.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Modal, Sheet & Transisi Rute Ease-Out",
+      desc: "Dialog, bottom sheet, dan perpindahan halaman diselaraskan ke kurva ease-out 250ms yang lebih sigap dan natural.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
 import {
   Home,
   Package,
@@ -217,65 +217,15 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
       )}
 
       {/* Navigation Links */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-1.5 scrollbar-thin">
-        {!collapsed && (
-          <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-            Menu Utama
-          </div>
-        )}
-        {navItems.map((item) => {
-          const active = location.pathname === item.path;
-          return (
-            <button
-              key={item.path}
-              type="button"
-              onClick={() => {
-                triggerHaptic(active ? 8 : 12);
-                navigate(item.path);
-              }}
-              title={collapsed ? `${item.label} (${item.desc})` : undefined}
-              className={`group relative flex w-full items-center rounded-xl text-left transition-all duration-200 cursor-pointer ${
-                collapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"
-              } ${
-                active
-                  ? "bg-primary text-primary-foreground font-bold shadow-md shadow-primary/25"
-                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground active:scale-[0.98]"
-              }`}
-            >
-              <div className="relative shrink-0">
-                <item.icon
-                  size={19}
-                  strokeWidth={active ? 2.5 : 2}
-                  className={`transition-transform duration-200 ${
-                    active ? "scale-110" : "group-hover:scale-110"
-                  }`}
-                />
-                {item.badge && (
-                  <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive border border-background"></span>
-                  </span>
-                )}
-              </div>
-              {!collapsed && (
-                <>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-xs leading-none truncate ${active ? "font-bold text-primary-foreground" : "font-semibold"}`}>
-                      {item.label}
-                    </p>
-                    <p className={`text-[10px] leading-tight mt-1 truncate ${active ? "text-primary-foreground/80" : "text-muted-foreground/70"}`}>
-                      {item.desc}
-                    </p>
-                  </div>
-                  {active && (
-                    <div className="h-1.5 w-1.5 rounded-full bg-primary-foreground shadow-sm" />
-                  )}
-                </>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      <SidebarNavItems
+        navItems={navItems}
+        collapsed={collapsed}
+        pathname={location.pathname}
+        onNavigate={(path, active) => {
+          triggerHaptic(active ? 8 : 12);
+          navigate(path);
+        }}
+      />
 
       {/* User Footer Profile & Changelog Trigger */}
       <div className="p-2.5 border-t border-border/80 space-y-2 bg-muted/20">
@@ -352,5 +302,139 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
         )}
       </div>
     </aside>
+  );
+};
+
+interface SidebarNavItem {
+  path: string;
+  label: string;
+  desc: string;
+  icon: typeof Home;
+  badge?: boolean;
+}
+
+const SidebarNavItems = ({
+  navItems,
+  collapsed,
+  pathname,
+  onNavigate,
+}: {
+  navItems: SidebarNavItem[];
+  collapsed: boolean;
+  pathname: string;
+  onNavigate: (path: string, active: boolean) => void;
+}) => {
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const prevIdxRef = useRef<number>(-1);
+  const [pill, setPill] = useState<{ top: number; height: number; transition: string }>({
+    top: 0,
+    height: 0,
+    transition: "none",
+  });
+
+  const activeIdx = navItems.findIndex((item) => item.path === pathname);
+
+  const measure = useCallback(
+    (instant = false) => {
+      if (activeIdx < 0) {
+        setPill((p) => (p.height === 0 ? p : { top: 0, height: 0, transition: "none" }));
+        return;
+      }
+      const el = itemRefs.current[activeIdx];
+      if (!el) return;
+      const movingDown = prevIdxRef.current >= 0 && activeIdx > prevIdxRef.current;
+      const isFirst = prevIdxRef.current < 0 || instant;
+      const transition = isFirst
+        ? "none"
+        : movingDown
+          ? "height 260ms cubic-bezier(0.22, 1, 0.36, 1), top 360ms cubic-bezier(0.22, 1, 0.36, 1) 45ms"
+          : "top 260ms cubic-bezier(0.22, 1, 0.36, 1), height 360ms cubic-bezier(0.22, 1, 0.36, 1) 45ms";
+      setPill({ top: el.offsetTop, height: el.offsetHeight, transition });
+      prevIdxRef.current = activeIdx;
+    },
+    [activeIdx],
+  );
+
+  useLayoutEffect(() => {
+    measure(false);
+  }, [measure, collapsed, navItems.length]);
+
+  useEffect(() => {
+    const onResize = () => measure(true);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [measure]);
+
+  return (
+    <nav className="relative flex-1 overflow-y-auto px-2.5 py-3.5 space-y-1.5 scrollbar-thin">
+      {!collapsed && (
+        <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+          Menu Utama
+        </div>
+      )}
+      {pill.height > 0 && (
+        <span
+          aria-hidden="true"
+          style={{
+            top: `${pill.top}px`,
+            height: `${pill.height}px`,
+            transition: pill.transition,
+          }}
+          className="pointer-events-none absolute left-2.5 right-2.5 rounded-xl bg-primary shadow-md shadow-primary/25"
+        />
+      )}
+      {navItems.map((item, idx) => {
+        const active = idx === activeIdx;
+        return (
+          <button
+            key={item.path}
+            ref={(el) => {
+              itemRefs.current[idx] = el;
+            }}
+            type="button"
+            onClick={() => onNavigate(item.path, active)}
+            title={collapsed ? `${item.label} (${item.desc})` : undefined}
+            className={`group relative z-10 flex w-full items-center rounded-xl text-left transition-colors duration-200 cursor-pointer ${
+              collapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5"
+            } ${
+              active
+                ? "text-primary-foreground font-bold"
+                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+            }`}
+          >
+            <div className="relative shrink-0">
+              <item.icon
+                size={19}
+                strokeWidth={active ? 2.5 : 2}
+                className={`transition-transform duration-200 ${
+                  active ? "scale-110" : "group-hover:scale-110"
+                }`}
+              />
+              {item.badge && (
+                <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive border border-background"></span>
+                </span>
+              )}
+            </div>
+            {!collapsed && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-xs leading-none truncate ${active ? "font-bold text-primary-foreground" : "font-semibold"}`}>
+                    {item.label}
+                  </p>
+                  <p className={`text-[10px] leading-tight mt-1 truncate ${active ? "text-primary-foreground/80" : "text-muted-foreground/70"}`}>
+                    {item.desc}
+                  </p>
+                </div>
+                {active && (
+                  <div className="h-1.5 w-1.5 rounded-full bg-primary-foreground shadow-sm" />
+                )}
+              </>
+            )}
+          </button>
+        );
+      })}
+    </nav>
   );
 };

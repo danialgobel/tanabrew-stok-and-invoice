@@ -1186,15 +1186,16 @@ const Beranda = () => {
                   <CardSkeleton lines={2} />
                   <CardSkeleton lines={2} />
                 </>
-              ) : cards.map((c) => (
+              ) : cards.map((c, idx) => (
                 <button
                   key={c.label}
                   disabled={!c.clickable}
+                  style={{ "--stagger-index": idx } as React.CSSProperties}
                   onClick={() => {
                     triggerHaptic(10);
                     if (c.clickable && c.key) setModal(c.key);
                   }}
-                  className={`tanabrew-glass-card tanabrew-press rounded-2xl border border-border p-4 text-center transition-all ${
+                  className={`tanabrew-glass-card tanabrew-stagger-item tanabrew-press rounded-2xl border border-border p-4 text-center transition-all ${
                     c.clickable ? "cursor-pointer active:shadow-md hover:border-primary/40 select-none" : "cursor-default"
                   }`}
                 >

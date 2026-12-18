@@ -1357,16 +1357,21 @@ const UpdateStok = () => {
         </div>
       ) : (
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-2.5">
-          {filteredProducts.map((p) => (
-            <StockProductCard
+          {filteredProducts.map((p, idx) => (
+            <div
               key={p.id}
-              product={p}
-              isOwner={isOwner}
-              isDeleting={deletingId === p.id}
-              formatPrice={fmt}
-              onEdit={handleEdit}
-              onDelete={setPendingDelete}
-            />
+              className="tanabrew-stagger-item"
+              style={{ "--stagger-index": idx } as React.CSSProperties}
+            >
+              <StockProductCard
+                product={p}
+                isOwner={isOwner}
+                isDeleting={deletingId === p.id}
+                formatPrice={fmt}
+                onEdit={handleEdit}
+                onDelete={setPendingDelete}
+              />
+            </div>
           ))}
         </div>
       )}
