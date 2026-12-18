@@ -15,28 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.9.0",
-  versionLabel: "v3.9.0",
-  releaseDate: "29 November 2026",
-  title: "Varian Gramasi & Spesifikasi Lengkap Katalog Website",
-  subtitle: "Menambahkan input berat kemasan, varian harga ukuran (preset 100g/200g/500g/1kg + manual), proses, varietal, altitude, dan catatan roaster",
+  version: "3.10.0",
+  versionLabel: "v3.10.0",
+  releaseDate: "19 Desember 2026",
+  title: "Peningkatan Motion & Micro-Interaction UI",
+  subtitle: "Menghadirkan respon tekan taktil, animasi switch squash, menu origin-aware, stagger daftar riwayat, shimmer sage, dan Hold-to-Confirm untuk hapus invoice",
   highlights: [
     {
-      title: "Varian Ukuran & Harga Website (Preset + Manual)",
-      desc: "Owner dapat mengatur berat kemasan utama dan daftar harga varian (100g, 200g, 500g, 1kg, atau ukuran manual) langsung dari Update Stok tanpa mengubah stok kasir.",
+      title: "Respon Tekan & Kurva Ease-Out Standar",
+      desc: "Tombol, kartu Beranda, dan aksi POS kini memakai feedback tekan scale(0.96) dengan kurva spring serta transisi dropdown/popover yang tumbuh langsung dari tombol pemicu.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Toggle Squash, Shimmer Sage & Stagger Daftar",
+      desc: "Switch mendapat animasi squash halus, skeleton loading memakai sapuan kilap Sage Green yang mulus membuka konten, dan daftar invoice Riwayat muncul berurutan (+50ms).",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Spesifikasi Kopi & Penanda Lengkapi Info Web",
-      desc: "Menambahkan kolom opsional Proses, Varietal, Altitude, serta Catatan Roaster untuk halaman detail produk website, beserta badge pengingat pada produk lama.",
-      badge: "Peningkatan",
+      title: "Hold to Confirm untuk Hapus Invoice",
+      desc: "Penghapusan invoice permanen di Riwayat kini mewajibkan tekan dan tahan agar lebih aman dari salah pencet.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.9.0",
+    versionLabel: "v3.9.0",
+    releaseDate: "29 November 2026",
+    title: "Varian Gramasi & Spesifikasi Lengkap Katalog Website",
+    subtitle: "Menambahkan input berat kemasan, varian harga ukuran (preset 100g/200g/500g/1kg + manual), proses, varietal, altitude, dan catatan roaster",
+    highlights: [
+      {
+        title: "Varian Ukuran & Harga Website (Preset + Manual)",
+        desc: "Owner dapat mengatur berat kemasan utama dan daftar harga varian (100g, 200g, 500g, 1kg, atau ukuran manual) langsung dari Update Stok tanpa mengubah stok kasir.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Spesifikasi Kopi & Penanda Lengkapi Info Web",
+        desc: "Menambahkan kolom opsional Proses, Varietal, Altitude, serta Catatan Roaster untuk halaman detail produk website, beserta badge pengingat pada produk lama.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.8.0",
     versionLabel: "v3.8.0",

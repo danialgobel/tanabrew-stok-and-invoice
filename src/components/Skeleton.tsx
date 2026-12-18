@@ -3,7 +3,7 @@ interface SkeletonProps {
 }
 
 export const Skeleton = ({ className = "" }: SkeletonProps) => (
-  <div className={`tanabrew-skeleton rounded-lg ${className}`} />
+  <div className={`tanabrew-skeleton tanabrew-shimmer-sage rounded-lg ${className}`} />
 );
 
 export const CardSkeleton = ({ lines = 3 }: { lines?: number }) => (

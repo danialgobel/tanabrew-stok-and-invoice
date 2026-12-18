@@ -928,7 +928,7 @@ const CetakInvoice = () => {
               </div>
             </div>
           ))}
-          <button type="button" onClick={addItem} className="flex items-center gap-1 text-sm text-primary font-medium">
+          <button type="button" onClick={addItem} className="tanabrew-press flex items-center gap-1 text-sm text-primary font-medium">
             <Plus size={16} /> Tambah Item
           </button>
         </div>
@@ -964,7 +964,7 @@ const CetakInvoice = () => {
         </div>
 
         <button type="submit" disabled={saving || loadingProducts}
-          className="w-full bg-primary text-primary-foreground rounded-lg py-3 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
+          className="tanabrew-press w-full bg-primary text-primary-foreground rounded-lg py-3 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
           {saving ? "Menyimpan Invoice..." : loadingProducts ? "Memuat Produk..." : "Simpan & Lihat Invoice"}
         </button>
       </form>

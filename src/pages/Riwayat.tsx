@@ -1698,26 +1698,26 @@ const Riwayat = () => {
 
         {(isOwnerOrDev || (!invoice.is_printed && invoice.status !== "LUNAS")) && (
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(`/cetak-invoice?edit=${invoice.id}`)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 cursor-pointer"
-            >
-              <Edit size={14} /> Edit Invoice
-            </button>
-            {isOwnerOrDev && (
               <button
                 type="button"
-                onClick={() => {
-                  const target = invoice;
-                  setSelectedInvoice(null);
-                  setDeleteTarget(target);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10 cursor-pointer"
+                onClick={() => navigate(`/cetak-invoice?edit=${invoice.id}`)}
+                className="tanabrew-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 cursor-pointer"
               >
-                <Trash2 size={14} /> Hapus Invoice
+                <Edit size={14} /> Edit Invoice
               </button>
-            )}
+              {isOwnerOrDev && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = invoice;
+                    setSelectedInvoice(null);
+                    setDeleteTarget(target);
+                  }}
+                  className="tanabrew-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10 cursor-pointer"
+                >
+                  <Trash2 size={14} /> Hapus Invoice
+                </button>
+              )}
           </div>
         )}
       </div>
@@ -2029,13 +2029,14 @@ const Riwayat = () => {
                 <p className="rounded-xl border border-border bg-card px-4 py-5 text-center text-sm text-muted-foreground">Tidak ada invoice sesuai filter.</p>
               ) : (
                 <div className="space-y-3">
-                  {filteredInvoices.map((invoice) => {
+                  {filteredInvoices.map((invoice, index) => {
                     const isSelected = activeSelectedInvoice?.id === invoice.id;
                     return (
                       <div 
                         key={invoice.id} 
                         onClick={() => handleSelectInvoice(invoice)}
-                        className={`tanabrew-card-enter rounded-xl border p-4 space-y-3 transition-all cursor-pointer ${
+                        style={{ "--stagger-index": index } as React.CSSProperties}
+                        className={`tanabrew-stagger-item tanabrew-press rounded-xl border p-4 space-y-3 transition-all cursor-pointer ${
                           isSelected
                             ? "border-primary bg-primary/5 ring-1 ring-primary/40 shadow-sm"
                             : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
@@ -2321,6 +2322,8 @@ const Riwayat = () => {
         title="Hapus Invoice Permanen?"
         description={`Apakah Anda yakin ingin menghapus invoice ${deleteTarget?.no_invoice || ""}? Stok produk di lokasi ${deleteTarget?.stock_location || "Jogja"} akan otomatis dikembalikan ke inventaris.`}
         confirmLabel="Hapus Invoice"
+        danger
+        requireHold
         loading={Boolean(deleteTarget?.id && deletingInvoiceId === deleteTarget.id)}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void handleDeleteInvoice()}

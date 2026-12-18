@@ -1194,8 +1194,8 @@ const Beranda = () => {
                     triggerHaptic(10);
                     if (c.clickable && c.key) setModal(c.key);
                   }}
-                  className={`tanabrew-glass-card rounded-2xl border border-border p-4 text-center transition-all ${
-                    c.clickable ? "cursor-pointer active:scale-95 active:shadow-md hover:border-primary/40 select-none" : "cursor-default"
+                  className={`tanabrew-glass-card tanabrew-press rounded-2xl border border-border p-4 text-center transition-all ${
+                    c.clickable ? "cursor-pointer active:shadow-md hover:border-primary/40 select-none" : "cursor-default"
                   }`}
                 >
                   <p className="text-2xl font-bold text-primary">{loading ? "..." : c.value}</p>
@@ -1224,7 +1224,7 @@ const Beranda = () => {
               ) : !hasDashboardData ? (
                 <p className="rounded-xl bg-muted px-3 py-4 text-center text-xs text-muted-foreground">Belum ada data transaksi yang dicatat.</p>
               ) : (
-                <div className="space-y-5">
+                <div className="tanabrew-handoff-reveal space-y-5">
                   {/* Grafik Tren Omzet 7 Hari */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">

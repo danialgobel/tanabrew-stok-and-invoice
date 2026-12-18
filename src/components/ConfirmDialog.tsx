@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { triggerHaptic } from "@/lib/haptics";
 import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -9,6 +10,7 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  requireHold?: boolean;
   loading?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -21,6 +23,7 @@ const ConfirmDialog = ({
   confirmLabel = "Konfirmasi",
   cancelLabel = "Batal",
   danger = false,
+  requireHold = false,
   loading = false,
   onCancel,
   onConfirm,
@@ -71,25 +74,39 @@ const ConfirmDialog = ({
               onCancel();
             }}
             disabled={loading}
-            className="rounded-xl border border-border bg-muted/60 py-3 text-xs font-bold text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
+            className="tanabrew-press rounded-xl border border-border bg-muted/60 py-3 text-xs font-bold text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(danger ? 25 : 15);
-              onConfirm();
-            }}
-            disabled={loading}
-            className={`rounded-xl py-3 text-xs font-bold text-white transition-all shadow-sm active:scale-98 disabled:opacity-50 ${
-              danger
-                ? "bg-destructive hover:bg-destructive/90 shadow-destructive/20"
-                : "bg-primary hover:bg-primary/90 shadow-primary/20"
-            }`}
-          >
-            {loading ? "Memproses..." : confirmLabel}
-          </button>
+          {requireHold ? (
+            <HoldToConfirmButton
+              onConfirm={() => {
+                triggerHaptic(25);
+                onConfirm();
+              }}
+              disabled={loading}
+              label={loading ? "Memproses..." : `Tahan: ${confirmLabel}`}
+              holdingLabel="Tahan..."
+              confirmedLabel="Terhapus ✓"
+              className="rounded-xl py-3 text-xs font-bold"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(danger ? 25 : 15);
+                onConfirm();
+              }}
+              disabled={loading}
+              className={`tanabrew-press rounded-xl py-3 text-xs font-bold text-white transition-all shadow-sm disabled:opacity-50 ${
+                danger
+                  ? "bg-destructive hover:bg-destructive/90 shadow-destructive/20"
+                  : "bg-primary hover:bg-primary/90 shadow-primary/20"
+              }`}
+            >
+              {loading ? "Memproses..." : confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </div>
