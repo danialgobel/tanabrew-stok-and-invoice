@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import WelcomeAnimation from "@/components/WelcomeAnimation";
 import PriceListManagerModal from "@/components/PriceListManagerModal";
 import { CardSkeleton, Skeleton } from "@/components/Skeleton";
+import { PillTabs } from "@/components/motion/PillTabs";
 import PullToRefresh from "@/components/PullToRefresh";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { triggerHaptic } from "@/lib/haptics";
@@ -485,13 +486,19 @@ const Beranda = () => {
     };
   }, [dashboardInvoices]);
 
-  // Fitur Total Produk Terjual Bulanan (dengan pemilih bulan, default bulan ini)
+  // Fitur Total Produk Terjual Bulanan (Per Bulan & Rentang Bulan sejak Januari 2026)
   const currentMonthKey = useMemo(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   }, []);
 
+  const [monthlyMode, setMonthlyMode] = useState<"single" | "range">("single");
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  });
+  const [rangeStartKey, setRangeStartKey] = useState<string>("2026-01");
+  const [rangeEndKey, setRangeEndKey] = useState<string>(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });
@@ -505,8 +512,14 @@ const Beranda = () => {
     const currentMonth = now.getMonth();
     const months: MonthOption[] = [];
 
-    // 12 bulan terakhir
-    for (let i = 0; i < 12; i++) {
+    // Pastikan seluruh bulan sejak Januari 2026 sampai bulan ini selalu tersedia
+    const startYear = 2026;
+    const startMonth = 0;
+    const totalMonthsFrom2026 =
+      (currentYear - startYear) * 12 + (currentMonth - startMonth) + 1;
+    const loopCount = Math.max(12, totalMonthsFrom2026);
+
+    for (let i = 0; i < loopCount; i++) {
       const d = new Date(currentYear, currentMonth - i, 1);
       const year = d.getFullYear();
       const month = d.getMonth();
@@ -538,6 +551,17 @@ const Beranda = () => {
     return months;
   }, [dashboardInvoices]);
 
+  const parseMonthKey = useCallback((key: string): { year: number; month: number } => {
+    const parts = key.split("-");
+    const y = Number(parts[0]);
+    const m = Number(parts[1]) - 1;
+    if (Number.isFinite(y) && Number.isFinite(m) && m >= 0 && m <= 11) {
+      return { year: y, month: m };
+    }
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  }, []);
+
   const selectedMonthInfo = useMemo(() => {
     const found = availableMonths.find((m) => m.key === selectedMonthKey);
     if (found) return found;
@@ -551,30 +575,60 @@ const Beranda = () => {
     };
   }, [availableMonths, selectedMonthKey, currentMonthKey]);
 
-  // Efek memuat faktur on-demand jika user memilih bulan lampau di luar kuota 80 faktur
+  const activeRangeInfo = useMemo(() => {
+    if (monthlyMode === "single") {
+      const start = new Date(selectedMonthInfo.year, selectedMonthInfo.month, 1, 0, 0, 0, 0);
+      const end = new Date(selectedMonthInfo.year, selectedMonthInfo.month + 1, 0, 23, 59, 59, 999);
+      return {
+        cacheKey: selectedMonthKey,
+        start,
+        end,
+        label: selectedMonthInfo.label,
+        shortLabel: selectedMonthInfo.label,
+        shouldFetch: !selectedMonthInfo.isCurrent,
+      };
+    }
+
+    const startKey = rangeStartKey <= rangeEndKey ? rangeStartKey : rangeEndKey;
+    const endKey = rangeStartKey <= rangeEndKey ? rangeEndKey : rangeStartKey;
+    const s = parseMonthKey(startKey);
+    const e = parseMonthKey(endKey);
+    const start = new Date(s.year, s.month, 1, 0, 0, 0, 0);
+    const end = new Date(e.year, e.month + 1, 0, 23, 59, 59, 999);
+    const startLabel = formatMonthYear(start);
+    const endLabel = formatMonthYear(end);
+    const label = startKey === endKey ? startLabel : `${startLabel} – ${endLabel}`;
+    return {
+      cacheKey: `range:${startKey}_${endKey}`,
+      start,
+      end,
+      label,
+      shortLabel: startKey === endKey ? startLabel : `${startKey} s/d ${endKey}`,
+      shouldFetch: true,
+    };
+  }, [monthlyMode, selectedMonthInfo, selectedMonthKey, rangeStartKey, rangeEndKey, parseMonthKey]);
+
+  // Efek memuat seluruh faktur pada bulan / rentang terpilih dari Firestore tanpa limit(100)
   useEffect(() => {
-    if (selectedMonthInfo.isCurrent) return;
-    if (extraMonthInvoices[selectedMonthKey]) return;
+    if (!activeRangeInfo.shouldFetch) return;
+    if (extraMonthInvoices[activeRangeInfo.cacheKey]) return;
 
     let isCancelled = false;
-    const fetchMonth = async () => {
+    const fetchPeriod = async () => {
       setLoadingMonthInvoices(true);
       try {
-        const start = new Date(selectedMonthInfo.year, selectedMonthInfo.month, 1, 0, 0, 0, 0);
-        const end = new Date(selectedMonthInfo.year, selectedMonthInfo.month + 1, 0, 23, 59, 59, 999);
-        const qMonth = query(
+        const qPeriod = query(
           collection(db, "invoices"),
-          where("created_at", ">=", start),
-          where("created_at", "<=", end),
-          limit(100),
+          where("created_at", ">=", activeRangeInfo.start),
+          where("created_at", "<=", activeRangeInfo.end),
         );
-        const snap = await getDocs(qMonth);
+        const snap = await getDocs(qPeriod);
         if (!isCancelled) {
           const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Invoice));
-          setExtraMonthInvoices((prev) => ({ ...prev, [selectedMonthKey]: docs }));
+          setExtraMonthInvoices((prev) => ({ ...prev, [activeRangeInfo.cacheKey]: docs }));
         }
       } catch (err) {
-        console.warn("Fetch month invoices on demand:", err);
+        console.warn("Fetch period invoices on demand:", err);
       } finally {
         if (!isCancelled) {
           setLoadingMonthInvoices(false);
@@ -582,35 +636,39 @@ const Beranda = () => {
       }
     };
 
-    void fetchMonth();
+    void fetchPeriod();
 
     return () => {
       isCancelled = true;
     };
-  }, [selectedMonthKey, selectedMonthInfo, extraMonthInvoices]);
+  }, [activeRangeInfo, extraMonthInvoices]);
 
   const activeMonthInvoices = useMemo(() => {
-    const targetYear = selectedMonthInfo.year;
-    const targetMonth = selectedMonthInfo.month;
+    const startTime = activeRangeInfo.start.getTime();
+    const endTime = activeRangeInfo.end.getTime();
 
-    // Faktur dari realtime listener
-    const localMonthInvoices = dashboardInvoices.filter((inv) => {
+    // Faktur dari realtime listener dalam rentang waktu aktif
+    const localInvoices = dashboardInvoices.filter((inv) => {
       const time = getInvoiceDateValue(inv);
       if (!time) return false;
-      const d = new Date(time);
-      return d.getFullYear() === targetYear && d.getMonth() === targetMonth;
+      return time >= startTime && time <= endTime;
     });
 
-    const fetched = extraMonthInvoices[selectedMonthKey];
+    const fetched = extraMonthInvoices[activeRangeInfo.cacheKey];
     if (fetched && fetched.length > 0) {
       const map = new Map<string, Invoice>();
-      fetched.forEach((inv) => inv.id && map.set(inv.id, inv));
-      localMonthInvoices.forEach((inv) => inv.id && map.set(inv.id, inv));
+      fetched.forEach((inv) => {
+        if (!inv.id) return;
+        const time = getInvoiceDateValue(inv);
+        if (time && (time < startTime || time > endTime)) return;
+        map.set(inv.id, inv);
+      });
+      localInvoices.forEach((inv) => inv.id && map.set(inv.id, inv));
       return Array.from(map.values());
     }
 
-    return localMonthInvoices;
-  }, [selectedMonthInfo, dashboardInvoices, extraMonthInvoices, selectedMonthKey]);
+    return localInvoices;
+  }, [activeRangeInfo, dashboardInvoices, extraMonthInvoices]);
 
   const monthlyOverview = useMemo(() => {
     const revenue = activeMonthInvoices.reduce((sum, inv) => sum + Number(inv.total ?? (inv as any).totalAmount ?? 0), 0);
@@ -670,7 +728,7 @@ const Beranda = () => {
     try {
       const ok = printMonthlyProductsReport(
         {
-          monthLabel: selectedMonthInfo.label,
+          monthLabel: activeRangeInfo.label,
           items: monthlyDetails.soldItemsList,
           totalQty: monthlyOverview.itemsSold,
           totalRevenue: monthlyOverview.revenue,
@@ -692,7 +750,7 @@ const Beranda = () => {
     } finally {
       setPrintingMonthlyReport(false);
     }
-  }, [selectedMonthInfo.label, monthlyDetails.soldItemsList, monthlyOverview.itemsSold, monthlyOverview.revenue, monthlyOverview.count, userProfile, currentUser, toast]);
+  }, [activeRangeInfo.label, monthlyDetails.soldItemsList, monthlyOverview.itemsSold, monthlyOverview.revenue, monthlyOverview.count, userProfile, currentUser, toast]);
 
   const chartRevenueData = useMemo(() => {
     const now = new Date();
@@ -1659,22 +1717,37 @@ const Beranda = () => {
                   {loadingMonthInvoices ? "..." : `${fmt(monthlyOverview.itemsSold)} Pcs`}
                 </p>
                 <div className="flex items-center justify-between gap-1 pt-0.5" onClick={(e) => e.stopPropagation()}>
-                  <select
-                    value={selectedMonthKey}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      triggerHaptic(10);
-                      setSelectedMonthKey(e.target.value);
-                    }}
-                    className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500/40 max-w-[105px] sm:max-w-none truncate"
-                    title="Pilih Bulan"
-                  >
-                    {availableMonths.map((m) => (
-                      <option key={m.key} value={m.key} className="bg-card text-foreground">
-                        {m.label} {m.isCurrent ? "(Bulan Ini)" : ""}
-                      </option>
-                    ))}
-                  </select>
+                  {monthlyMode === "range" ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerHaptic(10);
+                        setOverviewModal("terjual_bulan");
+                      }}
+                      className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer truncate max-w-[125px] sm:max-w-none"
+                      title={activeRangeInfo.label}
+                    >
+                      {activeRangeInfo.shortLabel}
+                    </button>
+                  ) : (
+                    <select
+                      value={selectedMonthKey}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        triggerHaptic(10);
+                        setSelectedMonthKey(e.target.value);
+                      }}
+                      className="text-[10px] font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-800 dark:text-purple-300 rounded-lg px-1.5 py-0.5 border border-purple-500/20 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500/40 max-w-[105px] sm:max-w-none truncate"
+                      title="Pilih Bulan"
+                    >
+                      {availableMonths.map((m) => (
+                        <option key={m.key} value={m.key} className="bg-card text-foreground">
+                          {m.label} {m.isCurrent ? "(Bulan Ini)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <span className="text-[9px] text-muted-foreground font-medium shrink-0">
                     {monthlyOverview.count} Trx
                   </span>
@@ -2044,32 +2117,103 @@ const Beranda = () => {
               {/* Konten Terjual Bulanan */}
               {overviewModal === "terjual_bulan" && (
                 <div className="space-y-4">
-                  {/* Selector Bulan di dalam modal */}
-                  <div className="flex items-center justify-between bg-muted/40 p-2.5 rounded-xl border border-border">
-                    <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                      <Calendar size={14} className="text-primary" />
-                      Periode Bulan:
-                    </span>
-                    <select
-                      value={selectedMonthKey}
-                      onChange={(e) => {
+                  {/* Switch Mode Per Bulan / Rentang Bulan */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <PillTabs
+                      size="sm"
+                      value={monthlyMode}
+                      onChange={(val) => {
                         triggerHaptic(10);
-                        setSelectedMonthKey(e.target.value);
+                        setMonthlyMode(val as "single" | "range");
                       }}
-                      className="text-xs font-bold bg-background text-foreground rounded-lg px-2.5 py-1.5 border border-border shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                      options={[
+                        { value: "single", label: "Per Bulan" },
+                        { value: "range", label: "Rentang Bulan" },
+                      ]}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(10);
+                        setMonthlyMode("range");
+                        setRangeStartKey("2026-01");
+                        setRangeEndKey(currentMonthKey);
+                      }}
+                      className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 cursor-pointer"
                     >
-                      {availableMonths.map((m) => (
-                        <option key={m.key} value={m.key}>
-                          {m.label} {m.isCurrent ? "(Bulan Ini)" : ""}
-                        </option>
-                      ))}
-                    </select>
+                      Jan 2026 – Sekarang
+                    </button>
                   </div>
+
+                  {/* Selector Bulan / Rentang di dalam modal */}
+                  {monthlyMode === "single" ? (
+                    <div className="flex items-center justify-between bg-muted/40 p-2.5 rounded-xl border border-border">
+                      <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                        <Calendar size={14} className="text-primary" />
+                        Periode Bulan:
+                      </span>
+                      <select
+                        value={selectedMonthKey}
+                        onChange={(e) => {
+                          triggerHaptic(10);
+                          setSelectedMonthKey(e.target.value);
+                        }}
+                        className="text-xs font-bold bg-background text-foreground rounded-lg px-2.5 py-1.5 border border-border shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                      >
+                        {availableMonths.map((m) => (
+                          <option key={m.key} value={m.key}>
+                            {m.label} {m.isCurrent ? "(Bulan Ini)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 bg-muted/40 p-2.5 rounded-xl border border-border">
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                          <Calendar size={11} className="text-primary" /> Dari Bulan
+                        </label>
+                        <select
+                          value={rangeStartKey}
+                          onChange={(e) => {
+                            triggerHaptic(10);
+                            setRangeStartKey(e.target.value);
+                          }}
+                          className="w-full text-xs font-bold bg-background text-foreground rounded-lg px-2 py-1.5 border border-border focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                        >
+                          {[...availableMonths].reverse().map((m) => (
+                            <option key={m.key} value={m.key}>
+                              {m.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                          <Calendar size={11} className="text-primary" /> Sampai Bulan
+                        </label>
+                        <select
+                          value={rangeEndKey}
+                          onChange={(e) => {
+                            triggerHaptic(10);
+                            setRangeEndKey(e.target.value);
+                          }}
+                          className="w-full text-xs font-bold bg-background text-foreground rounded-lg px-2 py-1.5 border border-border focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                        >
+                          {availableMonths.map((m) => (
+                            <option key={m.key} value={m.key}>
+                              {m.label} {m.isCurrent ? "(Sekarang)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Ringkasan Header Modal */}
                   <div className="rounded-2xl border border-purple-500/20 bg-purple-500/10 p-4 text-center">
                     <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                      Total Produk Terjual ({selectedMonthInfo.label})
+                      Total Produk Terjual ({activeRangeInfo.label})
                     </p>
                     <p className="text-2xl font-black text-purple-700 dark:text-purple-400 mt-1">
                       {loadingMonthInvoices ? "Memuat..." : `${fmt(monthlyOverview.itemsSold)} Pcs`}
@@ -2092,7 +2236,7 @@ const Beranda = () => {
                       <Package size={28} className="mx-auto text-muted-foreground/50 mb-2" />
                       <p className="text-sm font-semibold text-foreground">Belum ada barang terjual</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Tidak ada transaksi produk pada {selectedMonthInfo.label}.
+                        Tidak ada transaksi produk pada {activeRangeInfo.label}.
                       </p>
                     </div>
                   ) : (

@@ -15,15 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.4",
-  versionLabel: "v3.10.4",
+  version: "3.10.5",
+  versionLabel: "v3.10.5",
   releaseDate: "19 Desember 2026",
-  title: "Perbaikan Pop-up Modal Kartu & Analitik Beranda",
-  subtitle: "Memindahkan seluruh modal Beranda ke React Portal (document.body) agar selalu tampil di atas layar saat kartu stok, omzet, transaksi, atau produk terlaris ditekan",
+  title: "Rentang Periode Akurat pada Produk Terjual Bulanan",
+  subtitle: "Menambahkan mode Per Bulan & Rentang Bulan (sejak Januari 2026) tanpa batas 100 invoice pada rekap Produk Terjual Bulanan di Beranda",
   highlights: [
     {
-      title: "Perbaikan Modal Beranda (Stok, Omzet, Terlaris & Status)",
-      desc: "Menghapus jebakan stacking context pada transisi rute dan merender seluruh modal Beranda (Total Produk, Total Stok, Jogja/Lombok, Omzet, Transaksi, Terjual, 5 Produk Terlaris, Lunas/Belum Lunas, dan Stok Menipis) via createPortal ke document.body.",
+      title: "Mode Per Bulan & Rentang Bulan (Jan 2026 – Sekarang)",
+      desc: "Di modal Produk Terjual Bulanan, kini tersedia switch Per Bulan / Rentang Bulan lengkap dengan tombol cepat Jan 2026 – Sekarang.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    {
+      title: "Akurasi Data Penuh Tanpa Limit 100 Invoice",
+      desc: "Query Firestore untuk rekap bulan lampau dan rentang bulan kini mengambil seluruh dokumen pada periode terpilih (dicache per periode) dan tersinkron ke tombol Cetak Rekap (PDF).",
       badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
