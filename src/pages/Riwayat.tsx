@@ -357,16 +357,7 @@ const Riwayat = () => {
 
   const handleSelectInvoice = (invoice: Invoice) => {
     triggerHaptic(8);
-    if (isDesktop()) {
-      // Desktop: tampilkan di kolom kanan, scroll ke atas jika perlu
-      setDesktopSelectedInvoice(invoice);
-      if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-      }
-    } else {
-      // Mobile/Tablet: buka popup modal bottom-sheet instan tanpa lompat scroll
-      setMobileModalInvoice(invoice);
-    }
+    setMobileModalInvoice(invoice);
   };
   const [paymentTarget, setPaymentTarget] = useState<Invoice | null>(null);
   const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
@@ -1775,10 +1766,8 @@ const Riwayat = () => {
       </div>
 
       {activeTab === "invoice" && (
-        <div key="invoice" className="tanabrew-tab-panel">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Master List Column (Desktop 5 Cols) */}
-            <div className="lg:col-span-5 space-y-4">
+        <div key="invoice" className="tanabrew-tab-panel space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                 <div>
                   <h2 className="text-sm font-bold text-primary">Cetak / Export Laporan</h2>
@@ -2016,91 +2005,77 @@ const Riwayat = () => {
                   </button>
                 </div>
               </div>
+          </div>
 
               {loadingInvoices ? (
-                <>
-                  <CardSkeleton lines={4} />
-                  <CardSkeleton lines={4} />
-                  <CardSkeleton lines={4} />
-                </>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+                  <CardSkeleton lines={3} />
+                  <CardSkeleton lines={3} />
+                  <CardSkeleton lines={3} />
+                  <CardSkeleton lines={3} />
+                  <CardSkeleton lines={3} />
+                  <CardSkeleton lines={3} />
+                </div>
               ) : invoiceError ? (
                 <p className="rounded-xl border border-border bg-card px-4 py-5 text-center text-sm text-destructive">Gagal memuat riwayat invoice.</p>
               ) : filteredInvoices.length === 0 ? (
                 <p className="rounded-xl border border-border bg-card px-4 py-5 text-center text-sm text-muted-foreground">Tidak ada invoice sesuai filter.</p>
               ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                   {filteredInvoices.map((invoice, index) => {
-                    const isSelected = activeSelectedInvoice?.id === invoice.id;
+                    const isSelected = mobileModalInvoice?.id === invoice.id;
+                    const waStatus = (invoice as any).whatsapp_status?.status;
                     return (
                       <div 
                         key={invoice.id} 
                         onClick={() => handleSelectInvoice(invoice)}
                         style={index < 6 ? ({ "--stagger-index": index } as React.CSSProperties) : undefined}
-                        className={`${index < 6 ? "tanabrew-stagger-item" : ""} tanabrew-press rounded-xl border p-4 space-y-3 transition-all cursor-pointer ${
+                        className={`${index < 6 ? "tanabrew-stagger-item" : ""} tanabrew-press rounded-xl border p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 transition-all cursor-pointer ${
                           isSelected
                             ? "border-primary bg-primary/5 ring-1 ring-primary/40 shadow-sm"
                             : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-primary truncate">{invoice.no_invoice || "-"}</p>
-                            <p className="text-xs text-muted-foreground truncate">Customer: {invoice.customer || "-"}</p>
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex items-start justify-between gap-1.5">
+                            <p className="text-[11px] sm:text-xs font-bold text-primary truncate">{invoice.no_invoice || "-"}</p>
+                            <span className={`shrink-0 text-[10px] sm:text-[11px] font-bold ${statusClass(invoice.status)}`}>
+                              {invoice.status === "LUNAS" ? "Lunas" : invoice.status === "BELUM LUNAS" ? "Tempo" : invoice.status || "-"}
+                            </span>
                           </div>
-                          <span className={`text-xs font-bold ${statusClass(invoice.status)}`}>{invoice.status || "-"}</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                          <div>
-                            <p className="text-muted-foreground">Total</p>
-                            <p className="font-semibold text-foreground">{formatCurrency(invoice.total)}</p>
+                          <p className="text-xs font-semibold text-foreground truncate">{invoice.customer || "-"}</p>
+                          <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-muted-foreground">
+                            <span className="truncate">{formatInvoiceDate(invoice)} · {invoice.stock_location || "Jogja"}</span>
+                            <span className="font-bold text-foreground shrink-0">{formatCurrency(invoice.total)}</span>
                           </div>
-                          <div>
-                            <p className="text-muted-foreground">Tanggal</p>
-                            <p className="font-semibold text-foreground">{formatInvoiceDate(invoice)}</p>
+                          <div className="flex items-center justify-between text-[10px] rounded-md bg-muted/50 px-2 py-1">
+                            <span className="text-muted-foreground truncate">
+                              {invoice.dibuat_oleh || "Kasir"}
+                            </span>
+                            <span className={`font-semibold inline-flex items-center gap-0.5 shrink-0 ${
+                              waStatus === "SENT"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : waStatus === "FAILED"
+                                ? "text-destructive"
+                                : "text-muted-foreground"
+                            }`}>
+                              <Smartphone size={10} />
+                              {waStatus === "SENT" ? "WA ✓" : waStatus === "FAILED" ? "Gagal" : "Belum"}
+                            </span>
                           </div>
-                          <div>
-                            <p className="text-muted-foreground">Dibuat Oleh</p>
-                            <p className="font-semibold text-foreground truncate">{invoice.dibuat_oleh || "Tidak diketahui"}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Role Pembuat</p>
-                            <p className="font-semibold text-foreground">{formatRole(invoice.dibuat_oleh_role)}</p>
-                          </div>
-                        </div>
-
-                        {/* WhatsApp Status Badge */}
-                        <div className="rounded-lg bg-muted/60 px-3 py-1.5 text-xs flex justify-between items-center">
-                          <span className="text-muted-foreground flex items-center gap-1">
-                            <Smartphone size={11} className={(invoice as any).whatsapp_status?.status === "SENT" ? "text-emerald-600" : "text-muted-foreground"} /> WhatsApp
-                          </span>
-                          <span className={`font-semibold inline-flex items-center gap-1 text-[11px] ${
-                            (invoice as any).whatsapp_status?.status === "SENT"
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : (invoice as any).whatsapp_status?.status === "FAILED"
-                              ? "text-destructive"
-                              : "text-muted-foreground"
-                          }`}>
-                            {(invoice as any).whatsapp_status?.status === "SENT" ? (
-                              <><CheckCircle2 size={12} className="text-emerald-600" /> Terkirim</>
-                            ) : (invoice as any).whatsapp_status?.status === "FAILED" ? (
-                              <><AlertCircle size={12} className="text-destructive" /> Gagal</>
-                            ) : (
-                              "Belum"
-                            )}
-                          </span>
                         </div>
 
-                        {/* Quick action buttons for all screens (Mobile, Tablet, Laptop, Desktop) */}
-                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/50">
+                        {/* Quick action buttons: compact 3-col on mobile, wrap on desktop */}
+                        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 pt-1.5 border-t border-border/50">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleSelectInvoice(invoice);
                             }}
-                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-muted/80 hover:bg-muted px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 rounded-md bg-muted/80 hover:bg-muted px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-foreground transition-colors cursor-pointer"
                           >
-                            <Eye size={13} /> Detail
+                            <Eye size={11} /> Detail
                           </button>
                           <button
                             type="button"
@@ -2109,23 +2084,14 @@ const Riwayat = () => {
                               handleSendWhatsAppAuto(invoice);
                             }}
                             disabled={sendingWaInvoiceId === invoice.id}
-                            className={`inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer ${
-                              (invoice as any).whatsapp_status?.status === "SENT"
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                : "bg-emerald-600 hover:bg-emerald-700 text-white"
-                            }`}
+                            className="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer"
                           >
                             {sendingWaInvoiceId === invoice.id ? (
-                              <>
-                                <Loader2 size={13} className="animate-spin" />
-                                <span>Kirim WA...</span>
-                              </>
+                              <Loader2 size={11} className="animate-spin" />
                             ) : (
-                              <>
-                                <Smartphone size={13} />
-                                <span>Kirim WA</span>
-                              </>
+                              <Smartphone size={11} />
                             )}
+                            <span>{sendingWaInvoiceId === invoice.id ? "..." : "WA"}</span>
                           </button>
                           <button
                             type="button"
@@ -2134,9 +2100,9 @@ const Riwayat = () => {
                               handlePrintManual(invoice);
                             }}
                             disabled={printingInvoiceId === invoice.id}
-                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-card hover:bg-muted px-2.5 py-1.5 text-xs font-semibold text-foreground disabled:opacity-50 transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card hover:bg-muted px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-foreground disabled:opacity-50 transition-colors cursor-pointer"
                           >
-                            <Printer size={13} /> {printingInvoiceId === invoice.id ? "..." : "Cetak"}
+                            <Printer size={11} /> {printingInvoiceId === invoice.id ? "..." : "Cetak"}
                           </button>
                           {(isOwnerOrDev || (!invoice.is_printed && invoice.status !== "LUNAS")) && (
                             <button
@@ -2145,9 +2111,9 @@ const Riwayat = () => {
                                 e.stopPropagation();
                                 navigate(`/cetak-invoice?edit=${invoice.id}`);
                               }}
-                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/15 px-2 py-1.5 text-xs font-semibold text-primary transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/15 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-primary transition-colors cursor-pointer"
                             >
-                              <Edit size={13} /> Edit
+                              <Edit size={11} /> Edit
                             </button>
                           )}
                           {isOwnerOrDev && (
@@ -2158,9 +2124,9 @@ const Riwayat = () => {
                                 setSelectedInvoice(null);
                                 setDeleteTarget(invoice);
                               }}
-                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-destructive/30 bg-destructive/5 hover:bg-destructive/15 px-2 py-1.5 text-xs font-semibold text-destructive transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 rounded-md border border-destructive/30 bg-destructive/5 hover:bg-destructive/15 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-destructive transition-colors cursor-pointer"
                             >
-                              <Trash2 size={13} /> Hapus
+                              <Trash2 size={11} /> Hapus
                             </button>
                           )}
                           {isAdmin && invoice.status === "BELUM LUNAS" && (
@@ -2171,7 +2137,7 @@ const Riwayat = () => {
                                 setPaymentTarget(invoice);
                               }}
                               disabled={payingInvoiceId === invoice.id}
-                              className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 px-2 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 disabled:opacity-50 transition-colors cursor-pointer ml-auto"
+                              className="inline-flex items-center justify-center gap-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 px-1.5 sm:px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 disabled:opacity-50 transition-colors cursor-pointer sm:ml-auto"
                             >
                               ✓ Lunas
                             </button>
@@ -2192,32 +2158,17 @@ const Riwayat = () => {
                   {loadingMoreInvoices ? "Memuat..." : "Muat Lagi"}
                 </button>
               )}
-            </div>
-
-            {/* Right Document Preview Column (Desktop 7 Cols Sticky) */}
-            <div ref={previewContainerRef} className="hidden lg:block lg:col-span-7 lg:sticky lg:top-6 space-y-4">
-              {activeSelectedInvoice ? (
-                renderInvoiceDocumentCard(activeSelectedInvoice, false)
-              ) : (
-                <div className="rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center text-muted-foreground">
-                  <Receipt size={36} className="mx-auto mb-2 text-muted-foreground/50" />
-                  <p className="font-semibold text-sm">Pilih invoice di sebelah kiri</p>
-                  <p className="text-xs text-muted-foreground mt-1">Rincian invoice & aksi dokumen akan langsung tampil di sini.</p>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       )}
 
-      {/* Mobile Popup Modal Portal (rendered directly into document.body to bypass any parent transforms) */}
+      {/* Document Preview Modal Portal (Desktop & Mobile) */}
       {mobileModalInvoice && typeof document !== "undefined" && createPortal(
         <div
           className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={() => setMobileModalInvoice(null)}
         >
           <div
-            className="relative bg-card w-full max-w-xl rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl border-t sm:border border-border text-foreground animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 select-text"
+            className="relative bg-card w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl border-t sm:border border-border text-foreground animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 select-text"
             style={{ paddingBottom: "calc(3rem + env(safe-area-inset-bottom))" }}
             onClick={(e) => e.stopPropagation()}
           >

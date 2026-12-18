@@ -15,27 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.10.2",
-  versionLabel: "v3.10.2",
+  version: "3.10.3",
+  versionLabel: "v3.10.3",
   releaseDate: "19 Desember 2026",
-  title: "Optimasi Performa Animasi GPU & Presisi Pill Navigasi",
-  subtitle: "Menghilangkan lag perpindahan halaman (Beranda, Update Stok, Cetak Invoice, Riwayat) dan merapikan posisi simetris pill aktif di BottomNav & Sidebar",
+  title: "Tampilan Grid 3 Kolom Desktop & 2 Kolom Ringkas HP di Riwayat",
+  subtitle: "Menata ulang daftar invoice Riwayat menjadi 3 kolom di desktop dan 2 kolom ringkas di HP dengan tombol aksi lengkap dan pratinjau modal instan",
   highlights: [
     {
-      title: "Animasi Pill Berbasis GPU (Zero Layout Thrashing)",
-      desc: "Indikator menu aktif pada BottomNav & DesktopSidebar kini digerakkan murni dengan GPU translate3d() + React startTransition, sehingga perpindahan antar menu tetap mulus walau data sedang dimuat.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Grid 3 Kolom Desktop & 2 Kolom Ringkas HP",
+      desc: "Daftar invoice di Riwayat kini tampil 3 kolom ke bawah di desktop dan 2 kolom ringkas di HP agar lebih banyak invoice terlihat tanpa scroll panjang.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Perbaikan Posisi Simetris Pill Menu Utama",
-      desc: "Memperbaiki pergeseran vertikal pill hijau pada Sidebar & BottomNav agar presisi sejajar dengan teks dan ikon menu.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    },
-    {
-      title: "Pembatasan Stagger & Optimasi Tombol Global",
-      desc: "Stagger daftar produk & invoice dibatasi hanya 6 item teratas agar halaman Update Stok dan Riwayat langsung terbuka ringan tanpa frame drop.",
+      title: "Aksi Lengkap di Setiap Kartu & Modal Pratinjau",
+      desc: "Tombol Detail, Kirim WA, Cetak, Edit, Hapus, dan Tandai Lunas tetap tersedia langsung pada setiap kartu, dan klik kartu langsung membuka pratinjau dokumen resmi.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
