@@ -828,9 +828,8 @@ const CetakInvoice = () => {
         <div className="max-w-full bg-card rounded-xl border border-border p-4 space-y-3">
           <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)}
             className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" required />
-          <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5">
-            <p className="text-sm font-semibold text-primary">Nomor invoice akan dibuat otomatis saat invoice disimpan.</p>
-            <p className="mt-1 text-xs text-muted-foreground">Format: INV/TNB/YYYY/MM/0001</p>
+          <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
+            <p className="text-xs font-semibold text-primary">No. invoice otomatis (INV/TNB/YYYY/MM/0001)</p>
           </div>
           <div className="relative">
             <input 

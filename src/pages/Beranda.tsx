@@ -1246,9 +1246,6 @@ const Beranda = () => {
             <h1 className="text-xl font-extrabold text-foreground tracking-tight">
               Selamat Datang, {displayName}!
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Dashboard monitoring penjualan, stok inventaris Jogja & Lombok, dan operasional kasir.
-            </p>
           </div>
           <div className="flex items-center gap-2.5">
             <button
@@ -1312,10 +1309,7 @@ const Beranda = () => {
             {/* Analitik & Performa Toko */}
             <div className="tanabrew-waterfall-3 tanabrew-dashboard-panel rounded-2xl border border-border bg-card p-5 shadow-sm space-y-5 order-5 lg:order-none">
               <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-                <div>
-                  <h2 className="text-sm font-bold text-foreground">Analitik & Performa Toko</h2>
-                  <p className="text-xs text-muted-foreground">Tren pendapatan 7 hari terakhir & peringkat produk terlaris</p>
-                </div>
+                <h2 className="text-sm font-bold text-foreground">Analitik & Performa Toko</h2>
               </div>
 
               {loadingDashboard || loading ? (

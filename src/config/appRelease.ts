@@ -15,40 +15,76 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.12.0",
-  versionLabel: "v3.12.0",
+  version: "3.14.0",
+  versionLabel: "v3.14.0",
   releaseDate: "25 Desember 2026",
-  title: "Navigasi Baru, Menu Tools & Preview Content Planner",
-  subtitle: "Akses cepat Update Stok & Cetak Invoice di Beranda, tab Tools untuk Tanabrew Finance, serta preview dashboard Content Planner bertema Neobrutalism",
+  title: "Alur Kerja Baru Tanabrew Studio & Integrasi Gemini AI",
+  subtitle: "Navigasi dirapikan menjadi 3 tab lurus (Dashboard, Ide, Jadwal) dengan endpoint AI Gemini asli untuk membuat ide konten dan membaca screenshot Insight",
   highlights: [
     {
-      title: "Update Stok & Cetak Invoice Pindah ke Beranda",
-      desc: "Tombol akses cepat Cetak Invoice dan Update Stok kini tampil langsung di Beranda (mobile & desktop) lengkap dengan tombol Kembali ke Beranda di kedua halaman tersebut.",
+      title: "Workflow 3 Tab Lurus (Dashboard, Ide, Jadwal)",
+      desc: "Daftar Konten dan Kalender disatukan di tab Jadwal dengan tombol List | Kalender serta filter Bulan Ini | Semua Bulan agar konten lintas bulan tidak terasa hilang.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Beranda Lebih Ringkas",
-      desc: "Tabel Stok Inventaris dihapus dari Beranda agar scroll lebih pendek dan fokus pada ringkasan metrik serta aksi cepat.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Tab Baru: Tools (Tanabrew Finance & Content Planner)",
-      desc: "Urutan menu bawah kini Beranda, Obrolan, Riwayat, Tools, dan Akun. Kartu Tanabrew Finance langsung membuka tanabrew-finance.web.app dengan logo aslinya.",
+      title: "Integrasi Gemini AI Server (/api/studio-ai)",
+      desc: "Menghubungkan fitur Buat Ide AI dan Scan Screenshot AI ke environment variable GEMINI_API_KEY_CONTENT_PLANNER di Vercel tanpa membocorkan API key ke browser.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Preview UI Content Planner Interaktif (Neobrutalism)",
-      desc: "Membuka Content Planner menampilkan transisi halus ke tema Neobrutalism dengan logo Tanabrew hijau, warna Threads lilac, modal Input Data & Scan Screenshot (simulasi), Target Bulanan, Pipeline Konten, Bank Ide & Salin Rekap WA, serta watermark Coming Soon & navbar HP terkunci lewat portal.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Sinkronisasi Ide, Status Dropdown & Views Aktual",
+      desc: "Ide yang dijadwalkan otomatis tertanda Dijadwalkan dengan tombol Lihat Jadwal. Status konten kini dropdown jelas, dan memilih TAYANG otomatis mengajak mengisi Views Aktual.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.13.0",
+    versionLabel: "v3.13.0",
+    releaseDate: "25 Desember 2026",
+    title: "Tanabrew Studio, Kalender Bulanan & Pembersihan Teks",
+    subtitle: "Content Planner berganti nama menjadi Tanabrew Studio dengan kalender interaktif, date picker, alur input lengkap, serta pembersihan teks berulang di seluruh halaman",
+    highlights: [
+      {
+        title: "Pembersihan Teks Berulang di Web App",
+        desc: "Menghapus subtitle dan teks keterangan panjang yang berulang di Beranda, Riwayat, Update Stok, Cetak Invoice, dan Tools agar tampilan lebih ringkas.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Tanabrew Studio & Kalender Bulanan Interaktif",
+        desc: "Content Planner resmi berganti nama menjadi Tanabrew Studio dengan grid kalender bulanan (Sen-Min), date picker tanggal tayang, dan tombol tambah konten langsung di tanggal terpilih.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
+  {
+    version: "3.12.0",
+    versionLabel: "v3.12.0",
+    releaseDate: "25 Desember 2026",
+    title: "Navigasi Baru, Menu Tools & Preview Content Planner",
+    subtitle: "Akses cepat Update Stok & Cetak Invoice di Beranda, tab Tools untuk Tanabrew Finance, serta preview dashboard Content Planner bertema Neobrutalism",
+    highlights: [
+      {
+        title: "Update Stok & Cetak Invoice Pindah ke Beranda",
+        desc: "Tombol akses cepat Cetak Invoice dan Update Stok kini tampil langsung di Beranda (mobile & desktop) lengkap dengan tombol Kembali ke Beranda di kedua halaman tersebut.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Tab Baru: Tools (Tanabrew Finance & Content Planner)",
+        desc: "Urutan menu bawah kini Beranda, Obrolan, Riwayat, Tools, dan Akun. Kartu Tanabrew Finance langsung membuka tanabrew-finance.web.app dengan logo aslinya.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.11.1",
     versionLabel: "v3.11.1",

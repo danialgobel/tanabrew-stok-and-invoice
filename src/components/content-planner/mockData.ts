@@ -1,6 +1,7 @@
 export type SocialPlatform = "all" | "instagram" | "tiktok" | "threads";
 export type PlatformKey = Exclude<SocialPlatform, "all">;
-export type PlannerSection = "overview" | "instagram" | "tiktok" | "threads" | "calendar" | "ideas";
+export type StudioSection = "overview" | "ideas" | "schedule";
+export type ScheduleViewMode = "list" | "calendar";
 export type ContentStatus = "IDE" | "REKAM" | "EDIT" | "SIAP UPLOAD" | "TAYANG";
 
 export const PIPELINE_ORDER: ContentStatus[] = [
@@ -43,10 +44,10 @@ export type MonthlyTargets = Record<PlatformKey, PlatformTarget>;
 
 export interface ContentScheduleItem {
   id: string;
-  month: string; // YYYY-MM
   platform: PlatformKey;
   title: string;
   format: string;
+  /** Format ISO YYYY-MM-DD agar terhubung langsung ke date picker & kalender */
   date: string;
   status: ContentStatus;
   caption?: string;
@@ -59,11 +60,12 @@ export interface IdeaItem {
   title: string;
   platform: PlatformKey;
   caption: string;
+  /** Penanda otomatis saat ide sudah dipindah/dijadwalkan ke tab Jadwal */
+  scheduledItemId?: string;
+  scheduledDate?: string;
 }
 
 export interface PlannerMonthData {
-  label: string;
-  shortLabel: string;
   metrics: Record<PlatformKey, PlatformNumericMetrics>;
   targets: MonthlyTargets;
 }
@@ -96,12 +98,33 @@ export const PLATFORM_META: Record<
 };
 
 export const MONTH_KEYS = ["2026-11", "2026-12", "2027-01"] as const;
-export type MonthKey = (typeof MONTH_KEYS)[number];
+export type MonthKey = string;
 
-export const INITIAL_MONTHS: Record<MonthKey, PlannerMonthData> = {
+const EMPTY_BARS = [
+  { day: "Sen", value: 0 },
+  { day: "Sel", value: 0 },
+  { day: "Rab", value: 0 },
+  { day: "Kam", value: 0 },
+  { day: "Jum", value: 0 },
+  { day: "Sab", value: 0 },
+  { day: "Min", value: 0 },
+];
+
+export const EMPTY_MONTH_DATA: PlannerMonthData = {
+  targets: {
+    instagram: { targetFollowers: 10000, targetViews: 100000, targetPosts: 4 },
+    tiktok: { targetFollowers: 8000, targetViews: 80000, targetPosts: 4 },
+    threads: { targetFollowers: 2000, targetViews: 20000, targetPosts: 2 },
+  },
+  metrics: {
+    instagram: { followers: 0, followersDelta: 0, views: 0, likes: 0, comments: 0, shares: 0, saves: 0, weeklyBars: EMPTY_BARS },
+    tiktok: { followers: 0, followersDelta: 0, views: 0, likes: 0, comments: 0, shares: 0, saves: 0, weeklyBars: EMPTY_BARS },
+    threads: { followers: 0, followersDelta: 0, views: 0, likes: 0, comments: 0, shares: 0, saves: 0, weeklyBars: EMPTY_BARS },
+  },
+};
+
+export const INITIAL_MONTHS: Record<string, PlannerMonthData> = {
   "2026-11": {
-    label: "November 2026",
-    shortLabel: "NOV 2026",
     targets: {
       instagram: { targetFollowers: 12000, targetViews: 120000, targetPosts: 6 },
       tiktok: { targetFollowers: 8500, targetViews: 70000, targetPosts: 4 },
@@ -165,8 +188,6 @@ export const INITIAL_MONTHS: Record<MonthKey, PlannerMonthData> = {
     },
   },
   "2026-12": {
-    label: "Desember 2026",
-    shortLabel: "DES 2026",
     targets: {
       instagram: { targetFollowers: 13000, targetViews: 160000, targetPosts: 4 },
       tiktok: { targetFollowers: 9500, targetViews: 110000, targetPosts: 3 },
@@ -230,8 +251,6 @@ export const INITIAL_MONTHS: Record<MonthKey, PlannerMonthData> = {
     },
   },
   "2027-01": {
-    label: "Januari 2027",
-    shortLabel: "JAN 2027",
     targets: {
       instagram: { targetFollowers: 14500, targetViews: 180000, targetPosts: 8 },
       tiktok: { targetFollowers: 10500, targetViews: 130000, targetPosts: 5 },
@@ -299,84 +318,76 @@ export const INITIAL_MONTHS: Record<MonthKey, PlannerMonthData> = {
 export const INITIAL_SCHEDULE: ContentScheduleItem[] = [
   {
     id: "sch-1",
-    month: "2026-12",
     platform: "instagram",
     title: "Reels: Proses Roasting Gayo Wine",
     format: "Reels",
-    date: "26 Des",
+    date: "2026-12-26",
     status: "SIAP UPLOAD",
     caption: "Aroma Gayo Wine paling enak pas baru keluar cooling tray. Cek stok terbaru di Tanabrew!",
   },
   {
     id: "sch-2",
-    month: "2026-12",
     platform: "tiktok",
     title: "POV Packing 20kg Order Kafe Jogja",
     format: "Video Pendek",
-    date: "27 Des",
+    date: "2026-12-27",
     status: "EDIT",
     caption: "Dari mesin roasting langsung meluncur ke kafe langganan di Jogja. #tanabrew #roastery",
   },
   {
     id: "sch-3",
-    month: "2026-12",
     platform: "threads",
     title: "Diskusi: Rasio Seduh V60 Favorit?",
     format: "Utas / Teks",
-    date: "27 Des",
+    date: "2026-12-27",
     status: "REKAM",
     caption: "Tim 1:15 atau 1:16 nih buat pagi ini? Drop resep andalan lu di bawah!",
   },
   {
     id: "sch-4",
-    month: "2026-12",
     platform: "instagram",
     title: "Carousel: Tips Simpan Biji Kopi",
     format: "Carousel",
-    date: "24 Des",
+    date: "2026-12-24",
     status: "TAYANG",
     views: 28400,
     caption: "Jangan taruh biji kopi di kulkas! Ini 3 cara simpel biar aroma tetap wangi lebih lama.",
   },
   {
     id: "sch-5",
-    month: "2026-12",
     platform: "tiktok",
     title: "Suara Crack Pertama Mesin Roast",
     format: "Video Pendek",
-    date: "23 Des",
+    date: "2026-12-23",
     status: "TAYANG",
     views: 41200,
     caption: "ASMR kopi asli dari roastery Tanabrew. Dengerin sampai akhir!",
   },
   {
     id: "sch-6",
-    month: "2026-12",
     platform: "threads",
     title: "Kenapa Rasa Espresso Bisa Pahit?",
     format: "Utas / Teks",
-    date: "21 Des",
+    date: "2026-12-21",
     status: "TAYANG",
     views: 6800,
     caption: "Sering banget bukan salah biji kopinya, tapi ukuran gilingan dan suhu air.",
   },
   {
     id: "sch-7",
-    month: "2026-11",
     platform: "instagram",
     title: "Recap Event Cupping Jogja",
     format: "Reels",
-    date: "18 Nov",
+    date: "2026-11-18",
     status: "TAYANG",
     views: 31500,
   },
   {
     id: "sch-8",
-    month: "2027-01",
     platform: "instagram",
     title: "Teaser Lineup Single Origin Januari",
     format: "Reels",
-    date: "03 Jan",
+    date: "2027-01-03",
     status: "IDE",
   },
 ];
@@ -407,7 +418,59 @@ export const INITIAL_IDEAS: IdeaItem[] = [
 
 export const fmtNum = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
-export const calcEngagement = (m: { views: number; likes: number; comments: number; shares: number; saves: number }) => {
+export const formatIndoDate = (iso: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(y, m - 1, d));
+};
+
+export const formatIndoDayMonth = (iso: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+  }).format(new Date(y, m - 1, d));
+};
+
+export const getMonthLabel = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  if (!y || !m) return ym;
+  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(
+    new Date(y, m - 1, 1)
+  );
+};
+
+export const getShortMonthLabel = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  if (!y || !m) return ym;
+  return new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric" })
+    .format(new Date(y, m - 1, 1))
+    .toUpperCase();
+};
+
+export const shiftMonthKey = (ym: string, delta: number) => {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+export const getMonthDataSafe = (
+  months: Record<string, PlannerMonthData>,
+  ym: string
+): PlannerMonthData => months[ym] || EMPTY_MONTH_DATA;
+
+export const calcEngagement = (m: {
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+}) => {
   if (!m.views || m.views <= 0) return "0.0%";
   const rate = ((m.likes + m.comments + m.shares + m.saves) / m.views) * 100;
   return `${rate.toFixed(1)}%`;
@@ -421,12 +484,23 @@ export const calcDeltaPercent = (current: number, prev: number) => {
 };
 
 export const summarizeAllTargets = (targets: MonthlyTargets): PlatformTarget => ({
-  targetFollowers: targets.instagram.targetFollowers + targets.tiktok.targetFollowers + targets.threads.targetFollowers,
-  targetViews: targets.instagram.targetViews + targets.tiktok.targetViews + targets.threads.targetViews,
-  targetPosts: targets.instagram.targetPosts + targets.tiktok.targetPosts + targets.threads.targetPosts,
+  targetFollowers:
+    targets.instagram.targetFollowers +
+    targets.tiktok.targetFollowers +
+    targets.threads.targetFollowers,
+  targetViews:
+    targets.instagram.targetViews +
+    targets.tiktok.targetViews +
+    targets.threads.targetViews,
+  targetPosts:
+    targets.instagram.targetPosts +
+    targets.tiktok.targetPosts +
+    targets.threads.targetPosts,
 });
 
-export const summarizeAllMetrics = (metrics: Record<PlatformKey, PlatformNumericMetrics>): PlatformNumericMetrics => {
+export const summarizeAllMetrics = (
+  metrics: Record<PlatformKey, PlatformNumericMetrics>
+): PlatformNumericMetrics => {
   const list = [metrics.instagram, metrics.tiktok, metrics.threads];
   const weeklyBars = metrics.instagram.weeklyBars.map((bar, idx) => ({
     day: bar.day,
@@ -465,32 +539,64 @@ export const statusBadgeColor = (status: ContentStatus) => {
   }
 };
 
+/**
+ * Rekap WA dinamis mengikuti tab platform yang sedang aktif!
+ */
 export const buildWaRecapText = (
+  activePlatform: SocialPlatform,
   monthLabel: string,
   monthData: PlannerMonthData,
-  publishedCounts: Record<PlatformKey, number>
+  monthSchedule: ContentScheduleItem[]
 ) => {
+  if (activePlatform !== "all") {
+    const meta = PLATFORM_META[activePlatform];
+    const m = monthData.metrics[activePlatform];
+    const t = monthData.targets[activePlatform];
+    const items = monthSchedule.filter((s) => s.platform === activePlatform);
+    const published = items.filter((s) => s.status === "TAYANG").length;
+
+    const lines = [
+      `*Rekap ${meta.label} Tanabrew (${meta.handle}): ${monthLabel}*`,
+      ``,
+      `• Followers: ${fmtNum(m.followers)} / ${fmtNum(t.targetFollowers)} (+${fmtNum(m.followersDelta)} bln ini)`,
+      `• Views: ${fmtNum(m.views)} / ${fmtNum(t.targetViews)}`,
+      `• Likes: ${fmtNum(m.likes)}`,
+      `• Komentar: ${fmtNum(m.comments)}`,
+      `• Share: ${fmtNum(m.shares)} | Saves: ${fmtNum(m.saves)}`,
+      `• Engagement Rate: ${calcEngagement(m)}`,
+      `• Konten Tayang: ${published} / ${t.targetPosts}`,
+    ];
+    if (items.length > 0) {
+      lines.push(``, `*Daftar Konten ${meta.label}:*`);
+      items.forEach((it) => {
+        lines.push(`- [${it.status}] ${formatIndoDayMonth(it.date)}: ${it.title}${it.views ? ` (${fmtNum(it.views)} views)` : ""}`);
+      });
+    }
+    return lines.join("\n");
+  }
+
   const all = summarizeAllMetrics(monthData.metrics);
   const allTarget = summarizeAllTargets(monthData.targets);
-  const totalPublished = publishedCounts.instagram + publishedCounts.tiktok + publishedCounts.threads;
   const ig = monthData.metrics.instagram;
   const tt = monthData.metrics.tiktok;
   const th = monthData.metrics.threads;
-  const lines = [
-    `*Rekap Performa Sosmed Tanabrew: ${monthLabel}*`,
-    `(Data preview / testing lokal)`,
+  const pubIg = monthSchedule.filter((s) => s.status === "TAYANG" && s.platform === "instagram").length;
+  const pubTt = monthSchedule.filter((s) => s.status === "TAYANG" && s.platform === "tiktok").length;
+  const pubTh = monthSchedule.filter((s) => s.status === "TAYANG" && s.platform === "threads").length;
+
+  return [
+    `*Rekap Performa Tanabrew Studio: ${monthLabel}*`,
     ``,
     `*Total Gabungan (IG + TikTok + Threads)*`,
     `• Followers: ${fmtNum(all.followers)} / ${fmtNum(allTarget.targetFollowers)} (+${fmtNum(all.followersDelta)} bln ini)`,
     `• Views: ${fmtNum(all.views)} / ${fmtNum(allTarget.targetViews)}`,
     `• Likes: ${fmtNum(all.likes)} | Komentar: ${fmtNum(all.comments)}`,
-    `• Konten Tayang: ${totalPublished} / ${allTarget.targetPosts}`,
+    `• Konten Tayang: ${pubIg + pubTt + pubTh} / ${allTarget.targetPosts}`,
     `• Engagement Rate: ${calcEngagement(all)}`,
     ``,
     `*Rincian Per Platform*`,
-    `• Instagram: ${fmtNum(ig.followers)}/${fmtNum(monthData.targets.instagram.targetFollowers)} followers | ${fmtNum(ig.views)} views | ${publishedCounts.instagram}/${monthData.targets.instagram.targetPosts} tayang`,
-    `• TikTok: ${fmtNum(tt.followers)}/${fmtNum(monthData.targets.tiktok.targetFollowers)} followers | ${fmtNum(tt.views)} views | ${publishedCounts.tiktok}/${monthData.targets.tiktok.targetPosts} tayang`,
-    `• Threads: ${fmtNum(th.followers)}/${fmtNum(monthData.targets.threads.targetFollowers)} followers | ${fmtNum(th.views)} views | ${publishedCounts.threads}/${monthData.targets.threads.targetPosts} tayang`,
-  ];
-  return lines.join("\n");
+    `• Instagram: ${fmtNum(ig.followers)}/${fmtNum(monthData.targets.instagram.targetFollowers)} followers | ${fmtNum(ig.views)} views | ${pubIg}/${monthData.targets.instagram.targetPosts} tayang`,
+    `• TikTok: ${fmtNum(tt.followers)}/${fmtNum(monthData.targets.tiktok.targetFollowers)} followers | ${fmtNum(tt.views)} views | ${pubTt}/${monthData.targets.tiktok.targetPosts} tayang`,
+    `• Threads: ${fmtNum(th.followers)}/${fmtNum(monthData.targets.threads.targetFollowers)} followers | ${fmtNum(th.views)} views | ${pubTh}/${monthData.targets.threads.targetPosts} tayang`,
+  ].join("\n");
 };

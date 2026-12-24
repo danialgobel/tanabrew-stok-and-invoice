@@ -5,112 +5,188 @@ import { useToast } from "@/hooks/use-toast";
 import { triggerHaptic } from "@/lib/haptics";
 import { ContentPlannerDesktop } from "@/components/content-planner/ContentPlannerDesktop";
 import { ContentPlannerMobile } from "@/components/content-planner/ContentPlannerMobile";
-import { InputDataModal, ScanScreenshotModal } from "@/components/content-planner/PlannerModals";
+import {
+  AiIdeaModal,
+  IdeaModal,
+  InputDataModal,
+  ScanScreenshotModal,
+  ScheduleModal,
+} from "@/components/content-planner/PlannerModals";
 import {
   INITIAL_IDEAS,
   INITIAL_MONTHS,
   INITIAL_SCHEDULE,
-  MONTH_KEYS,
+  PLATFORM_FORMATS,
+  PLATFORM_META,
   buildWaRecapText,
-  nextPipelineStatus,
+  getMonthDataSafe,
+  getMonthLabel,
+  shiftMonthKey,
   type ContentScheduleItem,
   type ContentStatus,
   type IdeaItem,
-  type MonthKey,
   type MonthlyTargets,
   type PlannerMonthData,
-  type PlannerSection,
   type PlatformKey,
   type PlatformNumericMetrics,
+  type ScheduleViewMode,
   type SocialPlatform,
+  type StudioSection,
 } from "@/components/content-planner/mockData";
 
-const cloneInitialMonths = (): Record<MonthKey, PlannerMonthData> =>
+const cloneInitialMonths = (): Record<string, PlannerMonthData> =>
   JSON.parse(JSON.stringify(INITIAL_MONTHS));
 
 const ContentPlanner = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // State in-memory sementara (tidak disimpan permanen — reset saat refresh halaman)
+  // State in-memory sementara (reset saat refresh halaman)
   const [activePlatform, setActivePlatform] = useState<SocialPlatform>("all");
-  const [activeSection, setActiveSection] = useState<PlannerSection>("overview");
-  const [monthIdx, setMonthIdx] = useState<number>(1); // default Desember 2026
-  const [monthsData, setMonthsData] = useState<Record<MonthKey, PlannerMonthData>>(cloneInitialMonths);
+  const [activeSection, setActiveSection] = useState<StudioSection>("overview");
+  const [scheduleView, setScheduleView] = useState<ScheduleViewMode>("list");
+  const [showAllMonths, setShowAllMonths] = useState(false);
+  const [ideaFilter, setIdeaFilter] = useState<"unscheduled" | "scheduled" | "all">("unscheduled");
+
+  const [monthKey, setMonthKey] = useState<string>("2026-12");
+  const [selectedDate, setSelectedDate] = useState<string>("2026-12-26");
+  const [monthsData, setMonthsData] = useState<Record<string, PlannerMonthData>>(cloneInitialMonths);
   const [schedule, setSchedule] = useState<ContentScheduleItem[]>(INITIAL_SCHEDULE);
-  const [ideas] = useState<IdeaItem[]>(INITIAL_IDEAS);
+  const [ideas, setIdeas] = useState<IdeaItem[]>(INITIAL_IDEAS);
   const [statusFilter, setStatusFilter] = useState<ContentStatus | "ALL">("ALL");
 
   const [showScanModal, setShowScanModal] = useState(false);
-  const [showInputModal, setShowInputModal] = useState(false);
+  const [showAiIdeaModal, setShowAiIdeaModal] = useState(false);
+  const [showIdeaModal, setShowIdeaModal] = useState(false);
+  const [statsModalState, setStatsModalState] = useState<{ open: boolean; tab: "stats" | "target" }>({
+    open: false,
+    tab: "stats",
+  });
+  const [scheduleModalState, setScheduleModalState] = useState<{
+    open: boolean;
+    editing: ContentScheduleItem | null;
+    presetDate: string;
+    sourceIdeaId?: string;
+  }>({ open: false, editing: null, presetDate: "2026-12-26" });
 
-  const monthKey = MONTH_KEYS[monthIdx];
-  const monthData = monthsData[monthKey];
-  const prevMonthData = monthIdx > 0 ? monthsData[MONTH_KEYS[monthIdx - 1]] : undefined;
-  const monthSchedule = schedule.filter((s) => s.month === monthKey);
+  const monthData = getMonthDataSafe(monthsData, monthKey);
+  const prevMonthKey = shiftMonthKey(monthKey, -1);
+  const prevMonthData = monthsData[prevMonthKey];
+  const monthSchedule = schedule.filter((s) => s.date.startsWith(monthKey));
 
   const defaultModalPlatform: PlatformKey =
     activePlatform === "all" ? "instagram" : activePlatform;
 
+  const changeMonth = (delta: number) => {
+    triggerHaptic(8);
+    const next = shiftMonthKey(monthKey, delta);
+    setMonthKey(next);
+    setSelectedDate(`${next}-01`);
+  };
+
   const handleUpdateMetrics = (platform: PlatformKey, patch: Partial<PlatformNumericMetrics>) => {
-    setMonthsData((prev) => ({
-      ...prev,
-      [monthKey]: {
-        ...prev[monthKey],
-        metrics: {
-          ...prev[monthKey].metrics,
-          [platform]: {
-            ...prev[monthKey].metrics[platform],
-            ...patch,
+    setMonthsData((prev) => {
+      const base = getMonthDataSafe(prev, monthKey);
+      return {
+        ...prev,
+        [monthKey]: {
+          ...base,
+          metrics: {
+            ...base.metrics,
+            [platform]: {
+              ...base.metrics[platform],
+              ...patch,
+            },
           },
         },
-      },
-    }));
+      };
+    });
     toast({
-      title: "Metrik diperbarui (sementara)",
-      description: `Data ${platform} untuk ${monthData.label} langsung diperbarui di preview.`,
+      title: `Statistik ${PLATFORM_META[platform].label} diperbarui`,
+      description: getMonthLabel(monthKey),
     });
   };
 
   const handleUpdateTargets = (targets: MonthlyTargets) => {
-    setMonthsData((prev) => ({
-      ...prev,
-      [monthKey]: {
-        ...prev[monthKey],
-        targets,
-      },
-    }));
+    setMonthsData((prev) => {
+      const base = getMonthDataSafe(prev, monthKey);
+      return {
+        ...prev,
+        [monthKey]: {
+          ...base,
+          targets,
+        },
+      };
+    });
     toast({
       title: "Target bulanan diperbarui",
-      description: `Progress bar ${monthData.label} otomatis menyesuaikan.`,
+      description: getMonthLabel(monthKey),
     });
   };
 
-  const handleAddSchedule = (item: Omit<ContentScheduleItem, "id">) => {
-    const newItem: ContentScheduleItem = {
-      ...item,
-      id: `sch-${Date.now()}`,
-    };
-    setSchedule((prev) => [newItem, ...prev]);
-    toast({
-      title: "Jadwal ditambahkan (sementara)",
-      description: `"${item.title}" masuk ke pipeline ${item.status}.`,
-    });
+  const handleSaveSchedule = (data: Omit<ContentScheduleItem, "id">, editId?: string) => {
+    if (editId) {
+      setSchedule((prev) =>
+        prev.map((item) => (item.id === editId ? { ...data, id: editId } : item))
+      );
+      toast({ title: "Konten diperbarui" });
+    } else {
+      const newId = `sch-${Date.now()}`;
+      const newItem: ContentScheduleItem = { ...data, id: newId };
+      setSchedule((prev) => [newItem, ...prev]);
+
+      // Jika berasal dari Bank Ide, tandai otomatis ide tersebut sudah dijadwalkan
+      if (scheduleModalState.sourceIdeaId) {
+        const srcId = scheduleModalState.sourceIdeaId;
+        setIdeas((prev) =>
+          prev.map((it) =>
+            it.id === srcId
+              ? { ...it, scheduledItemId: newId, scheduledDate: data.date }
+              : it
+          )
+        );
+      }
+      toast({ title: "Konten ditambahkan ke Jadwal" });
+    }
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
+      setMonthKey(data.date.slice(0, 7));
+      setSelectedDate(data.date);
+    }
   };
 
-  const handleCycleStatus = (id: string) => {
+  const handleChangeStatus = (id: string, status: ContentStatus) => {
     triggerHaptic(10);
+    const target = schedule.find((s) => s.id === id);
     setSchedule((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: nextPipelineStatus(item.status) } : item
-      )
+      prev.map((item) => (item.id === id ? { ...item, status } : item))
     );
+    // Saat status diubah ke TAYANG tapi views belum diisi, buka modal agar user langsung isi Views Aktual
+    if (status === "TAYANG" && target && !target.views) {
+      setScheduleModalState({
+        open: true,
+        editing: { ...target, status: "TAYANG" },
+        presetDate: target.date,
+      });
+      toast({
+        title: "Status jadi TAYANG",
+        description: "Isi Views Aktual agar masuk ke Konten Performa Terbaik.",
+      });
+    }
   };
 
   const handleDeleteSchedule = (id: string) => {
     triggerHaptic(10);
     setSchedule((prev) => prev.filter((item) => item.id !== id));
-    toast({ title: "Jadwal dihapus (sementara)" });
+    // Jika ada ide yang mengarah ke jadwal ini, kembalikan statusnya jadi Belum Dijadwalkan
+    setIdeas((prev) =>
+      prev.map((it) =>
+        it.scheduledItemId === id
+          ? { ...it, scheduledItemId: undefined, scheduledDate: undefined }
+          : it
+      )
+    );
+    toast({ title: "Konten dihapus" });
   };
 
   const handleCopyCaption = (text: string) => {
@@ -118,37 +194,84 @@ const ContentPlanner = () => {
     if (navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(text);
     }
-    toast({ title: "Caption berhasil disalin" });
+    toast({ title: "Caption disalin" });
+  };
+
+  const handleAddIdea = (idea: Omit<IdeaItem, "id">) => {
+    setIdeas((prev) => [{ ...idea, id: `id-${Date.now()}` }, ...prev]);
+    setIdeaFilter("unscheduled");
+    toast({ title: "Ide tersimpan di Bank Ide" });
+  };
+
+  const handleDeleteIdea = (id: string) => {
+    triggerHaptic(10);
+    setIdeas((prev) => prev.filter((it) => it.id !== id));
+    toast({ title: "Ide dihapus" });
   };
 
   const handlePromoteIdea = (idea: IdeaItem) => {
     triggerHaptic(12);
-    handleAddSchedule({
-      month: monthKey,
-      platform: idea.platform,
-      title: idea.title,
-      format: idea.platform === "threads" ? "Utas" : "Reels/Video",
-      date: "Segera",
-      status: "IDE",
-      caption: idea.caption,
+    setScheduleModalState({
+      open: true,
+      editing: {
+        id: "",
+        platform: idea.platform,
+        title: idea.title,
+        format: PLATFORM_FORMATS[idea.platform][0],
+        date: selectedDate,
+        status: "IDE",
+        caption: idea.caption,
+      },
+      presetDate: selectedDate,
+      sourceIdeaId: idea.id,
     });
-    setActiveSection("calendar");
+  };
+
+  const handleScheduleAiIdea = (idea: Omit<IdeaItem, "id">) => {
+    const newIdeaId = `id-${Date.now()}`;
+    setIdeas((prev) => [{ ...idea, id: newIdeaId }, ...prev]);
+    setScheduleModalState({
+      open: true,
+      editing: {
+        id: "",
+        platform: idea.platform,
+        title: idea.title,
+        format: PLATFORM_FORMATS[idea.platform][0],
+        date: selectedDate,
+        status: "IDE",
+        caption: idea.caption,
+      },
+      presetDate: selectedDate,
+      sourceIdeaId: newIdeaId,
+    });
+  };
+
+  const handleJumpToScheduled = (idea: IdeaItem) => {
+    triggerHaptic(10);
+    if (idea.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(idea.scheduledDate)) {
+      setMonthKey(idea.scheduledDate.slice(0, 7));
+      setSelectedDate(idea.scheduledDate);
+    }
+    setActiveSection("schedule");
+    setScheduleView("calendar");
   };
 
   const handleCopyRecap = () => {
     triggerHaptic(12);
-    const publishedCounts: Record<PlatformKey, number> = {
-      instagram: monthSchedule.filter((s) => s.status === "TAYANG" && s.platform === "instagram").length,
-      tiktok: monthSchedule.filter((s) => s.status === "TAYANG" && s.platform === "tiktok").length,
-      threads: monthSchedule.filter((s) => s.status === "TAYANG" && s.platform === "threads").length,
-    };
-    const text = buildWaRecapText(monthData.label, monthData, publishedCounts);
+    const text = buildWaRecapText(
+      activePlatform,
+      getMonthLabel(monthKey),
+      monthData,
+      monthSchedule
+    );
     if (navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(text);
     }
     toast({
-      title: "Rekap WhatsApp disalin",
-      description: "Tinggal tempel di grup tim Tanabrew.",
+      title:
+        activePlatform === "all"
+          ? "Rekap WA (Semua Platform) disalin"
+          : `Rekap WA ${PLATFORM_META[activePlatform].label} disalin`,
     });
   };
 
@@ -156,14 +279,35 @@ const ContentPlanner = () => {
     triggerHaptic(14);
     setMonthsData(cloneInitialMonths());
     setSchedule(INITIAL_SCHEDULE);
+    setIdeas(INITIAL_IDEAS);
     setStatusFilter("ALL");
-    setMonthIdx(1);
-    toast({ title: "Data contoh dikembalikan ke awal" });
+    setIdeaFilter("unscheduled");
+    setMonthKey("2026-12");
+    setSelectedDate("2026-12-26");
+    toast({ title: "Data contoh direset" });
   };
 
   const handleBackToTanabrew = () => {
     triggerHaptic(10);
     navigate("/tools");
+  };
+
+  const openNewSchedule = (presetDate?: string) => {
+    setScheduleModalState({
+      open: true,
+      editing: null,
+      presetDate: presetDate || selectedDate,
+      sourceIdeaId: undefined,
+    });
+  };
+
+  const openEditSchedule = (item: ContentScheduleItem) => {
+    setScheduleModalState({
+      open: true,
+      editing: item,
+      presetDate: item.date,
+      sourceIdeaId: undefined,
+    });
   };
 
   return (
@@ -173,24 +317,38 @@ const ContentPlanner = () => {
         onSelectPlatform={setActivePlatform}
         activeSection={activeSection}
         onSelectSection={setActiveSection}
+        scheduleView={scheduleView}
+        onScheduleViewChange={setScheduleView}
+        showAllMonths={showAllMonths}
+        onToggleShowAllMonths={setShowAllMonths}
+        ideaFilter={ideaFilter}
+        onIdeaFilterChange={setIdeaFilter}
         monthKey={monthKey}
         monthData={monthData}
         prevMonthData={prevMonthData}
-        canPrevMonth={monthIdx > 0}
-        canNextMonth={monthIdx < MONTH_KEYS.length - 1}
-        onPrevMonth={() => setMonthIdx((i) => Math.max(0, i - 1))}
-        onNextMonth={() => setMonthIdx((i) => Math.min(MONTH_KEYS.length - 1, i + 1))}
-        schedule={monthSchedule}
+        onPrevMonth={() => changeMonth(-1)}
+        onNextMonth={() => changeMonth(1)}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        monthSchedule={monthSchedule}
+        allSchedule={schedule}
         ideas={ideas}
         statusFilter={statusFilter}
         onStatusFilter={setStatusFilter}
-        onCycleStatus={handleCycleStatus}
+        onChangeStatus={handleChangeStatus}
+        onEditSchedule={openEditSchedule}
         onDeleteSchedule={handleDeleteSchedule}
+        onOpenNewSchedule={openNewSchedule}
         onCopyCaption={handleCopyCaption}
         onPromoteIdea={handlePromoteIdea}
+        onJumpToScheduled={handleJumpToScheduled}
+        onDeleteIdea={handleDeleteIdea}
+        onOpenNewIdea={() => setShowIdeaModal(true)}
+        onOpenAiIdea={() => setShowAiIdeaModal(true)}
         onCopyRecap={handleCopyRecap}
         onOpenScan={() => setShowScanModal(true)}
-        onOpenInput={() => setShowInputModal(true)}
+        onOpenStats={() => setStatsModalState({ open: true, tab: "stats" })}
+        onOpenTargets={() => setStatsModalState({ open: true, tab: "target" })}
         onResetDemo={handleResetDemo}
         onBackToTanabrew={handleBackToTanabrew}
       />
@@ -200,25 +358,42 @@ const ContentPlanner = () => {
         onSelectPlatform={setActivePlatform}
         activeSection={activeSection}
         onSelectSection={setActiveSection}
+        scheduleView={scheduleView}
+        onScheduleViewChange={setScheduleView}
+        showAllMonths={showAllMonths}
+        onToggleShowAllMonths={setShowAllMonths}
+        ideaFilter={ideaFilter}
+        onIdeaFilterChange={setIdeaFilter}
+        monthKey={monthKey}
         monthData={monthData}
         prevMonthData={prevMonthData}
-        canPrevMonth={monthIdx > 0}
-        canNextMonth={monthIdx < MONTH_KEYS.length - 1}
-        onPrevMonth={() => setMonthIdx((i) => Math.max(0, i - 1))}
-        onNextMonth={() => setMonthIdx((i) => Math.min(MONTH_KEYS.length - 1, i + 1))}
-        schedule={monthSchedule}
+        onPrevMonth={() => changeMonth(-1)}
+        onNextMonth={() => changeMonth(1)}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        monthSchedule={monthSchedule}
+        allSchedule={schedule}
         ideas={ideas}
-        onCycleStatus={handleCycleStatus}
+        statusFilter={statusFilter}
+        onStatusFilter={setStatusFilter}
+        onChangeStatus={handleChangeStatus}
+        onEditSchedule={openEditSchedule}
         onDeleteSchedule={handleDeleteSchedule}
+        onOpenNewSchedule={openNewSchedule}
         onCopyCaption={handleCopyCaption}
         onPromoteIdea={handlePromoteIdea}
+        onJumpToScheduled={handleJumpToScheduled}
+        onDeleteIdea={handleDeleteIdea}
+        onOpenNewIdea={() => setShowIdeaModal(true)}
+        onOpenAiIdea={() => setShowAiIdeaModal(true)}
         onCopyRecap={handleCopyRecap}
         onOpenScan={() => setShowScanModal(true)}
-        onOpenInput={() => setShowInputModal(true)}
+        onOpenStats={() => setStatsModalState({ open: true, tab: "stats" })}
+        onOpenTargets={() => setStatsModalState({ open: true, tab: "target" })}
         onBackToTanabrew={handleBackToTanabrew}
       />
 
-      {/* Modal Aktif (Portal) */}
+      {/* Modals */}
       <ScanScreenshotModal
         open={showScanModal}
         onClose={() => setShowScanModal(false)}
@@ -226,20 +401,53 @@ const ContentPlanner = () => {
         onApplyMetrics={handleUpdateMetrics}
       />
 
-      <InputDataModal
-        open={showInputModal}
-        onClose={() => setShowInputModal(false)}
+      <AiIdeaModal
+        open={showAiIdeaModal}
+        onClose={() => setShowAiIdeaModal(false)}
         defaultPlatform={defaultModalPlatform}
-        monthKey={monthKey}
-        monthLabel={monthData.label}
+        onSaveIdea={handleAddIdea}
+        onScheduleIdea={handleScheduleAiIdea}
+      />
+
+      <InputDataModal
+        open={statsModalState.open}
+        initialTab={statsModalState.tab}
+        onClose={() => setStatsModalState((s) => ({ ...s, open: false }))}
+        defaultPlatform={defaultModalPlatform}
+        monthLabel={getMonthLabel(monthKey)}
         currentMetrics={monthData.metrics}
         currentTargets={monthData.targets}
         onUpdateMetrics={handleUpdateMetrics}
-        onAddSchedule={handleAddSchedule}
         onUpdateTargets={handleUpdateTargets}
       />
 
-      {/* Watermark COMING SOON DI-PORTAL ke document.body agar SELALU diam tepat di tengah layar saat di-scroll */}
+      <ScheduleModal
+        open={scheduleModalState.open}
+        onClose={() =>
+          setScheduleModalState((s) => ({
+            ...s,
+            open: false,
+            editing: null,
+            sourceIdeaId: undefined,
+          }))
+        }
+        defaultPlatform={defaultModalPlatform}
+        defaultDate={scheduleModalState.presetDate}
+        editingItem={scheduleModalState.editing}
+        onSave={(data, editId) =>
+          handleSaveSchedule(data, editId && editId.length > 0 ? editId : undefined)
+        }
+        onDelete={handleDeleteSchedule}
+      />
+
+      <IdeaModal
+        open={showIdeaModal}
+        onClose={() => setShowIdeaModal(false)}
+        defaultPlatform={defaultModalPlatform}
+        onSave={handleAddIdea}
+      />
+
+      {/* Watermark Portal Fixed */}
       {typeof document !== "undefined" &&
         createPortal(
           <div

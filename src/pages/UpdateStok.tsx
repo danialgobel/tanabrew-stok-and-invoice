@@ -751,9 +751,6 @@ const UpdateStok = () => {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-primary">Manajemen Stok Inventaris</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Kelola data barang, transfer antar gudang Jogja & Lombok, dan perbarui harga.
-          </p>
         </div>
       </div>
 

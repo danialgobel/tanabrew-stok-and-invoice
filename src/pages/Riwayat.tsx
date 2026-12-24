@@ -1731,9 +1731,6 @@ const Riwayat = () => {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-primary">Riwayat Transaksi & Mutasi</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Laporan lengkap penjualan invoice, mutasi stok antar cabang, dan log audit aktivitas tim.
-          </p>
         </div>
         <button
           type="button"
@@ -1769,12 +1766,7 @@ const Riwayat = () => {
         <div key="invoice" className="tanabrew-tab-panel space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div>
-                  <h2 className="text-sm font-bold text-primary">Cetak / Export Laporan</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Filter periode di bawah ini berlaku untuk Cetak PDF maupun Export CSV.
-                  </p>
-                </div>
+                <h2 className="text-sm font-bold text-primary">Cetak / Export Laporan</h2>
                 <div className="space-y-2">
                   <label className="text-xs font-medium text-muted-foreground">Periode Laporan</label>
                   <select
