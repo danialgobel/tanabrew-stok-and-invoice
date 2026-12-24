@@ -15,22 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.11.1",
-  versionLabel: "v3.11.1",
-  releaseDate: "19 Desember 2026",
-  title: "Kembalikan Warna Aksen Kartu Ringkasan Beranda",
-  subtitle: "Kartu Omzet Hari Ini, Total Transaksi, Terjual Hari Ini, dan Terjual Bulanan kembali berwarna sementara tampilan pop-up modal tetap bersih",
+  version: "3.12.0",
+  versionLabel: "v3.12.0",
+  releaseDate: "25 Desember 2026",
+  title: "Navigasi Baru, Menu Tools & Preview Content Planner",
+  subtitle: "Akses cepat Update Stok & Cetak Invoice di Beranda, tab Tools untuk Tanabrew Finance, serta preview dashboard Content Planner bertema Neobrutalism",
   highlights: [
     {
-      title: "Warna Kartu Ringkasan Beranda Dikembalikan",
-      desc: "Omzet Hari Ini (hijau emerald), Total Transaksi (biru), Terjual Hari Ini (amber), dan Terjual Bulanan (ungu) kembali tampil berwarna di Beranda, sedangkan seluruh isi modal saat ditekan tetap memakai tampilan ledger bersih.",
+      title: "Update Stok & Cetak Invoice Pindah ke Beranda",
+      desc: "Tombol akses cepat Cetak Invoice dan Update Stok kini tampil langsung di Beranda (mobile & desktop) lengkap dengan tombol Kembali ke Beranda di kedua halaman tersebut.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Beranda Lebih Ringkas",
+      desc: "Tabel Stok Inventaris dihapus dari Beranda agar scroll lebih pendek dan fokus pada ringkasan metrik serta aksi cepat.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Tab Baru: Tools (Tanabrew Finance & Content Planner)",
+      desc: "Urutan menu bawah kini Beranda, Obrolan, Riwayat, Tools, dan Akun. Kartu Tanabrew Finance langsung membuka tanabrew-finance.web.app dengan logo aslinya.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    {
+      title: "Preview UI Content Planner Interaktif (Neobrutalism)",
+      desc: "Membuka Content Planner menampilkan transisi halus ke tema Neobrutalism dengan logo Tanabrew hijau, warna Threads lilac, modal Input Data & Scan Screenshot (simulasi), Target Bulanan, Pipeline Konten, Bank Ide & Salin Rekap WA, serta watermark Coming Soon & navbar HP terkunci lewat portal.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.11.1",
+    versionLabel: "v3.11.1",
+    releaseDate: "19 Desember 2026",
+    title: "Kembalikan Warna Aksen Kartu Ringkasan Beranda",
+    subtitle: "Kartu Omzet Hari Ini, Total Transaksi, Terjual Hari Ini, dan Terjual Bulanan kembali berwarna sementara tampilan pop-up modal tetap bersih",
+    highlights: [
+      {
+        title: "Warna Kartu Ringkasan Beranda Dikembalikan",
+        desc: "Omzet Hari Ini (hijau emerald), Total Transaksi (biru), Terjual Hari Ini (amber), dan Terjual Bulanan (ungu) kembali tampil berwarna di Beranda, sedangkan seluruh isi modal saat ditekan tetap memakai tampilan ledger bersih.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.11.0",
     versionLabel: "v3.11.0",

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useLayoutEffect, useCallback, startTransition } from "react";
-import { Home, Package, FileText, History, User, MessageSquare } from "lucide-react";
+import { Home, LayoutGrid, History, User, MessageSquare } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { triggerHaptic } from "@/lib/haptics";
@@ -41,10 +41,9 @@ const BottomNav = () => {
 
   const tabs = [
     { path: "/", label: "Beranda", icon: Home },
-    { path: "/update-stok", label: "Stok", icon: Package },
-    { path: "/cetak-invoice", label: "Invoice", icon: FileText },
     { path: "/obrolan", label: "Obrolan", icon: MessageSquare, badge: hasUnreadChat },
     { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid },
+    { path: "/tools", label: "Tools", icon: LayoutGrid },
     { path: "/akun", label: "Akun", icon: User },
   ];
 

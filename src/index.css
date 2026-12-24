@@ -743,3 +743,109 @@
     width: 100%;
   }
 }
+
+/* ================================================================
+   Isolated Neobrutalism Theme — HANYA aktif di /content-planner
+   (mengikuti gaya neobrutalism.dev tanpa memengaruhi halaman lain)
+   ================================================================ */
+.nb-scope {
+  background-color: #fffdf5;
+  color: #111111;
+  min-height: 100vh;
+}
+
+.nb-card {
+  background-color: #ffffff;
+  border: 2.5px solid #111111;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0px #111111;
+}
+
+.nb-card-sm {
+  background-color: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0px #111111;
+}
+
+.nb-btn {
+  border: 2px solid #111111;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0px #111111;
+  font-weight: 800;
+  color: #111111;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+}
+
+.nb-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #111111;
+}
+
+.nb-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.nb-btn-active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+/* Matikan global active:scale pada tombol neobrutalism supaya tidak terasa nge-zoom */
+.nb-scope button:not(:disabled):not([data-no-press]):active,
+.nb-btn:not(:disabled):active {
+  transform: translate(2px, 2px) !important;
+}
+
+.nb-badge {
+  border: 2px solid #111111;
+  border-radius: 5px;
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 8px;
+  color: #111111;
+}
+
+.nb-enter {
+  animation: nb-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nb-transition-overlay {
+  animation: nb-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nb-transition-badge {
+  animation: nb-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes nb-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-enter,
+  .nb-transition-overlay,
+  .nb-transition-badge {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .nb-btn,
+  .nb-btn:hover:not(:disabled),
+  .nb-btn:active:not(:disabled) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

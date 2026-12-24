@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef, useLayoutEffect, useCallback, startTransition } from "react";
 import {
   Home,
-  Package,
-  FileText,
+  LayoutGrid,
   History,
   User,
   MessageSquare,
@@ -130,12 +129,11 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
   const isOwnerOrDev = isOwnerRole(userProfile?.role, currentUser?.email);
 
   const navItems = [
-    { path: "/", label: "Beranda", icon: Home, desc: "Dashboard & Metrik" },
-    { path: "/update-stok", label: "Update Stok", icon: Package, desc: "Gudang & Inventaris" },
-    { path: "/cetak-invoice", label: "Cetak Invoice", icon: FileText, desc: "Kasir & Transaksi" },
-    { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid, desc: "Laporan & Log" },
-    { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, badge: hasNewWebOrder, desc: "Order masuk dari web" },
+    { path: "/", label: "Beranda", icon: Home, desc: "Dashboard & Aksi Cepat" },
     { path: "/obrolan", label: "Obrolan Tim", icon: MessageSquare, badge: hasUnreadChat, desc: "Pesan & Koordinasi" },
+    { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid, desc: "Laporan & Log" },
+    { path: "/tools", label: "Tools", icon: LayoutGrid, desc: "Finance & Content Planner" },
+    { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, badge: hasNewWebOrder, desc: "Order masuk dari web" },
     { path: "/akun", label: "Akun Saya", icon: User, desc: "Profil & Pengaturan" },
     ...(isOwnerOrDev
       ? [{ path: "/god-mode", label: "Developer", icon: ShieldAlert, desc: "Akses Developer" }]

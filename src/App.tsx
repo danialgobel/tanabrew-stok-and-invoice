@@ -19,6 +19,8 @@ import GodMode from "@/pages/GodMode";
 import Obrolan from "@/pages/Obrolan";
 import PesananWeb from "@/pages/PesananWeb";
 import PriceListPublic from "@/pages/PriceListPublic";
+import Tools from "@/pages/Tools";
+import ContentPlanner from "@/pages/ContentPlanner";
 import { logoutOneSignalUser, syncOneSignalUserIdentity } from "@/lib/onesignal";
 
 const queryClient = new QueryClient();
@@ -43,7 +45,8 @@ const AppRoutes = () => {
   const previousOneSignalUid = useRef<string | null>(null);
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
   const isPublicMenu = location.pathname === "/pricelist" || location.pathname === "/menu";
-  const showNav = Boolean(currentUser) && !loading && !isAuthPage && !isPublicMenu;
+  const isContentPlanner = location.pathname === "/content-planner";
+  const showNav = Boolean(currentUser) && !loading && !isAuthPage && !isPublicMenu && !isContentPlanner;
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return typeof window !== "undefined" && localStorage.getItem("tanabrew_sidebar_collapsed") === "true";
   });
@@ -113,6 +116,8 @@ const AppRoutes = () => {
             <Route path="/riwayat" element={<ProtectedPage><Riwayat /></ProtectedPage>} />
             <Route path="/pesanan-web" element={<ProtectedPage><PesananWeb /></ProtectedPage>} />
             <Route path="/obrolan" element={<ProtectedPage><Obrolan /></ProtectedPage>} />
+            <Route path="/tools" element={<ProtectedPage><Tools /></ProtectedPage>} />
+            <Route path="/content-planner" element={<ProtectedPage><ContentPlanner /></ProtectedPage>} />
             <Route path="/akun" element={<ProtectedPage><Akun /></ProtectedPage>} />
             <Route path="/god-mode" element={<ProtectedPage><GodMode /></ProtectedPage>} />
             <Route path="*" element={<NotFound />} />

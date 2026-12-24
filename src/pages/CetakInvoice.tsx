@@ -8,7 +8,7 @@ import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { useProducts } from "@/hooks/useProducts";
 import { useAuth } from "@/context/AuthContext";
 import type { Invoice, InvoiceItem } from "@/types";
-import { Plus, Trash2, CheckCircle2, Package, Printer, Smartphone, Loader2 } from "lucide-react";
+import { Plus, Trash2, CheckCircle2, Package, Printer, Smartphone, Loader2, ArrowLeft } from "lucide-react";
 import WhatsAppFallbackModal from "@/components/WhatsAppFallbackModal";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/Skeleton";
@@ -805,6 +805,20 @@ const CetakInvoice = () => {
           description={actionNotice.description}
         />
       )}
+
+      <div className="mb-3">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(8);
+            navigate("/");
+          }}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Kembali ke Beranda</span>
+        </button>
+      </div>
 
       <h1 className="text-lg font-bold text-primary mb-4">
         {isEditMode ? `Edit Invoice (${noInvoice})` : "Cetak Invoice"}

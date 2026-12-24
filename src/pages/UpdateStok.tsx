@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import { collection, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { addActivityLog } from "@/lib/activityLog";
@@ -80,6 +81,7 @@ const stockState = (total: number) => {
 };
 
 const UpdateStok = () => {
+  const navigate = useNavigate();
   const { products, loading } = useProducts();
   const { currentUser, userProfile } = useAuth();
   const { toast } = useToast();
@@ -733,6 +735,19 @@ const UpdateStok = () => {
     <PullToRefresh onRefresh={handleSafeRefresh} disabled={pullRefreshDisabled} />
 
     <div className="px-4 sm:px-6 lg:px-8 pb-28 sm:pb-32 pt-4 lg:pt-8 max-w-lg lg:max-w-7xl mx-auto">
+      <div className="mb-3">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(8);
+            navigate("/");
+          }}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Kembali ke Beranda</span>
+        </button>
+      </div>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-primary">Manajemen Stok Inventaris</h1>

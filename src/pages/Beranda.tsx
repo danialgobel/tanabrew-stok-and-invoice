@@ -48,26 +48,6 @@ const actionLabel = (action?: string) => {
   }
 };
 
-const stockState = (total: number) => {
-  if (total === 0) {
-    return {
-      rowClass: "bg-destructive/10",
-      label: "Stok Habis",
-      labelClass: "bg-destructive/15 text-destructive",
-    };
-  }
-
-  if (total > 0 && total <= 3) {
-    return {
-      rowClass: "bg-yellow-100/70",
-      label: "Stok Menipis",
-      labelClass: "bg-yellow-200/80 text-yellow-800",
-    };
-  }
-
-  return { rowClass: "", label: "", labelClass: "" };
-};
-
 type SummaryModalType = "lunas" | "belum_lunas" | "stok_aman" | "stok_menipis" | "stok_habis";
 type OverviewModalType = "omzet" | "transaksi" | "terjual" | "terjual_bulan" | null;
 type StockModalType = "total_produk" | "total_stok" | "jogja" | "lombok" | null;
@@ -1510,64 +1490,6 @@ const Beranda = () => {
                 </div>
               )}
             </div>
-
-            {/* Tabel Stok */}
-            <div className="tanabrew-waterfall-4 rounded-2xl border border-border overflow-hidden bg-card shadow-sm order-8 lg:order-none">
-              <div className="bg-primary/10 px-4 py-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-primary">Tabel Stok Inventaris</h2>
-                <button
-                  type="button"
-                  onClick={() => navigate("/update-stok")}
-                  className="text-xs text-primary font-bold hover:underline"
-                >
-                  Kelola Stok →
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-primary text-primary-foreground">
-                      <th className="px-3 py-2 text-left font-medium">Nama Barang</th>
-                      <th className="px-3 py-2 text-center font-medium">Jogja</th>
-                      <th className="px-3 py-2 text-center font-medium">Lombok</th>
-                      <th className="px-3 py-2 text-center font-medium">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {loading ? (
-                      Array.from({ length: 4 }).map((_, index) => (
-                        <tr key={index} className="border-t border-border">
-                          <td className="px-3 py-3"><Skeleton className="h-4 w-28" /></td>
-                          <td className="px-3 py-3"><Skeleton className="mx-auto h-4 w-8" /></td>
-                          <td className="px-3 py-3"><Skeleton className="mx-auto h-4 w-8" /></td>
-                          <td className="px-3 py-3"><Skeleton className="mx-auto h-4 w-8" /></td>
-                        </tr>
-                      ))
-                    ) : products.length === 0 ? (
-                      <tr><td colSpan={4} className="px-3 py-4 text-center text-muted-foreground">Belum ada produk</td></tr>
-                    ) : (
-                      products.map((p) => (
-                        <tr key={p.id} className={`border-t border-border ${stockState(p.total_stok || 0).rowClass}`}>
-                          <td className="px-3 py-2">
-                            <div className="flex flex-col gap-1">
-                              <span>{p.nama_barang}</span>
-                              {stockState(p.total_stok || 0).label && (
-                                <span className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${stockState(p.total_stok || 0).labelClass}`}>
-                                  {stockState(p.total_stok || 0).label}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 text-center">{p.stok_jogja}</td>
-                          <td className="px-3 py-2 text-center">{p.stok_lombok}</td>
-                          <td className="px-3 py-2 text-center font-medium">{p.total_stok}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
           </div>
 
           {/* Side Widget Column (Desktop: 4 Cols) */}
@@ -1619,6 +1541,32 @@ const Beranda = () => {
               >
                 <UserIcon size={14} />
                 Akun
+              </button>
+            </div>
+
+            {/* Mobile Quick Actions — tepat di bawah kartu profil pengguna */}
+            <div className="lg:hidden grid grid-cols-2 gap-3 order-2">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(10);
+                  navigate("/cetak-invoice");
+                }}
+                className="min-h-[52px] inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-3 text-sm font-bold shadow-sm transition-colors cursor-pointer active:scale-95"
+              >
+                <Receipt size={18} aria-hidden="true" />
+                <span>Cetak Invoice</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(10);
+                  navigate("/update-stok");
+                }}
+                className="min-h-[52px] inline-flex items-center justify-center gap-2 rounded-2xl border border-primary/25 bg-card hover:bg-primary/5 text-primary px-4 py-3 text-sm font-bold shadow-sm transition-colors cursor-pointer active:scale-95"
+              >
+                <Package size={18} aria-hidden="true" />
+                <span>Update Stok</span>
               </button>
             </div>
 
