@@ -624,7 +624,7 @@ const CetakInvoice = () => {
               <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
                 {items.filter((i) => i.nama_barang && i.jumlah > 0).map((it, idx) => (
                   <span key={idx} className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-medium">
-                    📦 {it.nama_barang}: <b>-{it.jumlah}</b> unit
+                    {it.nama_barang}: <b>-{it.jumlah}</b> unit
                   </span>
                 ))}
               </div>
@@ -651,7 +651,7 @@ const CetakInvoice = () => {
 
           <table className="w-full text-sm mb-4">
             <thead>
-              <tr className="bg-primary/50 text-primary-foreground">
+              <tr className="bg-primary text-primary-foreground">
                 <th className="px-2 py-2 text-left font-medium">Nama Barang</th>
                 <th className="px-2 py-2 text-right font-medium">Harga</th>
                 <th className="px-2 py-2 text-center font-medium">Jumlah</th>
@@ -741,8 +741,8 @@ const CetakInvoice = () => {
                 </>
               ) : waSentToGroup ? (
                 <>
-                  <CheckCircle2 size={18} className="text-white" />
-                  <span>Terkirim ke WhatsApp ✅ (${waSentToGroup})</span>
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                  <span>{`Terkirim ke WhatsApp (${waSentToGroup})`}</span>
                 </>
               ) : (
                 <>

@@ -474,9 +474,8 @@ const Akun = () => {
             <Store size={14} className="text-primary" />
             <span className="font-semibold text-foreground">Tanabrew Coffee & Roastery</span>
           </div>
-          <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400 text-[11px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            Online Realtime
+          <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground text-[11px]">
+            Firebase Firestore
           </span>
         </div>
       </div>
@@ -827,7 +826,7 @@ const Akun = () => {
           <p className="font-medium text-foreground">
             Dibuat & Dikembangkan oleh <span className="font-bold text-primary">Danial Gobel</span>
           </p>
-          <p className="text-[10px] opacity-70">
+          <p className="text-[11px] text-muted-foreground">
             Hak Cipta &copy; 2026 Tanabrew Trademark. Hak Cipta Dilindungi.
           </p>
         </div>
@@ -839,7 +838,7 @@ const Akun = () => {
           triggerHaptic(15);
           setConfirmLogoutOpen(true);
         }}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 py-3.5 text-xs font-bold text-destructive hover:bg-destructive hover:text-white transition-colors shadow-sm active:scale-98"
+        className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 py-3.5 text-xs font-bold text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors shadow-sm active:scale-98"
       >
         <LogOut size={15} />
         Keluar dari Akun (Logout)

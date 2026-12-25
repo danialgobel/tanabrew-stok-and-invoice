@@ -91,7 +91,7 @@ const buildCustomerReplyText = (order: WebOrder): string => {
   }.`;
   const itemLines = (order.items || []).map((item) => {
     const meta = formatItemMeta(item);
-    return `- ${item.nama_barang}${meta ? ` (${meta})` : ""} x${item.jumlah} — ${fmt(item.subtotal)}`;
+    return `- ${item.nama_barang}${meta ? ` (${meta})` : ""} x${item.jumlah} (${fmt(item.subtotal)})`;
   });
 
   const lines = [

@@ -4,7 +4,7 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Sparkles, Plus, Printer, Globe } from "lucide-react";
+import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Plus, Printer, Globe } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase";
@@ -148,37 +148,10 @@ const Beranda = () => {
     return activityLogs.filter((activity) => activity.id && !dismissedSet.has(activity.id));
   }, [activityLogs, dismissedSet]);
 
-  const demoActivities: ActivityLog[] = useMemo(
-    () => [
-      {
-        id: "demo-act-1",
-        action: "PRINT_INVOICE",
-        description: "Invoice #INV-2026-089 berhasil dicetak",
-        user_name: "Admin Tanabrew",
-      },
-      {
-        id: "demo-act-2",
-        action: "CREATE_INVOICE",
-        description: "Invoice baru dicatat untuk Pesanan Espresso Roast",
-        user_name: "Kasir",
-      },
-      {
-        id: "demo-act-3",
-        action: "UPDATE_PAYMENT_STATUS",
-        description: "Pembayaran invoice disinkronkan lunas secara real-time",
-        user_name: "Owner",
-      },
-    ],
-    [],
-  );
-
   const displayActivities = useMemo(() => {
     if (newActivities.length > 0) return newActivities;
-    const remainingLogs = activityLogs.filter((act) => act.id && !dismissedSet.has(act.id));
-    if (remainingLogs.length > 0) return remainingLogs;
-    const remainingDemo = demoActivities.filter((act) => !dismissedSet.has(act.id));
-    return remainingDemo;
-  }, [newActivities, activityLogs, demoActivities, dismissedSet]);
+    return activityLogs.filter((act) => act.id && !dismissedSet.has(act.id));
+  }, [newActivities, activityLogs, dismissedSet]);
 
   useEffect(() => {
     if (displayActivities.length <= 1) return;
@@ -213,13 +186,13 @@ const Beranda = () => {
         return {
           label: "Konfigurasi OneSignal belum siap",
           description: "Tambahkan VITE_ONESIGNAL_APP_ID di environment production.",
-          badgeClass: "bg-yellow-100/80 text-yellow-800",
+          badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
         };
       default:
         return {
           label: "Notifikasi belum diaktifkan",
           description: "Aktifkan notifikasi untuk menerima info invoice baru, invoice dicetak, dan status pembayaran.",
-          badgeClass: "bg-yellow-100/80 text-yellow-800",
+          badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
         };
     }
   }, [notificationStatus]);
@@ -356,9 +329,9 @@ const Beranda = () => {
         setInvoiceReminderError(false);
       },
       () => {
-        setInvoiceReminderError(false);
-        setAdminInvoices(sampleInvoices);
-        setDashboardInvoices(sampleInvoices);
+        setInvoiceReminderError(true);
+        setAdminInvoices([]);
+        setDashboardInvoices([]);
         setLoadingDashboard(false);
       },
     );
@@ -1180,15 +1153,15 @@ const Beranda = () => {
                 className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition-ui active:scale-95 cursor-pointer ${
                   isDenied
                     ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    : "bg-amber-600 hover:bg-amber-700 text-white"
+                    : "bg-amber-200 hover:bg-amber-300 text-amber-950 dark:bg-amber-300 dark:hover:bg-amber-200 dark:text-amber-950"
                 }`}
               >
                 {notificationLoading ? (
                   "Mengaktifkan..."
                 ) : isDenied ? (
-                  "Buka Panduan Izin Situs ⚙️"
+                  "Buka Panduan Izin Situs"
                 ) : isUnsupported ? (
-                  "Panduan Pasang Home Screen 📱"
+                  "Panduan Pasang Home Screen"
                 ) : (
                   <>
                     <Bell size={13} />
@@ -1635,7 +1608,7 @@ const Beranda = () => {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {newWebOrdersCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-200 dark:bg-amber-300 px-1.5 text-[10px] font-bold text-amber-950">
                     {newWebOrdersCount}
                   </span>
                 )}
@@ -1849,12 +1822,12 @@ const Beranda = () => {
                     <div>
                       <div className="flex justify-between gap-3 text-sm">
                         <span className="text-muted-foreground">Stok menipis</span>
-                        <span className="font-bold text-yellow-800">{lowStockProducts.length} barang</span>
+                        <span className="font-bold text-amber-800 dark:text-amber-300">{lowStockProducts.length} barang</span>
                       </div>
                       {lowStockProducts.slice(0, 3).map((p) => (
-                        <div key={p.id} className="tanabrew-card-enter mt-2 flex justify-between rounded-lg bg-yellow-100/70 px-3 py-2 text-xs">
+                        <div key={p.id} className="tanabrew-card-enter mt-2 flex justify-between rounded-lg bg-amber-500/15 px-3 py-2 text-xs">
                           <span className="font-semibold text-foreground">{p.nama_barang}</span>
-                          <span className="font-bold text-yellow-800">{p.total_stok}</span>
+                          <span className="font-bold text-amber-800 dark:text-amber-300">{p.total_stok}</span>
                         </div>
                       ))}
                     </div>
@@ -2667,7 +2640,7 @@ const Beranda = () => {
                     <p className="font-bold text-foreground">Cara Mengaktifkan di HP:</p>
                     <div className="flex gap-2.5 items-start">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-[10px]">1</span>
-                      <p className="leading-snug">Ketuk ikon <b>Gembok / Setelan Situs</b> (🔒) di address bar browser Anda (di samping tautan URL).</p>
+                      <p className="leading-snug">Ketuk ikon <b>Gembok / Setelan Situs</b> di address bar browser Anda (di samping tautan URL).</p>
                     </div>
                     <div className="flex gap-2.5 items-start">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-[10px]">2</span>
@@ -2704,7 +2677,7 @@ const Beranda = () => {
                 <div className="space-y-3 text-xs text-foreground/90">
                   <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-blue-700 dark:text-blue-400 space-y-1">
                     <p className="font-bold flex items-center gap-1.5">
-                      <Sparkles size={14} />
+                      <Bell size={14} aria-hidden="true" />
                       Pasang Tanabrew ke Home Screen
                     </p>
                     <p className="text-[11px] leading-relaxed">
@@ -2720,7 +2693,7 @@ const Beranda = () => {
                     </div>
                     <div className="flex gap-2.5 items-start">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-[10px]">2</span>
-                      <p className="leading-snug">Ketuk tombol <b>Bagikan (Share)</b> — ikon kotak dengan tanda panah ke atas di bilah bawah Safari.</p>
+                      <p className="leading-snug">Ketuk tombol <b>Bagikan (Share)</b>, ikon kotak dengan tanda panah ke atas di bilah bawah Safari.</p>
                     </div>
                     <div className="flex gap-2.5 items-start">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-[10px]">3</span>

@@ -15,28 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.22.3",
-  versionLabel: "v3.22.3",
-  releaseDate: "25 Desember 2026",
-  title: "Tahap 7: Dark Mode Lebih Rapi & Transisi Lebih Ringan",
-  subtitle: "Menyempurnakan sisa tampilan mode gelap pada toggle Haptic, kartu produk stok, banner pembaruan, dan modal WhatsApp, serta mengganti seluruh transisi transition-all di Web App utama ke transisi spesifik agar makin ringan di HP",
+  version: "3.23.0",
+  versionLabel: "v3.23.0",
+  releaseDate: "26 Desember 2026",
+  title: "Rombak Pop-up Pembaruan, Bingkai Gelap Kartu Stok & Perbaikan Kritis Audit Anti-Slop (Gelombang 1)",
+  subtitle: "Menyederhanakan pop-up pembaruan menjadi bottom sheet 1 scroll di HP, meredupkan foto produk stok dengan bingkai gelap halus, menyelaraskan halaman Tools ke Dark Mode, serta memperbaiki bug kontras kritis dan data contoh produksi",
   highlights: [
     {
-      title: "Perbaikan 4 Titik Tampilan Dark Mode Web App Utama",
-      desc: "Memperbaiki warna bulatan toggle Haptic di halaman Akun agar tetap terlihat jelas saat aktif di mode gelap, menyelaraskan kotak foto dan badge RST/WH kartu stok, menjadikan banner pembaruan bernuansa gelap netral, serta memperjelas kontras badge modal WhatsApp (kotak QR tetap putih agar mudah dipindai).",
-      badge: "Perbaikan",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Pop-up Pembaruan Bebas Macet di HP & Tanpa Elemen AI Slop",
+      desc: "Dirombak menjadi bottom sheet di layar HP dengan satu area scroll tunggal, mendukung tombol Escape, judul poin tampil utuh tanpa terpotong, serta menghapus glow kedip, ikon Sparkles berputar, dan kartu bersarang.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Optimasi 65 Transisi UI & Banner Pembaruan Lebih Ringan",
-      desc: "Mengganti seluruh 65 pemakaian transition-all pada halaman dan komponen utama dengan utilitas transisi spesifik (transition-ui, transition-[width], transition-opacity) serta menghapus blur dan animasi ping terus-menerus pada banner pembaruan agar beban render di HP jauh lebih enteng.",
+      title: "Kartu Produk Stok Bingkai Gelap Redup Halus & Halaman Tools Dark Mode",
+      desc: "Foto produk berlatar putih kini dibingkai gelap tipis dengan kecerahan lebih lembut saat mode gelap aktif, badge Tipis diperjelas agar lolos kontras AA, dan halaman Tools kini menyatu rapi di mode terang maupun gelap.",
       badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    },
+    {
+      title: "Perbaikan Bug Kritis Kontras, Kasir & Kejujuran Data Produksi",
+      desc: "Memperbaiki tombol konfirmasi yang sebelumnya hilang di Dark Mode, memperbaiki teks grup WhatsApp di Cetak Invoice, menghapus data contoh fiktif saat Firestore gagal memuat di Beranda dan Riwayat, serta menyelaraskan teks status dan kontras AA di Web App.",
+      badge: "Perbaikan",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.22.3",
+    versionLabel: "v3.22.3",
+    releaseDate: "25 Desember 2026",
+    title: "Tahap 7: Dark Mode Lebih Rapi & Transisi Lebih Ringan",
+    subtitle: "Menyempurnakan sisa tampilan mode gelap pada toggle Haptic, kartu produk stok, banner pembaruan, dan modal WhatsApp, serta mengganti seluruh transisi transition-all di Web App utama ke transisi spesifik agar makin ringan di HP",
+    highlights: [
+      {
+        title: "Perbaikan 4 Titik Tampilan Dark Mode Web App Utama",
+        desc: "Memperbaiki warna bulatan toggle Haptic di halaman Akun agar tetap terlihat jelas saat aktif di mode gelap, menyelaraskan kotak foto dan badge RST/WH kartu stok, menjadikan banner pembaruan bernuansa gelap netral, serta memperjelas kontras badge modal WhatsApp (kotak QR tetap putih agar mudah dipindai).",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Optimasi 65 Transisi UI & Banner Pembaruan Lebih Ringan",
+        desc: "Mengganti seluruh 65 pemakaian transition-all pada halaman dan komponen utama dengan utilitas transisi spesifik (transition-ui, transition-[width], transition-opacity) serta menghapus blur dan animasi ping terus-menerus pada banner pembaruan agar beban render di HP jauh lebih enteng.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.22.2",
     versionLabel: "v3.22.2",

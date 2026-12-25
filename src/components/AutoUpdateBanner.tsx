@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { RefreshCw, Sparkles, X } from "lucide-react";
+import { Download, RefreshCw, X } from "lucide-react";
 import { CURRENT_RELEASE } from "@/config/appRelease";
 import { triggerHaptic } from "@/lib/haptics";
 
@@ -128,22 +128,16 @@ export const AutoUpdateBanner = () => {
       role="alert"
       aria-live="assertive"
     >
-      <div className="relative flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#00512C] dark:bg-neutral-900 text-white shadow-2xl border border-white/25 dark:border-white/15">
-        {/* Ambient glow */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-emerald-600/30 via-teal-500/20 to-transparent pointer-events-none dark:hidden" />
-
+      <div className="relative flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#00512C] dark:bg-neutral-900 text-white shadow-2xl border border-white/20 dark:border-white/15">
         <div className="relative flex items-center gap-3 min-w-0">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-emerald-300 dark:text-neutral-100 border border-white/20 shadow-inner">
-            <Sparkles size={20} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white dark:text-neutral-100 border border-white/20">
+            <Download size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <p className="text-xs font-bold tracking-tight text-white truncate">
-                Pembaruan Baru {newVersion}
-              </p>
-            </div>
-            <p className="text-[11px] text-emerald-100/95 dark:text-neutral-300 truncate font-medium mt-0.5">
+            <p className="text-xs font-bold tracking-tight text-white truncate">
+              Pembaruan Baru {newVersion}
+            </p>
+            <p className="text-[11px] text-emerald-100 dark:text-neutral-300 truncate font-medium mt-0.5">
               Versi baru tersedia. Klik perbarui saat siap.
             </p>
           </div>
@@ -154,19 +148,19 @@ export const AutoUpdateBanner = () => {
             type="button"
             onClick={handleApplyUpdate}
             disabled={isUpdating}
-            className="flex items-center gap-1.5 rounded-xl bg-white text-[#00512C] dark:text-neutral-900 px-3 py-2 text-xs font-black hover:bg-emerald-50 dark:hover:bg-neutral-200 active:scale-95 transition-ui shadow-md cursor-pointer disabled:opacity-75"
+            className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white text-[#00512C] dark:text-neutral-900 px-3 py-2 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-neutral-200 active:scale-95 transition-ui shadow-sm cursor-pointer disabled:opacity-75"
           >
-            <RefreshCw size={13} className={isUpdating ? "animate-spin" : ""} />
+            <RefreshCw size={13} className={isUpdating ? "animate-spin" : ""} aria-hidden="true" />
             <span>{isUpdating ? "Memuat..." : "Perbarui"}</span>
           </button>
           <button
             type="button"
             onClick={handleDismiss}
-            className="p-1.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title="Tutup nontifikasi"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            title="Tutup notifikasi"
             aria-label="Tutup pembaruan"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       </div>

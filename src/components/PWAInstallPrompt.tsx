@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { triggerHaptic } from "@/lib/haptics";
-import { Download, Share, PlusSquare, X, Smartphone, Sparkles } from "lucide-react";
+import { Download, Share, PlusSquare, X, Smartphone } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -181,8 +181,8 @@ export const PWAInstallPrompt = () => {
           </div>
         ) : (
           <div className="rounded-2xl border border-border/80 bg-muted/40 p-3.5 space-y-1.5 text-xs text-muted-foreground">
-            <p className="font-semibold text-foreground flex items-center gap-1.5">
-              <Sparkles size={14} className="text-primary" /> Fitur Unggulan Versi Aplikasi:
+            <p className="font-semibold text-foreground">
+              Manfaat Memasang Aplikasi:
             </p>
             <ul className="list-disc pl-5 space-y-1 text-[11px]">
               <li>Buka aplikasi dalam 1 detik tanpa ketik URL di browser.</li>

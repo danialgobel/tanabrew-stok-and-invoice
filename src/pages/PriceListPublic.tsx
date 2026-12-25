@@ -263,16 +263,16 @@ export default function PriceListPublic() {
           text-decoration: none;
         }
 
-        /* 1. Shopee Button - Official Shopee Orange */
+        /* 1. Shopee Button - Shopee Orange (AA contrast >= 4.5:1) */
         .tb-btn-shopee {
-          background: linear-gradient(135deg, #EE4D2D 0%, #FF5722 100%);
+          background: linear-gradient(135deg, #C03010 0%, #D23B18 100%);
           color: #FFFFFF !important;
-          box-shadow: 0 4px 16px rgba(238, 77, 45, 0.35);
+          box-shadow: 0 4px 16px rgba(192, 48, 16, 0.32);
         }
         .tb-btn-shopee:hover {
-          background: linear-gradient(135deg, #D73211 0%, #EE4D2D 100%);
+          background: linear-gradient(135deg, #A8280C 0%, #C03010 100%);
           transform: translateY(-2px) scale(1.01);
-          box-shadow: 0 6px 24px rgba(238, 77, 45, 0.45);
+          box-shadow: 0 6px 24px rgba(192, 48, 16, 0.42);
         }
         .tb-btn-shopee:active {
           transform: translateY(0) scale(0.98);

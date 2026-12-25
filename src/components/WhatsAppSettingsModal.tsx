@@ -277,7 +277,7 @@ export default function WhatsAppSettingsModal({
                   <CheckCircle2 className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" size={18} />
                   <div className="space-y-0.5 text-xs">
                     <p className="font-bold text-emerald-700 dark:text-emerald-400">
-                      WhatsApp Terhubung 🟢
+                      WhatsApp Terhubung
                     </p>
                     <p className="text-muted-foreground">
                       Nomor: <span className="font-semibold text-foreground">{statusData.user?.id ? `+${statusData.user.id}` : "-"}</span>
@@ -407,7 +407,7 @@ export default function WhatsAppSettingsModal({
                         </div>
                         <div className="text-[11px] text-muted-foreground text-left space-y-1 pt-1 border-t border-emerald-500/15">
                           <p className="font-semibold text-foreground">Cara memasukkan di HP:</p>
-                          <p>1. Buka WhatsApp di HP ➔ <b>Perangkat Tertaut</b>.</p>
+                          <p>1. Buka WhatsApp di HP lalu pilih <b>Perangkat Tertaut</b>.</p>
                           <p>2. Ketuk <b>Tautkan Perangkat</b>.</p>
                           <p>3. Di layar kamera scan QR, ketuk <b>&quot;Tautkan dengan nomor telepon saja&quot;</b> di bagian bawah.</p>
                           <p>4. Masukkan kode 8 karakter di atas.</p>
@@ -546,7 +546,7 @@ export default function WhatsAppSettingsModal({
             <ul className="list-disc list-inside text-[11px] text-muted-foreground space-y-1 leading-relaxed">
               <li>Setiap kali tombol <strong>Cetak Invoice</strong> ditekan di kasir/riwayat, sistem otomatis membuat file PDF dan mengirimkannya ke grup WhatsApp di atas.</li>
               <li>Sistem dilengkapi pencegah duplikasi sehingga tidak akan mengirim invoice yang sama dua kali.</li>
-              <li>Layanan ini berjalan di server cloud 24/7 tanpa membutuhkan laptop/HP Anda menyala terus.</li>
+              <li>Pengiriman menggunakan daemon WhatsApp lokal di laptop kasir yang terhubung melalui URL tunnel di atas.</li>
             </ul>
           </div>
 

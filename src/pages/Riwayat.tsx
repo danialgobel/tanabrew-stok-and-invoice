@@ -517,8 +517,8 @@ const Riwayat = () => {
         setInvoiceCursor(snap.docs[snap.docs.length - 1] || null);
         setHasMoreInvoices(snap.docs.length === 60);
       } catch {
-        setInvoices(sampleInvoices);
-        setInvoiceError(false);
+        if (reset) setInvoices([]);
+        setInvoiceError(true);
       } finally {
         setLoadingInvoices(false);
         setLoadingMoreInvoices(false);
@@ -583,7 +583,7 @@ const Riwayat = () => {
         setLoadingLogs(false);
       },
       () => {
-        setActivityLogs(sampleActivityLogs);
+        setActivityLogs([]);
         setLoadingLogs(false);
       },
     );
@@ -652,7 +652,7 @@ const Riwayat = () => {
         setLoadingStockMovements(false);
       },
       () => {
-        setStockMovements(sampleStockMovements);
+        setStockMovements([]);
         setLoadingStockMovements(false);
       },
     );
@@ -1647,11 +1647,7 @@ const Riwayat = () => {
             type="button"
             onClick={() => handleSendWhatsAppAuto(invoice)}
             disabled={sendingWaInvoiceId === invoice.id}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors ${
-              (invoice as any).whatsapp_status?.status === "SENT"
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                : "bg-emerald-600 hover:bg-emerald-700 text-white"
-            }`}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             {sendingWaInvoiceId === invoice.id ? (
               <>
@@ -1660,7 +1656,7 @@ const Riwayat = () => {
               </>
             ) : (invoice as any).whatsapp_status?.status === "SENT" ? (
               <>
-                <CheckCircle2 size={15} className="text-white" />
+                <CheckCircle2 size={15} aria-hidden="true" />
                 <span>Kirim Ulang ke WA</span>
               </>
             ) : (
@@ -1856,7 +1852,7 @@ const Riwayat = () => {
                   <label className="text-xs font-medium text-muted-foreground flex items-center justify-between">
                     <span>Urutan Invoice di Laporan</span>
                     <span className="text-[10px] text-primary font-semibold">
-                      {reportSortDirection === "asc" ? "1 → N (Kronologis — Default)" : "N → 1 (Terbaru)"}
+                      {reportSortDirection === "asc" ? "1 -> N (Kronologis, Default)" : "N -> 1 (Terbaru)"}
                     </span>
                   </label>
                   <select
@@ -1864,8 +1860,8 @@ const Riwayat = () => {
                     onChange={(e) => setReportSortDirection(e.target.value as "asc" | "desc")}
                     className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    <option value="asc">Terlama ke Terbaru (Kronologis: INV 0001 → INV 0050) — Standar Laporan (Default)</option>
-                    <option value="desc">Terbaru ke Terlama (INV 0050 → INV 0001)</option>
+                    <option value="asc">Terlama ke Terbaru (Kronologis: INV 0001 ke INV 0050, Standar Laporan)</option>
+                    <option value="desc">Terbaru ke Terlama (INV 0050 ke INV 0001)</option>
                   </select>
                 </div>
                 <div className="space-y-2 pt-1">

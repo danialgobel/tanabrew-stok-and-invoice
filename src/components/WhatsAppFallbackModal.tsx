@@ -160,8 +160,8 @@ export default function WhatsAppFallbackModal({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Status Pembayaran:</span>
-              <span className={`font-bold ${invoice.status === "LUNAS" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-                {invoice.status === "LUNAS" ? "🟢 LUNAS" : "🔴 BELUM LUNAS"}
+              <span className={`font-bold ${invoice.status === "LUNAS" ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>
+                {invoice.status === "LUNAS" ? "LUNAS" : "BELUM LUNAS"}
               </span>
             </div>
           </div>
@@ -185,7 +185,7 @@ export default function WhatsAppFallbackModal({
               type="button"
               onClick={() => void handleManualWhatsAppShare()}
               disabled={sharing}
-              className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 transition-ui cursor-pointer text-xs disabled:opacity-50"
+              className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-primary/30 bg-primary/15 text-primary font-bold flex items-center justify-center gap-2 hover:bg-primary/25 transition-ui cursor-pointer text-xs disabled:opacity-50"
             >
               <Smartphone size={15} />
               {sharing ? "Menyiapkan PDF..." : "2. Kirim PDF via WhatsApp (Manual)"}

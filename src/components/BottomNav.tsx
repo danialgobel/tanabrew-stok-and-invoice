@@ -93,7 +93,7 @@ const BottomNav = () => {
               className={`relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center h-full py-1 rounded-xl sm:rounded-2xl transition-colors duration-200 cursor-pointer ${
                 active
                   ? "text-primary-foreground font-bold"
-                  : "text-muted-foreground/80 hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <div className="relative">

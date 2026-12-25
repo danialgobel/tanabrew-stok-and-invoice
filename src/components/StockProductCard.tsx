@@ -38,80 +38,91 @@ export default function StockProductCard({
   const statusBadge = isOut
     ? { text: "Habis", cls: "bg-destructive text-destructive-foreground" }
     : isLow
-    ? { text: "Tipis", cls: "bg-amber-500 text-white" }
+    ? { text: "Tipis", cls: "bg-amber-200 text-amber-950 border border-amber-400/60 dark:bg-amber-300 dark:text-amber-950" }
     : { text: "Aman", cls: "bg-primary text-primary-foreground" };
 
   return (
     <div
       className={`rounded-xl border ${cardSurface} overflow-hidden flex flex-col justify-between shadow-sm transition-shadow hover:shadow-md`}
     >
-      {/* 1:1 Square Product Image */}
+      {/* 1:1 Square Product Image dengan bingkai gelap tipis & redup lembut di Dark Mode */}
       <button
         type="button"
         disabled={!isOwner}
         onClick={() => isOwner && onEdit(product)}
-        className={`relative aspect-square w-full bg-white dark:bg-neutral-900 border-b border-border flex items-center justify-center overflow-hidden text-left ${
+        className={`w-full p-1.5 bg-muted/25 dark:bg-neutral-900 border-b border-border text-left ${
           isOwner ? "cursor-pointer" : "cursor-default"
         }`}
         aria-label={isOwner ? `Edit ${product?.nama_barang || "produk"}` : product?.nama_barang || "Produk"}
       >
-        {product?.image_url ? (
-          <img
-            src={product.image_url}
-            alt={product.nama_barang || "Foto produk"}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="h-full w-full bg-muted/40 flex flex-col items-center justify-center gap-1 text-muted-foreground/50">
-            {isRoastery ? <Coffee size={22} /> : <Package size={22} />}
-          </div>
-        )}
+        <div className="relative aspect-square w-full rounded-lg bg-white dark:bg-neutral-800 ring-1 ring-border/50 dark:ring-white/10 flex items-center justify-center overflow-hidden">
+          {product?.image_url ? (
+            <img
+              src={product.image_url}
+              alt={product.nama_barang || "Foto produk"}
+              width={240}
+              height={240}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover dark:brightness-[0.84] dark:contrast-[1.04]"
+            />
+          ) : (
+            <div className="h-full w-full bg-muted/40 flex flex-col items-center justify-center gap-1 text-muted-foreground/50">
+              {isRoastery ? <Coffee size={22} aria-hidden="true" /> : <Package size={22} aria-hidden="true" />}
+            </div>
+          )}
 
-        <span
-          className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm border ${
-            isRoastery
-              ? "bg-white/95 text-amber-800 border-amber-500/25 dark:bg-neutral-900/90 dark:text-amber-300 dark:border-amber-400/30"
-              : "bg-white/95 text-blue-700 border-blue-500/25 dark:bg-neutral-900/90 dark:text-blue-300 dark:border-blue-400/30"
-          }`}
-        >
-          {isRoastery ? "RST" : "WH"}
-        </span>
-
-        <span
-          className={`absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm ${statusBadge.cls}`}
-        >
-          {statusBadge.text}
-        </span>
-
-        {product?.web_visible === false ? (
           <span
-            title="Tidak Tampil di Web"
-            className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-black/70 text-white"
+            className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm border ${
+              isRoastery
+                ? "bg-white/95 text-amber-800 border-amber-500/25 dark:bg-neutral-900/90 dark:text-amber-300 dark:border-amber-400/30"
+                : "bg-white/95 text-blue-700 border-blue-500/25 dark:bg-neutral-900/90 dark:text-blue-300 dark:border-blue-400/30"
+            }`}
           >
-            Hidden
+            {isRoastery ? "RST" : "WH"}
           </span>
-        ) : !product?.web_weight ? (
+
           <span
-            title="Lengkapi Info Web"
-            className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-500/90 text-white"
+            className={`absolute top-1 right-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm ${statusBadge.cls}`}
           >
-            Info Web
+            {statusBadge.text}
           </span>
-        ) : null}
+
+          {product?.web_visible === false ? (
+            <span
+              title="Tidak Tampil di Web"
+              className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-black/75 text-white"
+            >
+              Hidden
+            </span>
+          ) : !product?.web_weight ? (
+            <span
+              title="Lengkapi Info Web"
+              className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-200 text-amber-950 border border-amber-400/60 dark:bg-amber-300 dark:text-amber-950"
+            >
+              Info Web
+            </span>
+          ) : null}
+        </div>
       </button>
 
       {/* Compact Content Body */}
       <div className="p-1.5 sm:p-2 flex-1 flex flex-col justify-between gap-1.5">
         <h3
-          onClick={() => isOwner && onEdit(product)}
           title={product?.nama_barang || ""}
-          className={`text-[11px] sm:text-xs font-bold text-foreground leading-tight line-clamp-2 min-h-[28px] ${
-            isOwner ? "cursor-pointer hover:text-primary" : ""
-          }`}
+          className="text-[11px] sm:text-xs font-bold text-foreground leading-tight line-clamp-2 min-h-[28px]"
         >
-          {product?.nama_barang || "-"}
+          {isOwner ? (
+            <button
+              type="button"
+              onClick={() => onEdit(product)}
+              className="text-left w-full hover:text-primary transition-colors cursor-pointer"
+            >
+              {product?.nama_barang || "-"}
+            </button>
+          ) : (
+            product?.nama_barang || "-"
+          )}
         </h3>
 
         {/* 3-Column Stock Strip */}
@@ -150,23 +161,23 @@ export default function StockProductCard({
           </div>
 
           {isOwner ? (
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => onEdit(product)}
                 aria-label={`Edit ${product?.nama_barang || "produk"}`}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
               >
-                <Pencil size={13} />
+                <Pencil size={14} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => onDelete(product)}
                 aria-label={isDeleting ? "Menghapus..." : `Hapus ${product?.nama_barang || "produk"}`}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 transition-colors cursor-pointer"
               >
-                <Trash2 size={13} />
+                <Trash2 size={14} aria-hidden="true" />
               </button>
             </div>
           ) : (

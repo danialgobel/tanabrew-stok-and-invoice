@@ -1328,7 +1328,7 @@ const GodMode = () => {
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             <Wrench size={15} />
-            {fixingHealth ? "Menyeimbangkan Stok..." : "⚡ 1-Click Auto-Fix & Rebalance Semua Stok"}
+            {fixingHealth ? "Menyeimbangkan Stok..." : "1-Click Auto-Fix & Rebalance Semua Stok"}
           </button>
 
           <div className="space-y-2">
@@ -1573,7 +1573,7 @@ const GodMode = () => {
 
           <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
             <p className="text-xs text-foreground">
-              WhatsApp Service berjalan 24/7 di cloud server untuk otomatis mengirimkan file invoice PDF ke grup WhatsApp setiap kali Owner, Admin, atau Developer mencetak invoice.
+              Layanan WhatsApp berjalan melalui daemon kasir lokal yang terhubung ke gateway Vercel untuk mengirim file invoice PDF otomatis ke grup resmi Tanabrew setiap kali invoice dicetak.
             </p>
             <button
               onClick={() => setShowWaModal(true)}
@@ -1612,7 +1612,7 @@ const GodMode = () => {
                     log.type === "success"
                       ? "text-emerald-600 dark:text-emerald-400 font-bold"
                       : log.type === "warn"
-                      ? "text-amber-500 font-semibold"
+                      ? "text-amber-700 dark:text-amber-400 font-semibold"
                       : log.type === "error"
                       ? "text-destructive font-bold"
                       : "text-primary"

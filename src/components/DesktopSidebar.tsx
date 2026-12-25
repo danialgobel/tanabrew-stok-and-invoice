@@ -9,7 +9,6 @@ import {
   LogOut,
   Clock,
   ExternalLink,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Globe,
@@ -249,7 +248,6 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
               }}
               className="inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer font-medium"
             >
-              <Sparkles size={11} className="text-primary" />
               <span>Tanabrew {CURRENT_RELEASE.versionLabel}</span>
             </button>
             <a
@@ -325,7 +323,7 @@ const SidebarNavItems = ({
   return (
     <nav className="relative flex-1 overflow-y-auto px-2.5 py-3.5 scrollbar-thin">
       {!collapsed && (
-        <div className="px-2 pb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+        <div className="px-2 pb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           Menu Utama
         </div>
       )}
@@ -384,7 +382,7 @@ const SidebarNavItems = ({
                   <p className={`text-xs leading-none truncate ${active ? "font-bold text-primary-foreground" : "font-semibold"}`}>
                     {item.label}
                   </p>
-                  <p className={`text-[10px] leading-tight mt-1 truncate ${active ? "text-primary-foreground/80" : "text-muted-foreground/70"}`}>
+                  <p className={`text-[10px] leading-tight mt-1 truncate ${active ? "text-primary-foreground/95" : "text-muted-foreground"}`}>
                     {item.desc}
                   </p>
                 </div>

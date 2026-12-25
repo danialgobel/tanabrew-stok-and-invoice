@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Globe, X } from "lucide-react";
+import { Globe, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useNewWebOrdersBadge } from "@/hooks/useNavBadges";
 import { triggerHaptic } from "@/lib/haptics";
@@ -69,11 +69,8 @@ export default function WebOrderLiveNotifier() {
       >
         <div className="bg-primary px-3.5 py-2 text-primary-foreground flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="relative flex h-2.5 w-2.5 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400" />
-            </span>
-            <Globe size={15} className="shrink-0" />
+            <span className="inline-flex rounded-full h-2.5 w-2.5 shrink-0 bg-amber-300" aria-hidden="true" />
+            <Globe size={15} className="shrink-0" aria-hidden="true" />
             <span className="text-xs font-black uppercase tracking-wider truncate">
               Pesanan Dari Web
             </span>
@@ -108,8 +105,8 @@ export default function WebOrderLiveNotifier() {
             </p>
           </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary">
-            Buka <ArrowRight size={13} />
+          <span className="inline-flex shrink-0 items-center rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary">
+            Buka
           </span>
         </div>
       </div>

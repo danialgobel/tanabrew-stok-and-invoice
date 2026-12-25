@@ -801,8 +801,8 @@ const UpdateStok = () => {
                 onChange={(e) => setForm({ ...form, divisi: e.target.value as ProductDivision })}
                 className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ring"
               >
-                <option value="Roastery">☕ Divisi Roastery</option>
-                <option value="Warehouse">📦 Divisi Warehouse</option>
+                <option value="Roastery">Divisi Roastery</option>
+                <option value="Warehouse">Divisi Warehouse</option>
               </select>
             </div>
           </div>
@@ -1172,7 +1172,7 @@ const UpdateStok = () => {
       ) : (
         <div className="mb-6 rounded-xl border border-border bg-card p-4 text-center">
           <p className="text-xs font-semibold text-muted-foreground">
-            🔒 Mode Lihat Saja: Hanya akun Owner yang dapat menambah atau mengedit stok & harga produk.
+            Mode Lihat Saja: Hanya akun Owner yang dapat menambah atau mengedit stok &amp; harga produk.
           </p>
         </div>
       )}
@@ -1533,12 +1533,12 @@ const UpdateStok = () => {
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] text-blue-600 mb-0.5 block font-semibold">Harga B2B</label>
+                                <label className="text-[10px] text-blue-700 dark:text-blue-400 mb-0.5 block font-semibold">Harga B2B</label>
                                 <input
                                   type="text"
                                   value={item.harga_b2b ?? ""}
                                   onChange={(e) => updateItemField(cat.id, item.id!, "harga_b2b", e.target.value)}
-                                  className="w-full bg-background px-2 py-1 rounded border border-blue-200 focus:outline-none focus:ring-1 focus:ring-blue-400 text-right text-blue-700"
+                                  className="w-full bg-background px-2 py-1 rounded border border-blue-200 dark:border-blue-500/30 focus:outline-none focus:ring-1 focus:ring-blue-400 text-right text-blue-700 dark:text-blue-400"
                                   placeholder="Harga B2B"
                                 />
                               </div>

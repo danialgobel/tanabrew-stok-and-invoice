@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { CURRENT_RELEASE } from "@/config/appRelease";
 import { triggerHaptic } from "@/lib/haptics";
-import { X, Sparkles, CheckCircle2, ArrowRight, Layers } from "lucide-react";
+import { X } from "lucide-react";
 
 interface AppUpdateAnnouncementModalProps {
   forceOpen?: boolean;
@@ -24,7 +24,6 @@ export const AppUpdateAnnouncementModal = ({
   useEffect(() => {
     if (loading || !currentUser) return;
 
-    // Jangan tampilkan di halaman pricelist/menu publik untuk customer
     const isPublicPage =
       typeof window !== "undefined" &&
       (window.location.pathname.startsWith("/pricelist") ||
@@ -34,7 +33,6 @@ export const AppUpdateAnnouncementModal = ({
     try {
       const seenVersion = localStorage.getItem("tanabrew_seen_app_version");
       if (seenVersion !== CURRENT_RELEASE.version) {
-        // Tunda sedikit agar transisi halaman awal selesai dengan mulus
         const timer = setTimeout(() => {
           setIsOpen(true);
         }, 600);
@@ -43,9 +41,9 @@ export const AppUpdateAnnouncementModal = ({
     } catch {
       // Abaikan jika localStorage tidak tersedia
     }
-  }, [currentUser, loading]);
+  }, [currentUser, loading, forceOpen]);
 
-  // Listener untuk membuka manual dari Halaman Akun
+  // Listener untuk membuka manual dari Halaman Akun atau Sidebar
   useEffect(() => {
     const handleOpenManual = () => {
       triggerHaptic(15);
@@ -61,7 +59,7 @@ export const AppUpdateAnnouncementModal = ({
     try {
       localStorage.setItem("tanabrew_seen_app_version", CURRENT_RELEASE.version);
     } catch {
-      // Ignore storage error
+      // Abaikan error storage
     }
     setIsOpen(false);
     if (onForceClose) onForceClose();
@@ -74,90 +72,110 @@ export const AppUpdateAnnouncementModal = ({
     (window.location.pathname.startsWith("/pricelist") ||
       window.location.pathname.startsWith("/menu"));
 
-  if (!showModal || (isPublicPage && !forceOpen)) return null;
+  const isVisible = showModal && (!isPublicPage || Boolean(forceOpen));
+
+  // Tutup dialog dengan tombol Escape (R-26, R-32)
+  useEffect(() => {
+    if (!isVisible) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleDismiss();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isVisible, handleDismiss]);
+
+  if (!isVisible) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 animate-in fade-in duration-200"
       onClick={handleDismiss}
     >
       <div
-        className="relative bg-card w-full max-w-md rounded-3xl p-6 border border-border shadow-2xl space-y-5 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200 select-none text-foreground"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="app-update-modal-title"
+        className="flex flex-col w-full sm:max-w-md max-h-[85dvh] sm:max-h-[82dvh] rounded-t-2xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-2xl overflow-hidden text-foreground animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Tombol Tutup X di pojok kanan atas */}
-        <button
-          type="button"
-          onClick={handleDismiss}
-          className="absolute top-4 right-4 p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors z-10"
-          aria-label="Tutup pembaruan"
-        >
-          <X size={18} />
-        </button>
-
-        {/* Header Visual: Logo Bulat & Badge Versi */}
-        <div className="flex flex-col items-center text-center pt-2">
-          <div className="relative mb-3">
-            <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-emerald-500 to-emerald-300 opacity-60 blur-xs animate-pulse"></div>
-            <img
-              src="/tanabrew-logo.png"
-              alt="Tanabrew Logo"
-              className="relative w-20 h-20 rounded-full object-cover border-2 border-primary bg-primary shadow-md"
-            />
-          </div>
-
-          {/* Badge Versi Update di Bawah Logo */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold font-mono shadow-xs">
-            <Sparkles size={13} className="text-primary animate-spin" style={{ animationDuration: "8s" }} />
-            <span>Versi {CURRENT_RELEASE.versionLabel}</span>
-            <span className="opacity-40">•</span>
-            <span className="text-[11px] font-normal">{CURRENT_RELEASE.releaseDate}</span>
-          </div>
-
-          <h2 className="text-lg font-black text-foreground mt-3 tracking-tight">
-            {CURRENT_RELEASE.title}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-xs">
-            {CURRENT_RELEASE.subtitle}
-          </p>
+        {/* Indikator tarik tipis khusus HP */}
+        <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden shrink-0" aria-hidden="true">
+          <span className="h-1 w-9 rounded-full bg-muted-foreground/30" />
         </div>
 
-        {/* Daftar Catatan Pembaruan (Highlights) */}
-        <div className="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
+        {/* Header nempel atas, rata kiri, tanpa glow/sparkles */}
+        <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-4 pt-3 pb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/tanabrew-logo.png"
+              alt="Logo Tanabrew"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 rounded-lg border border-border object-cover bg-muted"
+            />
+            <div className="min-w-0">
+              <h2
+                id="app-update-modal-title"
+                className="text-sm font-bold tracking-tight text-foreground leading-snug"
+              >
+                Pembaruan {CURRENT_RELEASE.versionLabel}
+              </h2>
+              <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                {CURRENT_RELEASE.releaseDate}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Tutup pembaruan"
+            className="inline-flex h-11 w-11 -mr-2 -mt-1.5 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Satu wadah scroll tunggal bebas nested-scroll */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 divide-y divide-border/70">
+          <div className="py-3">
+            <p className="text-xs font-semibold text-foreground leading-snug">
+              {CURRENT_RELEASE.title}
+            </p>
+          </div>
+
           {CURRENT_RELEASE.highlights.map((item, idx) => (
-            <div
-              key={idx}
-              className="p-3.5 rounded-2xl bg-muted/30 border border-border/80 hover:border-primary/30 transition-ui text-left space-y-1"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary shrink-0">
-                    <CheckCircle2 size={13} />
-                  </div>
-                  <h4 className="text-xs font-bold text-foreground truncate">{item.title}</h4>
-                </div>
+            <div key={idx} className="py-3 space-y-1">
+              <div className="flex items-start justify-between gap-2.5">
+                <h3 className="text-xs font-semibold text-foreground leading-snug">
+                  {item.title}
+                </h3>
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${item.badgeColor}`}
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${item.badgeColor}`}
                 >
                   {item.badge}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed pl-7">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {item.desc}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Tombol Aksi Utama */}
-        <div className="pt-2">
+        {/* Footer nempel bawah ramah jempol (min 44px) */}
+        <div
+          className="shrink-0 border-t border-border px-4 pt-3"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
           <button
             type="button"
             onClick={handleDismiss}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-3.5 px-4 text-xs font-bold shadow-md hover:opacity-95 active:scale-[0.98] transition-ui cursor-pointer"
+            className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-xs font-bold hover:opacity-95 active:scale-[0.98] transition-ui cursor-pointer"
           >
-            <span>Mengerti & Mulai Gunakan</span>
-            <ArrowRight size={14} />
+            Tutup &amp; Lanjut
           </button>
         </div>
       </div>
