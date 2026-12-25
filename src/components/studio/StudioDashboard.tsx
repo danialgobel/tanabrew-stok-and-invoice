@@ -64,6 +64,51 @@ type DashboardPlatformTab = "all" | "instagram" | "threads" | "tiktok";
 
 const fmtNum = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
+const AccountAvatar = ({
+  platform,
+  src,
+  username,
+  large = false,
+}: {
+  platform: "instagram" | "threads" | "tiktok";
+  src?: string;
+  username: string;
+  large?: boolean;
+}) => {
+  const [failed, setFailed] = useState(false);
+  const avatarClass = large ? "h-14 w-14 sm:h-16 sm:w-16" : "h-12 w-12 sm:h-14 sm:w-14";
+  const badgeClass = large ? "h-7 w-7 -bottom-1 -right-1" : "h-6 w-6 -bottom-1 -right-1";
+  const px = large ? 64 : 56;
+
+  return (
+    <div className="relative shrink-0">
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={`Foto profil @${username}`}
+          width={px}
+          height={px}
+          onError={() => setFailed(true)}
+          className={`${avatarClass} rounded-full border-2 border-[#161614] object-cover bg-[#FFFFFF]`}
+        />
+      ) : (
+        <span
+          className={`${avatarClass} rounded-full border-2 border-[#161614] inline-flex items-center justify-center`}
+          style={{ backgroundColor: PLATFORM_META[platform].bg }}
+        >
+          <StudioPlatformIcon platform={platform} size={large ? 26 : 22} />
+        </span>
+      )}
+      <span
+        className={`absolute ${badgeClass} rounded-full border-2 border-[#161614] inline-flex items-center justify-center shadow-[1px_1px_0px_#161614]`}
+        style={{ backgroundColor: PLATFORM_META[platform].bg }}
+      >
+        <StudioPlatformIcon platform={platform} size={large ? 14 : 12} />
+      </span>
+    </div>
+  );
+};
+
 export const StudioDashboard = ({
   currentUid,
   contents,
@@ -190,6 +235,11 @@ export const StudioDashboard = ({
     caption?: string;
     format?: string;
     thumbnailUrl?: string;
+    timestamp?: string;
+    recordedAt?: string;
+    likes?: number;
+    comments?: number;
+    reposts?: number;
     duration?: number;
     metricText: string;
     multiplier?: string | null;
@@ -283,6 +333,11 @@ export const StudioDashboard = ({
         caption: topViews.caption,
         format: topViews.format,
         thumbnailUrl: topViews.thumbnailUrl,
+        timestamp: topViews.timestamp,
+        recordedAt: topViews.recordedAt,
+        likes: topViews.likes,
+        comments: topViews.comments,
+        reposts: topViews.reposts ?? topViews.shares,
         duration: topViews.duration,
         metricText: topViews.views > 0 ? `${fmtNum(topViews.views)} views` : `${fmtNum(topViews.likes)} likes`,
         multiplier: mult(topViews.views),
@@ -298,6 +353,11 @@ export const StudioDashboard = ({
         caption: topLikes.caption,
         format: topLikes.format,
         thumbnailUrl: topLikes.thumbnailUrl,
+        timestamp: topLikes.timestamp,
+        recordedAt: topLikes.recordedAt,
+        likes: topLikes.likes,
+        comments: topLikes.comments,
+        reposts: topLikes.reposts ?? topLikes.shares,
         duration: topLikes.duration,
         metricText: `${fmtNum(topLikes.likes)} likes`,
         multiplier: mult(topLikes.views),
@@ -313,6 +373,11 @@ export const StudioDashboard = ({
         caption: thirdCard.caption,
         format: thirdCard.format,
         thumbnailUrl: thirdCard.thumbnailUrl,
+        timestamp: thirdCard.timestamp,
+        recordedAt: thirdCard.recordedAt,
+        likes: thirdCard.likes,
+        comments: thirdCard.comments,
+        reposts: thirdCard.reposts ?? thirdCard.shares,
         duration: thirdCard.duration,
         metricText: thirdMetric,
         multiplier: mult(thirdCard.views),
@@ -328,6 +393,11 @@ export const StudioDashboard = ({
         caption: latest.caption,
         format: latest.format,
         thumbnailUrl: latest.thumbnailUrl,
+        timestamp: latest.timestamp,
+        recordedAt: latest.recordedAt,
+        likes: latest.likes,
+        comments: latest.comments,
+        reposts: latest.reposts ?? latest.shares,
         duration: latest.duration,
         metricText: latest.views > 0 ? `${fmtNum(latest.views)} views` : `${fmtNum(latest.likes)} likes`,
         multiplier: mult(latest.views),
@@ -370,184 +440,352 @@ export const StudioDashboard = ({
   });
 
   const isAnyLiveLoading = metaLive.loading || threadsLive.loading || tiktokLive.loading;
+  const connectedCount = [metaLive.connected, threadsLive.connected, tiktokLive.connected].filter(Boolean).length;
+
+  const igTotalViews = useMemo(
+    () => metaLive.posts.reduce((s, p) => s + p.views, 0),
+    [metaLive.posts]
+  );
+  const threadsTotalViews = useMemo(
+    () => threadsLive.posts.reduce((s, p) => s + p.views, 0),
+    [threadsLive.posts]
+  );
+  const tiktokTotalLikes = useMemo(
+    () =>
+      tiktokLive.account?.totalLikes ??
+      tiktokLive.posts.reduce((s, p) => s + p.likes, 0),
+    [tiktokLive.account, tiktokLive.posts]
+  );
+
+  const accountCards = useMemo(
+    () => [
+      {
+        id: "instagram" as const,
+        label: "Instagram",
+        bg: "#FCE8EC",
+        state: metaLive,
+        stats: metaLive.account
+          ? [
+              { label: "Pengikut", value: fmtNum(metaLive.account.followersCount) },
+              { label: "Postingan", value: fmtNum(metaLive.account.mediaCount) },
+              { label: "Views Live", value: fmtNum(igTotalViews) },
+            ]
+          : [],
+      },
+      {
+        id: "threads" as const,
+        label: "Threads",
+        bg: "#F0EBFE",
+        state: threadsLive,
+        stats: threadsLive.account
+          ? [
+              { label: "Pengikut", value: fmtNum(threadsLive.account.followersCount) },
+              { label: "Utas Live", value: fmtNum(threadsLive.posts.length) },
+              { label: "Views Live", value: fmtNum(threadsTotalViews) },
+            ]
+          : [],
+      },
+      {
+        id: "tiktok" as const,
+        label: "TikTok",
+        bg: "#E6F9FD",
+        state: tiktokLive,
+        stats: tiktokLive.account
+          ? [
+              { label: "Pengikut", value: fmtNum(tiktokLive.account.followersCount) },
+              { label: "Video", value: fmtNum(tiktokLive.account.mediaCount) },
+              { label: "Total Likes", value: fmtNum(tiktokTotalLikes) },
+            ]
+          : [],
+      },
+    ],
+    [metaLive, threadsLive, tiktokLive, igTotalViews, threadsTotalViews, tiktokTotalLikes]
+  );
+
+  const visibleAccounts =
+    platformTab === "all"
+      ? accountCards
+      : accountCards.filter((acc) => acc.id === platformTab);
 
   return (
     <div className="space-y-4">
-      {/* ZONA 0: Switcher Platform Global (ramping & lega di HP maupun Desktop) */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* ZONA 0: Switcher Platform Global (bebas potong teks di HP maupun Desktop) */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <TabPillGlide
-          size="sm"
+          size="lg"
+          scrollable
           ariaLabel="Pilih platform dashboard"
           value={platformTab}
           onChange={(next) => setPlatformTab(next)}
           activeBg="#0B4F19"
           activeText="#F6F3EB"
-          className="flex-1 sm:flex-none"
+          className="w-full sm:w-auto"
           options={[
             { id: "all" as const, label: "Semua" },
             {
               id: "instagram" as const,
-              label: "IG",
-              icon: <StudioPlatformIcon platform="instagram" size={11} />,
+              label: "Instagram",
+              icon: <StudioPlatformIcon platform="instagram" size={15} />,
             },
             {
               id: "threads" as const,
               label: "Threads",
-              icon: <StudioPlatformIcon platform="threads" size={11} />,
+              icon: <StudioPlatformIcon platform="threads" size={15} />,
             },
             {
               id: "tiktok" as const,
               label: "TikTok",
-              icon: <StudioPlatformIcon platform="tiktok" size={11} />,
+              icon: <StudioPlatformIcon platform="tiktok" size={15} />,
             },
           ]}
         />
 
-        <MagneticButton
-          disabled={isAnyLiveLoading}
-          onClick={onRefreshMeta}
-          className="ts-btn h-9 px-3 bg-[#FFFFFF] text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
-        >
-          <RefreshCw size={12} className={isAnyLiveLoading ? "animate-spin" : ""} aria-hidden="true" />
-          <span>Sinkron</span>
-        </MagneticButton>
+        <div className="flex items-center justify-between sm:justify-end gap-2">
+          <span className="sm:hidden text-xs font-extrabold text-[#42423D] tabular-nums">
+            {isAnyLiveLoading
+              ? "Menyinkronkan akun..."
+              : `${connectedCount} dari 3 akun tersambung`}
+          </span>
+          <MagneticButton
+            disabled={isAnyLiveLoading}
+            onClick={onRefreshMeta}
+            className="ts-btn min-h-[44px] h-11 px-4 bg-[#FFFFFF] text-xs sm:text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            <RefreshCw size={14} className={isAnyLiveLoading ? "animate-spin" : ""} aria-hidden="true" />
+            <span>Sinkron</span>
+          </MagneticButton>
+        </div>
       </div>
 
-      {/* ZONA 1: Strip Akun 3 Platform & 4 KPI Adaptif */}
-      <section className="ts-card p-3 sm:p-3.5 bg-[#FFFFFF] space-y-2.5" aria-label="Ringkasan akun dan KPI">
-        <div className="flex flex-wrap items-center gap-2">
-          {(platformTab === "all" || platformTab === "instagram") && metaLive.connected && metaLive.account && (
-            <div className="ts-card-flat px-2.5 py-1.5 bg-[#FCE8EC] inline-flex items-center gap-2 min-w-0">
-              {metaLive.account.profilePictureUrl ? (
-                <img
-                  src={metaLive.account.profilePictureUrl}
-                  alt={metaLive.account.username}
-                  className="h-7 w-7 rounded-full border border-[#161614] object-cover shrink-0"
-                />
-              ) : (
-                <StudioPlatformIcon platform="instagram" size={14} />
-              )}
-              <div className="min-w-0">
-                <p className="text-[11px] font-black text-[#161614] leading-tight truncate">
-                  IG · @{metaLive.account.username}
-                </p>
-                <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
-                  {fmtNum(metaLive.account.followersCount)} pengikut · {fmtNum(metaLive.account.mediaCount)} post
-                </p>
-              </div>
-            </div>
-          )}
+      {/* ZONA 1: Kartu Profil 3 Akun (Legible & Proporsional di HP & Desktop) + 4 KPI Adaptif */}
+      <section className="ts-card p-3.5 sm:p-4 bg-[#FFFFFF] space-y-3.5" aria-label="Ringkasan akun dan KPI">
+        {platformTab === "all" ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {visibleAccounts.map((acc) => {
+              const connected = acc.state.connected && acc.state.account;
+              return connected && acc.state.account ? (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => setPlatformTab(acc.id)}
+                  className="ts-card-flat p-3.5 sm:p-4 text-left flex flex-col justify-between gap-3 cursor-pointer hover:translate-y-[-1px] transition-transform"
+                  style={{ backgroundColor: acc.bg }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AccountAvatar
+                      platform={acc.id}
+                      src={acc.state.account.profilePictureUrl}
+                      username={acc.state.account.username}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-black uppercase tracking-wide text-[#42423D]">
+                          {acc.label}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#161614] bg-[#C8E6C3] text-[9.5px] font-black text-[#161614]">
+                          Live
+                        </span>
+                      </div>
+                      <p className="text-base sm:text-[17px] font-black text-[#161614] leading-tight truncate mt-0.5">
+                        @{acc.state.account.username}
+                      </p>
+                      {acc.state.account.name &&
+                        acc.state.account.name.toLowerCase() !==
+                          acc.state.account.username.toLowerCase() && (
+                          <p className="text-xs font-semibold text-[#42423D] truncate mt-0.5">
+                            {acc.state.account.name}
+                          </p>
+                        )}
+                    </div>
+                  </div>
 
-          {(platformTab === "all" || platformTab === "threads") && threadsLive.connected && threadsLive.account && (
-            <div className="ts-card-flat px-2.5 py-1.5 bg-[#F0EBFE] inline-flex items-center gap-2 min-w-0">
-              {threadsLive.account.profilePictureUrl ? (
-                <img
-                  src={threadsLive.account.profilePictureUrl}
-                  alt={threadsLive.account.username}
-                  className="h-7 w-7 rounded-full border border-[#161614] object-cover shrink-0"
-                />
+                  <div className="grid grid-cols-3 gap-2 border-t-2 border-[#161614]/15 pt-2.5">
+                    {acc.stats.map((st) => (
+                      <div key={st.label} className="min-w-0">
+                        <p className="text-[10px] sm:text-[11px] font-bold uppercase text-[#52524C] truncate">
+                          {st.label}
+                        </p>
+                        <p className="text-sm sm:text-base font-black text-[#161614] tabular-nums leading-tight mt-0.5">
+                          {st.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </button>
               ) : (
-                <StudioPlatformIcon platform="threads" size={14} />
-              )}
-              <div className="min-w-0">
-                <p className="text-[11px] font-black text-[#161614] leading-tight truncate">
-                  Threads · @{threadsLive.account.username}
-                </p>
-                <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
-                  {fmtNum(threadsLive.account.followersCount)} pengikut · {threadsLive.posts.length} utas
-                </p>
-              </div>
-            </div>
-          )}
-
-          {(platformTab === "all" || platformTab === "tiktok") && (
-            tiktokLive.connected && tiktokLive.account ? (
-              <div className="ts-card-flat px-2.5 py-1.5 bg-[#E6F9FD] inline-flex items-center gap-2 min-w-0">
-                {tiktokLive.account.profilePictureUrl ? (
-                  <img
-                    src={tiktokLive.account.profilePictureUrl}
-                    alt={tiktokLive.account.username}
-                    className="h-7 w-7 rounded-full border border-[#161614] object-cover shrink-0"
+                <div
+                  key={acc.id}
+                  className="ts-card-flat p-3.5 sm:p-4 flex flex-col justify-between gap-3"
+                  style={{ backgroundColor: acc.bg }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AccountAvatar platform={acc.id} username={acc.label} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base font-black text-[#161614] leading-tight">
+                        {acc.label}
+                      </p>
+                      <p className="text-xs font-bold text-[#42423D] mt-0.5">
+                        {acc.state.loading ? "Mengecek koneksi..." : "Belum dihubungkan"}
+                      </p>
+                    </div>
+                  </div>
+                  {acc.id === "tiktok" && acc.state.authUrl && !acc.state.loading && (
+                    <a
+                      href={acc.state.authUrl}
+                      className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Hubungkan TikTok</span>
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          visibleAccounts.map((acc) => {
+            const connected = acc.state.connected && acc.state.account;
+            return connected && acc.state.account ? (
+              <div
+                key={acc.id}
+                className="ts-card-flat p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                style={{ backgroundColor: acc.bg }}
+              >
+                <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                  <AccountAvatar
+                    platform={acc.id}
+                    src={acc.state.account.profilePictureUrl}
+                    username={acc.state.account.username}
+                    large
                   />
-                ) : (
-                  <StudioPlatformIcon platform="tiktok" size={14} />
-                )}
-                <div className="min-w-0">
-                  <p className="text-[11px] font-black text-[#161614] leading-tight truncate">
-                    TikTok · @{tiktokLive.account.username}
-                  </p>
-                  <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
-                    {fmtNum(tiktokLive.account.followersCount)} pengikut · {fmtNum(tiktokLive.account.mediaCount)} video
-                    {tiktokLive.account.totalLikes ? ` · ${fmtNum(tiktokLive.account.totalLikes)} likes` : ""}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="ts-tag text-[11px] py-0.5 px-2 inline-flex items-center gap-1"
+                        style={{ backgroundColor: PLATFORM_META[acc.id].bg }}
+                      >
+                        <StudioPlatformIcon platform={acc.id} size={12} />
+                        <span>{acc.label}</span>
+                      </span>
+                      <span className="ts-tag text-[10.5px] py-0.5 px-2 bg-[#C8E6C3]">
+                        Tersambung Live
+                      </span>
+                    </div>
+                    <p className="text-xl sm:text-2xl font-black text-[#161614] leading-tight truncate mt-1">
+                      @{acc.state.account.username}
+                    </p>
+                    {acc.state.account.name &&
+                      acc.state.account.name.toLowerCase() !==
+                        acc.state.account.username.toLowerCase() && (
+                        <p className="text-xs sm:text-sm font-bold text-[#42423D] truncate mt-0.5">
+                          {acc.state.account.name}
+                        </p>
+                      )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0">
+                  {acc.stats.map((st) => (
+                    <div
+                      key={st.label}
+                      className="border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] px-2.5 py-2 sm:px-4 sm:py-2.5 min-w-0 sm:min-w-[104px]"
+                    >
+                      <p className="text-[10px] sm:text-[11px] font-bold uppercase text-[#52524C] truncate">
+                        {st.label}
+                      </p>
+                      <p className="text-base sm:text-xl font-black text-[#161614] tabular-nums leading-tight mt-0.5 truncate">
+                        {st.value}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
             ) : (
-              <div className="ts-card-flat px-2.5 py-1.5 bg-[#E6F9FD] inline-flex items-center gap-2 flex-wrap">
-                <span className="h-7 w-7 rounded-full border border-[#161614] bg-[#A5E8F5] inline-flex items-center justify-center shrink-0">
-                  <StudioPlatformIcon platform="tiktok" size={13} />
-                </span>
-                <div>
-                  <p className="text-[11px] font-black text-[#161614] leading-tight">TikTok</p>
-                  <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
-                    {tiktokLive.loading ? "Mengecek..." : "Belum dihubungkan"}
-                  </p>
+              <div
+                key={acc.id}
+                className="ts-card-flat p-4 flex flex-wrap items-center justify-between gap-3"
+                style={{ backgroundColor: acc.bg }}
+              >
+                <div className="flex items-center gap-3">
+                  <AccountAvatar platform={acc.id} username={acc.label} large />
+                  <div>
+                    <p className="text-lg font-black text-[#161614]">{acc.label}</p>
+                    <p className="text-xs font-bold text-[#42423D]">
+                      {acc.state.loading ? "Mengecek koneksi..." : "Belum dihubungkan"}
+                    </p>
+                  </div>
                 </div>
-                {tiktokLive.authUrl && !tiktokLive.loading && (
+                {acc.id === "tiktok" && acc.state.authUrl && !acc.state.loading && (
                   <a
-                    href={tiktokLive.authUrl}
-                    className="ts-btn h-7 px-2.5 bg-[#F6D658] text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                    href={acc.state.authUrl}
+                    className="ts-btn min-h-[42px] px-4 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Hubungkan TikTok</span>
-                    <ExternalLink size={10} aria-hidden="true" />
+                    <ExternalLink size={13} aria-hidden="true" />
                   </a>
                 )}
               </div>
-            )
-          )}
-        </div>
+            );
+          })
+        )}
 
         {/* 4 Kotak KPI Adaptif */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="ts-card-flat px-2.5 py-2 bg-[#A5E8F5]">
-            <p className="text-[10px] font-black uppercase text-[#161614]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="ts-card-flat px-3 py-2.5 bg-[#A5E8F5]">
+            <p className="text-[10.5px] sm:text-[11px] font-black uppercase text-[#161614]">
               Views ({kpi.count} Post)
             </p>
-            <p className="text-lg font-black tabular-nums text-[#161614]">{fmtNum(kpi.views)}</p>
+            <p className="text-xl sm:text-2xl font-black tabular-nums text-[#161614] mt-0.5">
+              {fmtNum(kpi.views)}
+            </p>
           </div>
 
           {platformTab === "threads" ? (
-            <div className="ts-card-flat px-2.5 py-2 bg-[#D4C6FA]">
-              <p className="text-[10px] font-black uppercase text-[#161614]">Replies & Repost</p>
-              <p className="text-lg font-black tabular-nums text-[#161614]">
+            <div className="ts-card-flat px-3 py-2.5 bg-[#D4C6FA]">
+              <p className="text-[10.5px] sm:text-[11px] font-black uppercase text-[#161614]">
+                Replies & Repost
+              </p>
+              <p className="text-xl sm:text-2xl font-black tabular-nums text-[#161614] mt-0.5">
                 {fmtNum(kpi.comments + kpi.shares)}
               </p>
             </div>
           ) : platformTab === "tiktok" ? (
-            <div className="ts-card-flat px-2.5 py-2 bg-[#F6D658]">
-              <p className="text-[10px] font-black uppercase text-[#161614]">Komen & Share</p>
-              <p className="text-lg font-black tabular-nums text-[#161614]">
+            <div className="ts-card-flat px-3 py-2.5 bg-[#F6D658]">
+              <p className="text-[10.5px] sm:text-[11px] font-black uppercase text-[#161614]">
+                Komen & Share
+              </p>
+              <p className="text-xl sm:text-2xl font-black tabular-nums text-[#161614] mt-0.5">
                 {fmtNum(kpi.comments + kpi.shares)}
               </p>
             </div>
           ) : (
-            <div className="ts-card-flat px-2.5 py-2 bg-[#F6D658]">
-              <p className="text-[10px] font-black uppercase text-[#161614]">Reach</p>
-              <p className="text-lg font-black tabular-nums text-[#161614]">{fmtNum(kpi.reach)}</p>
+            <div className="ts-card-flat px-3 py-2.5 bg-[#F6D658]">
+              <p className="text-[10.5px] sm:text-[11px] font-black uppercase text-[#161614]">
+                Reach
+              </p>
+              <p className="text-xl sm:text-2xl font-black tabular-nums text-[#161614] mt-0.5">
+                {fmtNum(kpi.reach)}
+              </p>
             </div>
           )}
 
-          <div className="ts-card-flat px-2.5 py-2 bg-[#F4B6C2]">
-            <p className="text-[10px] font-black uppercase text-[#161614]">Likes</p>
-            <p className="text-lg font-black tabular-nums text-[#161614]">{fmtNum(kpi.likes)}</p>
+          <div className="ts-card-flat px-3 py-2.5 bg-[#F4B6C2]">
+            <p className="text-[10.5px] sm:text-[11px] font-black uppercase text-[#161614]">
+              Likes
+            </p>
+            <p className="text-xl sm:text-2xl font-black tabular-nums text-[#161614] mt-0.5">
+              {fmtNum(kpi.likes)}
+            </p>
           </div>
 
           <div
-            className="ts-card-flat px-2.5 py-2"
+            className="ts-card-flat px-3 py-2.5"
             style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
           >
-            <p className="text-[10px] font-black uppercase text-[#D4E8CE]">Avg ER</p>
-            <p className="text-lg font-black tabular-nums text-[#F6F3EB]">
+            <p className="text-[10.5px] sm:text-[11px] font-black uppercase text-[#D4E8CE]">
+              Avg ER
+            </p>
+            <p className="text-xl sm:text-2xl font-black tabular-nums text-[#F6F3EB] mt-0.5">
               {kpi.er === null ? "-" : `${kpi.er}%`}
             </p>
           </div>
@@ -594,13 +832,19 @@ export const StudioDashboard = ({
                     )}
                   </div>
 
-                  <div className="relative w-full h-[98px] sm:h-[106px] border-2 border-[#161614] rounded-[3px] overflow-hidden bg-[#E6E1D6]">
+                  <div className="relative w-full h-[120px] sm:h-[132px] border-2 border-[#161614] rounded-[3px] overflow-hidden bg-[#E6E1D6]">
                     {item.platform === "threads" ? (
                       <ThreadsPostCover
                         text={item.caption || item.title}
                         thumbnailUrl={item.thumbnailUrl}
                         format={item.format}
                         username={threadsLive.account?.username || "tanabrew.tm"}
+                        avatarUrl={threadsLive.account?.profilePictureUrl}
+                        timestamp={item.timestamp}
+                        recordedAt={item.recordedAt}
+                        likes={item.likes}
+                        comments={item.comments}
+                        reposts={item.reposts}
                         compact
                       />
                     ) : item.thumbnailUrl ? (
@@ -705,6 +949,8 @@ export const StudioDashboard = ({
                 : "Galeri Postingan Live (IG · Threads · TikTok)"
         }
         username={threadsLive.account?.username || metaLive.account?.username || "tanabrew.tm"}
+        threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
+        threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
         postLimit={postLimit}
         onChangeLimit={onChangePostLimit}
         onSelectPost={onSelectMetaPost}

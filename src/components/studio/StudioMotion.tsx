@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { Check, Search, X } from "lucide-react";
 
 /**
- * 1. Tab Pill Glide — Indikator latar aktif meluncur halus antar tab (240ms ease-out).
+ * 1. Tab Pill Glide: Indikator latar aktif meluncur halus antar tab (240ms ease-out).
  */
 export function TabPillGlide<T extends string>({
   options,
@@ -12,6 +12,7 @@ export function TabPillGlide<T extends string>({
   activeText = "#161614",
   size = "sm",
   fullWidth = false,
+  scrollable = false,
   className = "",
   ariaLabel,
 }: {
@@ -20,8 +21,9 @@ export function TabPillGlide<T extends string>({
   onChange: (val: T) => void;
   activeBg?: string;
   activeText?: string;
-  size?: "xs" | "sm" | "md";
+  size?: "xs" | "sm" | "md" | "lg";
   fullWidth?: boolean;
+  scrollable?: boolean;
   className?: string;
   ariaLabel?: string;
 }) {
@@ -46,23 +48,43 @@ export function TabPillGlide<T extends string>({
     };
     update();
     window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [value, options.length]);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      observer = new ResizeObserver(update);
+      observer.observe(containerRef.current);
+    }
+
+    if (typeof document !== "undefined" && "fonts" in document) {
+      void document.fonts.ready.then(update);
+    }
+
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, [value, options.length, size, scrollable]);
 
   const heightClass =
     size === "xs"
-      ? "h-7 px-2 text-[10px]"
-      : size === "md"
-        ? "h-9 sm:h-10 px-3 text-xs"
-        : "h-9 px-3 text-xs";
+      ? "h-7 px-2 text-[10px] gap-1"
+      : size === "lg"
+        ? "min-h-[44px] h-11 px-2.5 sm:px-4 text-xs sm:text-[13px] gap-1.5 sm:gap-2"
+        : size === "md"
+          ? "h-9 sm:h-10 px-3 text-xs gap-1.5"
+          : "h-9 px-3 text-xs gap-1";
 
   return (
     <div
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative inline-flex items-center border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] p-0.5 shadow-[2px_2px_0px_#161614] ${
-        fullWidth ? "w-full grid" : ""
+      className={`relative border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] p-0.5 shadow-[2px_2px_0px_#161614] ${
+        fullWidth
+          ? "w-full grid items-center"
+          : scrollable
+            ? "flex items-center overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : "inline-flex items-center"
       } ${className}`}
       style={fullWidth ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
     >
@@ -92,12 +114,25 @@ export function TabPillGlide<T extends string>({
             role="tab"
             aria-selected={active}
             data-no-press
-            onClick={() => onChange(opt.id)}
+            onClick={() => {
+              onChange(opt.id);
+              if (scrollable) {
+                btnRefs.current[opt.id]?.scrollIntoView({
+                  behavior: "smooth",
+                  inline: "nearest",
+                  block: "nearest",
+                });
+              }
+            }}
             style={{ color: active ? activeText : "#161614" }}
-            className={`relative z-10 ${heightClass} font-black inline-flex items-center justify-center gap-1 rounded-[2px] cursor-pointer select-none truncate transition-colors duration-200`}
+            className={`relative z-10 ${heightClass} font-black inline-flex items-center justify-center rounded-[2px] cursor-pointer select-none transition-colors duration-200 ${
+              scrollable
+                ? "flex-1 sm:flex-none shrink-0 whitespace-nowrap min-w-max"
+                : "truncate"
+            }`}
           >
             {opt.icon}
-            <span className="truncate">{opt.label}</span>
+            <span className={scrollable ? "whitespace-nowrap" : "truncate"}>{opt.label}</span>
           </button>
         );
       })}

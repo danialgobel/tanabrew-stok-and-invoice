@@ -34,6 +34,8 @@ interface StudioPerformanceProps {
   metaConnected: boolean;
   threadsConnected: boolean;
   tiktokConnected: boolean;
+  threadsUsername?: string;
+  threadsAvatarUrl?: string;
   syncProgress: number | null;
   onSyncAllMeta: () => Promise<void>;
   onCleanupDuplicates: () => Promise<void>;
@@ -58,6 +60,8 @@ export const StudioPerformance = ({
   metaConnected,
   threadsConnected,
   tiktokConnected,
+  threadsUsername = "tanabrew.tm",
+  threadsAvatarUrl = "",
   syncProgress,
   onSyncAllMeta,
   onCleanupDuplicates,
@@ -426,13 +430,27 @@ export const StudioPerformance = ({
                   onClick={() => openCardDetail(r)}
                   className="text-left block w-full cursor-pointer group"
                 >
-                  <div className="relative aspect-[4/5] max-h-[150px] w-full bg-[#E6E1D6] border-b-2 border-[#161614] overflow-hidden">
+                  <div
+                    className={`relative w-full border-b-2 border-[#161614] overflow-hidden ${
+                      r.platform === "threads"
+                        ? "min-h-[172px] sm:min-h-[180px] bg-[#FFFFFF]"
+                        : "h-[172px] sm:h-[180px] bg-[#E6E1D6]"
+                    }`}
+                  >
                     {r.platform === "threads" ? (
                       <ThreadsPostCover
                         text={r.livePost?.caption || r.contentTitle}
                         thumbnailUrl={thumb}
                         format={r.format}
+                        username={threadsUsername}
+                        avatarUrl={threadsAvatarUrl}
+                        timestamp={r.livePost?.timestamp}
+                        recordedAt={r.recordedAt}
+                        likes={r.likes}
+                        comments={r.comments}
+                        reposts={r.livePost?.reposts ?? r.shares}
                         compact
+                        showActions
                       />
                     ) : thumb ? (
                       <img
@@ -473,25 +491,42 @@ export const StudioPerformance = ({
                     )}
                   </div>
 
-                  <div className="p-2 space-y-1">
-                    <p className="text-[11px] font-black text-[#161614] leading-snug line-clamp-2 min-h-[2.4em]">
-                      {r.contentTitle}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-extrabold text-[#161614] tabular-nums">
-                      <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
-                        <Eye size={10} aria-hidden="true" />
-                        {fmt(r.views)}
-                      </span>
-                      <span className="inline-flex items-center gap-0.5">
-                        <Heart size={10} className="text-[#B91C1C]" aria-hidden="true" />
-                        {fmt(r.likes)}
-                      </span>
+                  {r.platform === "threads" ? (
+                    <div className="p-2 space-y-1 bg-[#FBF9F4]">
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold tabular-nums">
+                        <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
+                          <Eye size={10} aria-hidden="true" />
+                          {fmt(r.views)} views
+                        </span>
+                        <span className="text-[9.5px] font-bold text-[#52524C]">
+                          {r.engagementRate !== null ? `ER ${r.engagementRate}%` : r.format}
+                        </span>
+                      </div>
+                      <p className="text-[9px] font-bold text-[#52524C] tabular-nums">
+                        {r.recordedAt || "-"}
+                      </p>
                     </div>
-                    <p className="text-[9px] font-bold text-[#52524C] tabular-nums">
-                      {r.recordedAt || "-"}
-                      {r.engagementRate !== null ? ` · ER ${r.engagementRate}%` : ""}
-                    </p>
-                  </div>
+                  ) : (
+                    <div className="p-2 space-y-1">
+                      <p className="text-[11px] font-black text-[#161614] leading-snug line-clamp-2 min-h-[2.4em]">
+                        {r.contentTitle}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-extrabold text-[#161614] tabular-nums">
+                        <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
+                          <Eye size={10} aria-hidden="true" />
+                          {fmt(r.views)}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5">
+                          <Heart size={10} className="text-[#B91C1C]" aria-hidden="true" />
+                          {fmt(r.likes)}
+                        </span>
+                      </div>
+                      <p className="text-[9px] font-bold text-[#52524C] tabular-nums">
+                        {r.recordedAt || "-"}
+                        {r.engagementRate !== null ? ` · ER ${r.engagementRate}%` : ""}
+                      </p>
+                    </div>
+                  )}
                 </button>
 
                 <div className="border-t-2 border-[#161614]/15 bg-[#FBF9F4] p-1.5 flex items-center gap-1">

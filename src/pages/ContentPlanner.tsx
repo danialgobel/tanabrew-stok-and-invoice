@@ -987,6 +987,8 @@ const ContentPlanner = () => {
               metaPosts={metaLive.posts}
               threadsPosts={threadsLive.posts}
               tiktokPosts={tiktokLive.posts}
+              threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
+              threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
               onOpenContent={openContent}
               onSelectMetaPost={setSelectedMetaPost}
             />
@@ -1001,6 +1003,8 @@ const ContentPlanner = () => {
               metaConnected={metaLive.connected}
               threadsConnected={threadsLive.connected}
               tiktokConnected={tiktokLive.connected}
+              threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
+              threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
               syncProgress={syncProgress}
               onSyncAllMeta={handleSyncAllMetaPosts}
               onCleanupDuplicates={handleCleanupDuplicates}
@@ -1091,6 +1095,8 @@ const ContentPlanner = () => {
 
       <StudioPostDetailModal
         post={selectedMetaPost}
+        threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
+        threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
         alreadySaved={Boolean(
           selectedMetaPost &&
             performance.some(

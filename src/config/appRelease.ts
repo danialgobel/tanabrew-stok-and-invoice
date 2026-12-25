@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.21.3",
-  versionLabel: "v3.21.3",
+  version: "3.22.0",
+  versionLabel: "v3.22.0",
   releaseDate: "25 Desember 2026",
-  title: "Optimasi Kuota Firestore, Nonaktifkan Data Obrolan & Penghematan Bandwidth (Tahap 3)",
-  subtitle: "Menonaktifkan polling & beban data Obrolan Tim sementara, menyatukan listener real-time duplikat, mengecualikan banner base64 dari query produk, dan membatasi pertumbuhan array notifikasi user",
+  title: "Tanabrew Studio UI Polish: Tab Mobile Utuh, Kartu 3 Akun Besar & Kartu Threads Asli 1:1 (Tahap 4)",
+  subtitle: "Memperbaiki tab platform mobile yang sempat terpotong, memperbesar kartu profil Instagram/Threads/TikTok agar mudah dibaca di HP & desktop, dan merombak kartu postingan Threads bergaya native 1:1 yang ringan",
   highlights: [
     {
-      title: "Obrolan Tim Dinonaktifkan Sementara (0 Polling & 0 Reads)",
-      desc: "Halaman Obrolan tetap bisa dibuka dengan keterangan status rapi, sementara polling 60 detik, listener Firestore, dan endpoint /api/team-chat dimatikan sementara untuk menghemat kuota dan menutup permukaan serangan.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Penyatuan Listener Duplikat & Penghentian Query Produk 205 KB",
-      desc: "Listener invoice belum lunas dan pesanan web kini memakai 1 langganan bersama di seluruh halaman, serta query produk tidak lagi ikut mengunduh gambar base64 pricelist (~205 KB) di setiap sesi.",
+      title: "Tab Platform Mobile & Desktop Utuh Tanpa Terpotong",
+      desc: "Tab Semua, Instagram, Threads, dan TikTok kini tampil penuh dengan ikon lebih jelas serta target sentuh lega 44px sehingga tidak lagi terpotong menjadi Se..., I..., THR..., atau Tik... di layar HP.",
       badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Pembersihan Banner Update & Batas Array Aktivitas User",
-      desc: "Menghapus tulis/baca Firestore yang ditolak pada AutoUpdateBanner (cukup via /version.json) dan membatasi riwayat dismissed_activity_ids maksimal 50 item terakhir agar dokumen user tetap ramping.",
+      title: "Kartu Profil 3 Akun Lebih Besar & Interaktif (Desktop & HP)",
+      desc: "Kartu akun Instagram, Threads, dan TikTok kini menggunakan grid lega dengan foto profil besar, lencana platform, handle @username tegas, serta 3 metrik utama yang dapat diklik langsung untuk menyaring platform.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Kartu Utas Threads Gaya Asli 1:1 Tanpa Beban Iframe",
+      desc: "Tampilan kartu Threads di Dashboard, Performa, Arsip, dan Modal Detail kini menyerupai utas asli: latar putih bersih, avatar asli, garis utas vertikal, waktu relatif, teks di atas, media membulat di bawah, dan baris ikon interaksi.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.21.3",
+    versionLabel: "v3.21.3",
+    releaseDate: "25 Desember 2026",
+    title: "Optimasi Kuota Firestore, Nonaktifkan Data Obrolan & Penghematan Bandwidth (Tahap 3)",
+    subtitle: "Menonaktifkan polling & beban data Obrolan Tim sementara, menyatukan listener real-time duplikat, mengecualikan banner base64 dari query produk, dan membatasi pertumbuhan array notifikasi user",
+    highlights: [
+      {
+        title: "Obrolan Tim Dinonaktifkan Sementara (0 Polling & 0 Reads)",
+        desc: "Halaman Obrolan tetap bisa dibuka dengan keterangan status rapi, sementara polling 60 detik, listener Firestore, dan endpoint /api/team-chat dimatikan sementara untuk menghemat kuota dan menutup permukaan serangan.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Penyatuan Listener Duplikat & Penghentian Query Produk 205 KB",
+        desc: "Listener invoice belum lunas dan pesanan web kini memakai 1 langganan bersama di seluruh halaman, serta query produk tidak lagi ikut mengunduh gambar base64 pricelist (~205 KB) di setiap sesi.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Pembersihan Banner Update & Batas Array Aktivitas User",
+        desc: "Menghapus tulis/baca Firestore yang ditolak pada AutoUpdateBanner (cukup via /version.json) dan membatasi riwayat dismissed_activity_ids maksimal 50 item terakhir agar dokumen user tetap ramping.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.21.2",
     versionLabel: "v3.21.2",

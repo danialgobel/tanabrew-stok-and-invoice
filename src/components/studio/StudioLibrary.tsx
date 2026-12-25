@@ -27,6 +27,8 @@ interface StudioLibraryProps {
   metaPosts: MetaLivePost[];
   threadsPosts: MetaLivePost[];
   tiktokPosts: MetaLivePost[];
+  threadsUsername?: string;
+  threadsAvatarUrl?: string;
   onOpenContent: (contentId: string) => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
 }
@@ -41,6 +43,8 @@ export const StudioLibrary = ({
   metaPosts,
   threadsPosts,
   tiktokPosts,
+  threadsUsername = "tanabrew.tm",
+  threadsAvatarUrl = "",
   onOpenContent,
   onSelectMetaPost,
 }: StudioLibraryProps) => {
@@ -138,7 +142,7 @@ export const StudioLibrary = ({
           <h2 className="text-xs sm:text-sm font-black text-[#161614]">
             Arsip Postingan Live ({filteredMetaPosts.length})
           </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {filteredMetaPosts.map((post) => {
               const plat = post.platform || "instagram";
               const isThreads = plat === "threads";
@@ -151,13 +155,26 @@ export const StudioLibrary = ({
                   onClick={() => onSelectMetaPost(post)}
                   className="ts-card group overflow-hidden flex flex-col justify-between bg-[#FFFFFF] text-left hover:bg-[#FBF9F4] cursor-pointer"
                 >
-                  <div className="relative aspect-[4/5] max-h-[145px] w-full bg-[#E6E1D6] border-b-2 border-[#161614] overflow-hidden">
+                  <div
+                    className={`relative w-full border-b-2 border-[#161614] overflow-hidden ${
+                      isThreads
+                        ? "min-h-[184px] sm:min-h-[192px] bg-[#FFFFFF]"
+                        : "h-[184px] sm:h-[192px] bg-[#E6E1D6]"
+                    }`}
+                  >
                     {isThreads ? (
                       <ThreadsPostCover
                         text={post.caption || post.title}
                         thumbnailUrl={post.thumbnailUrl}
                         format={post.format}
-                        compact
+                        username={threadsUsername}
+                        avatarUrl={threadsAvatarUrl}
+                        timestamp={post.timestamp}
+                        recordedAt={post.recordedAt}
+                        likes={post.likes}
+                        comments={post.comments}
+                        reposts={post.reposts ?? post.shares}
+                        showActions
                       />
                     ) : (
                       <>
@@ -188,23 +205,35 @@ export const StudioLibrary = ({
                       </>
                     )}
                   </div>
-                  <div className="p-2 space-y-1">
-                    <p className="text-[11px] sm:text-xs font-black text-[#161614] line-clamp-1">
-                      {post.title}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-extrabold text-[#161614] tabular-nums">
-                      {post.views > 0 && (
-                        <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
-                          <Eye size={10} aria-hidden="true" />
-                          {fmt(post.views)}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center gap-0.5">
-                        <Heart size={10} className="text-[#B91C1C]" aria-hidden="true" />
-                        {fmt(post.likes)}
+                  {isThreads ? (
+                    <div className="px-2.5 py-2 flex items-center justify-between gap-2 bg-[#FBF9F4] text-[10.5px] font-extrabold tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-[#0B4F19]">
+                        <Eye size={11} aria-hidden="true" />
+                        <span>{fmt(post.views)} views</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-[#52524C]">
+                        {post.recordedAt}
                       </span>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="p-2.5 space-y-1">
+                      <p className="text-xs font-black text-[#161614] line-clamp-1">
+                        {post.title}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-2 text-[10.5px] font-extrabold text-[#161614] tabular-nums">
+                        {post.views > 0 && (
+                          <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
+                            <Eye size={11} aria-hidden="true" />
+                            {fmt(post.views)}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-0.5">
+                          <Heart size={11} className="text-[#B91C1C]" aria-hidden="true" />
+                          {fmt(post.likes)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </button>
               );
             })}

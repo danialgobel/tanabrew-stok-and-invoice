@@ -24,6 +24,8 @@ import { formatDurationSec, ThreadsPostCover, type MetaLivePost } from "./Studio
 interface StudioPostDetailModalProps {
   post: MetaLivePost | null;
   alreadySaved?: boolean;
+  threadsUsername?: string;
+  threadsAvatarUrl?: string;
   onClose: () => void;
   onSaveToPerformance?: (post: MetaLivePost) => Promise<void>;
 }
@@ -33,6 +35,8 @@ const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 export const StudioPostDetailModal = ({
   post,
   alreadySaved = false,
+  threadsUsername = "tanabrew.tm",
+  threadsAvatarUrl = "",
   onClose,
   onSaveToPerformance,
 }: StudioPostDetailModalProps) => {
@@ -136,27 +140,42 @@ export const StudioPostDetailModal = ({
           </button>
         </div>
 
-        {/* Cover Proporsional */}
-        <div className="border-2 border-[#161614] rounded-[4px] bg-[#161614] overflow-hidden flex items-center justify-center max-h-[280px]">
-          {post.thumbnailUrl ? (
-            <img
-              src={post.thumbnailUrl}
-              alt={post.title}
-              className="w-full max-h-[280px] object-contain bg-[#161614]"
+        {/* Pratinjau Konten: Untuk Threads pakai tampilan kartu asli 1:1 lengkap */}
+        {isThreads ? (
+          <div className="border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] overflow-hidden">
+            <ThreadsPostCover
+              text={post.caption || post.title}
+              thumbnailUrl={post.thumbnailUrl}
+              format={post.format}
+              username={threadsUsername}
+              avatarUrl={threadsAvatarUrl}
+              timestamp={post.timestamp}
+              recordedAt={post.recordedAt}
+              likes={post.likes}
+              comments={post.comments}
+              reposts={post.reposts ?? post.shares}
+              full
+              showActions
             />
-          ) : isThreads ? (
-            <div className="w-full min-h-[160px]">
-              <ThreadsPostCover text={post.caption || post.title} format={post.format} />
-            </div>
-          ) : (
-            <div
-              className="h-44 w-full flex items-center justify-center text-[#161614]"
-              style={{ backgroundColor: PLATFORM_META[plat].soft }}
-            >
-              <StudioPlatformIcon platform={plat} size={32} />
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="border-2 border-[#161614] rounded-[4px] bg-[#161614] overflow-hidden flex items-center justify-center max-h-[280px]">
+            {post.thumbnailUrl ? (
+              <img
+                src={post.thumbnailUrl}
+                alt={post.title}
+                className="w-full max-h-[280px] object-contain bg-[#161614]"
+              />
+            ) : (
+              <div
+                className="h-44 w-full flex items-center justify-center text-[#161614]"
+                style={{ backgroundColor: PLATFORM_META[plat].soft }}
+              >
+                <StudioPlatformIcon platform={plat} size={32} />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 6 Metrik + ER */}
         <div className="grid grid-cols-3 gap-2">
@@ -187,12 +206,10 @@ export const StudioPostDetailModal = ({
           </span>
         </div>
 
-        {/* Caption / Isi Utas */}
-        {post.caption && (
+        {/* Caption untuk Instagram / TikTok (Threads sudah tampil utuh di kartu native atas) */}
+        {post.caption && !isThreads && (
           <div className="ts-card-flat p-3 bg-[#FFFFFF] space-y-1">
-            <p className="text-[10px] font-black uppercase text-[#0B4F19]">
-              {isThreads ? "Teks Utas" : "Caption"}
-            </p>
+            <p className="text-[10px] font-black uppercase text-[#0B4F19]">Caption</p>
             <p className="text-xs text-[#161614] whitespace-pre-line leading-relaxed max-h-36 overflow-y-auto">
               {post.caption}
             </p>
