@@ -1,16 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   BarChart3,
   Calendar,
-  FolderKanban,
   Layers,
   LayoutDashboard,
-  Lightbulb,
-  Menu,
   Settings,
-  X,
 } from "lucide-react";
 import type { StudioSection } from "@/types/studio";
 import { triggerHaptic } from "@/lib/haptics";
@@ -26,12 +22,10 @@ interface StudioShellProps {
 }
 
 const NAV_ITEMS: { id: StudioSection; label: string; short: string; icon: typeof LayoutDashboard }[] = [
-  { id: "dashboard", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
-  { id: "ideas", label: "Bank Ide", short: "Ide", icon: Lightbulb },
-  { id: "workspace", label: "Ruang Produksi", short: "Produksi", icon: Layers },
-  { id: "calendar", label: "Kalender Konten", short: "Kalender", icon: Calendar },
-  { id: "performance", label: "Performa", short: "Performa", icon: BarChart3 },
-  { id: "library", label: "Arsip Konten", short: "Arsip", icon: FolderKanban },
+  { id: "dashboard", label: "Beranda", short: "Beranda", icon: LayoutDashboard },
+  { id: "production", label: "Ide & Produksi", short: "Produksi", icon: Layers },
+  { id: "calendar", label: "Kalender", short: "Kalender", icon: Calendar },
+  { id: "performance", label: "Performa & Arsip", short: "Performa", icon: BarChart3 },
   { id: "settings", label: "Pengaturan", short: "Atur", icon: Settings },
 ];
 
@@ -44,21 +38,9 @@ export const StudioShell = ({
   headerActions,
   children,
 }: StudioShellProps) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileMenuOpen]);
-
   const handleNav = (id: StudioSection) => {
     triggerHaptic(8);
     onSelectSection(id);
-    setMobileMenuOpen(false);
   };
 
   const showBreadcrumb = Boolean(breadcrumb && breadcrumb.trim() !== title.trim());
@@ -157,18 +139,6 @@ export const StudioShell = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Buka semua menu Studio"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="studio-mobile-drawer"
-            className="lg:hidden ts-btn h-11 px-3 bg-[#F6D658] inline-flex items-center gap-1.5 text-xs cursor-pointer shrink-0"
-          >
-            <Menu size={16} strokeWidth={2.5} aria-hidden="true" />
-            <span>Menu</span>
-          </button>
-
           {headerActions && (
             <div className="hidden lg:flex flex-wrap items-center gap-2 shrink-0">
               {headerActions}
@@ -188,7 +158,7 @@ export const StudioShell = ({
         </main>
       </div>
 
-      {/* Bottom Nav Mobile Portal (5 menu utama, sisanya lewat tombol Menu di atas) */}
+      {/* Bottom Nav Mobile Portal (seluruh 5 menu tampil langsung tanpa drawer tersembunyi) */}
       {typeof document !== "undefined" &&
         createPortal(
           <nav
@@ -196,7 +166,7 @@ export const StudioShell = ({
             className="lg:hidden fixed bottom-0 left-0 right-0 z-[90] border-t-2 border-[#161614] bg-[#FFFFFF] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
           >
             <div className="grid grid-cols-5 gap-1.5 max-w-lg mx-auto">
-              {NAV_ITEMS.slice(0, 5).map((item) => {
+              {NAV_ITEMS.map((item) => {
                 const active = activeSection === item.id;
                 return (
                   <button
@@ -215,70 +185,6 @@ export const StudioShell = ({
               })}
             </div>
           </nav>,
-          document.body
-        )}
-
-      {/* Drawer Menu Lengkap Mobile Portal (termasuk Arsip & Pengaturan) */}
-      {mobileMenuOpen &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            id="studio-mobile-drawer"
-            className="lg:hidden fixed inset-0 z-[130] bg-[#161614]/60 flex justify-end"
-            onClick={() => setMobileMenuOpen(false)}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Semua Menu Tanabrew Studio"
-          >
-            <div
-              className="w-72 max-w-[85vw] h-[100dvh] overflow-y-auto border-l-2 border-[#161614] bg-[#F6F3EB] p-4 flex flex-col justify-between gap-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between border-b-2 border-[#161614] pb-3">
-                  <span className="text-base font-black text-[#0B4F19]">Semua Menu</span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileMenuOpen(false)}
-                    aria-label="Tutup menu"
-                    className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
-                  >
-                    <X size={16} strokeWidth={2.5} aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {NAV_ITEMS.map((item) => {
-                    const active = activeSection === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleNav(item.id)}
-                        aria-current={active ? "page" : undefined}
-                        className={`ts-btn w-full min-h-[44px] px-3 py-2 text-left text-xs flex items-center gap-2.5 cursor-pointer ${
-                          active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
-                        }`}
-                      >
-                        <item.icon size={17} strokeWidth={2.4} aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onBackToTools}
-                style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
-                className="ts-btn w-full min-h-[44px] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <ArrowLeft size={15} strokeWidth={2.5} aria-hidden="true" />
-                <span>Kembali ke Tools</span>
-              </button>
-            </div>
-          </div>,
           document.body
         )}
     </div>

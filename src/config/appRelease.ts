@@ -15,22 +15,43 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.23.3",
-  versionLabel: "v3.23.3",
+  version: "3.24.0",
+  versionLabel: "v3.24.0",
   releaseDate: "26 Desember 2026",
-  title: "Perbaikan Sticky Sidebar Desktop & Header Tanabrew Studio",
-  subtitle: "Mengganti overflow-x: hidden pada root dokumen menjadi overflow-x: clip dan menambahkan self-start agar sidebar desktop Studio benar-benar menempel penuh dari atas sampai bawah saat halaman di-scroll",
+  title: "Alur 5 Tab Ringkas Tanabrew Studio & Metrik Performa Langsung di Kalender",
+  subtitle: "Memadatkan navigasi Tanabrew Studio dari 7 tab menjadi 5 tab alur kerja linear yang semuanya tampil langsung di menu bawah HP, serta menampilkan angka Views dan ER langsung pada setiap postingan tayang di Kalender Konten",
   highlights: [
     {
-      title: "Sidebar Kiri Tanabrew Studio Kini Benar-Benar Menempel (Sticky)",
-      desc: "Memperbaiki aturan overflow-x global pada html, body, dan #root menjadi overflow-x: clip serta menambah self-start pada sidebar desktop agar seluruh menu kiri dan logo tetap diam penuh di layar saat halaman di-scroll ke bawah tanpa terpotong atau menyisakan ruang kosong di bawah.",
-      badge: "Perbaikan",
+      title: "Navigasi 5 Tab Linear (Semua Menu Langsung Tampil di HP)",
+      desc: "Memadatkan 7 tab lama menjadi 5 tab terstruktur: Beranda, Ide & Produksi (sub-tab Bank Ide dan Ruang Produksi), Kalender, Performa & Arsip (sub-tab Performa Live dan Arsip Konten), dan Pengaturan. Seluruh menu kini langsung tampil di bottom nav HP tanpa drawer tersembunyi.",
+      badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    },
+    {
+      title: "Angka Views, ER & Total Views Harian Langsung di Kalender",
+      desc: "Setiap postingan tayang IG, Threads, dan TikTok di Kalender (mode Bulan, Minggu, dan Daftar) kini menampilkan ringkasan Views dan Engagement Rate serta total Views harian di panel agenda tanggal terpilih agar evaluasi pola performa makin cepat.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.23.3",
+    versionLabel: "v3.23.3",
+    releaseDate: "26 Desember 2026",
+    title: "Perbaikan Sticky Sidebar Desktop & Header Tanabrew Studio",
+    subtitle: "Mengganti overflow-x: hidden pada root dokumen menjadi overflow-x: clip dan menambahkan self-start agar sidebar desktop Studio benar-benar menempel penuh dari atas sampai bawah saat halaman di-scroll",
+    highlights: [
+      {
+        title: "Sidebar Kiri Tanabrew Studio Kini Benar-Benar Menempel (Sticky)",
+        desc: "Memperbaiki aturan overflow-x global pada html, body, dan #root menjadi overflow-x: clip serta menambah self-start pada sidebar desktop agar seluruh menu kiri dan logo tetap diam penuh di layar saat halaman di-scroll ke bawah tanpa terpotong atau menyisakan ruang kosong di bawah.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.23.2",
     versionLabel: "v3.23.2",

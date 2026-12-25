@@ -62,6 +62,7 @@ import { StudioPerformanceModal } from "@/components/studio/StudioPerformanceMod
 import { StudioSettings } from "@/components/studio/StudioSettings";
 import { StudioAiModal, type GeneratedIdeaResult } from "@/components/studio/StudioAiModal";
 import { StudioPostDetailModal } from "@/components/studio/StudioPostDetailModal";
+import { TabPillGlide } from "@/components/studio/StudioMotion";
 import type { MetaLivePost, MetaLiveState } from "@/components/studio/StudioMetaLiveCard";
 
 const DEFAULT_SETTINGS: StudioSettingsType = {
@@ -74,12 +75,10 @@ const DEFAULT_SETTINGS: StudioSettingsType = {
 };
 
 const SECTION_TITLES: Record<StudioSection, string> = {
-  dashboard: "Dashboard",
-  ideas: "Bank Ide",
-  workspace: "Ruang Produksi",
+  dashboard: "Beranda",
+  production: "Ide & Produksi",
   calendar: "Kalender Konten",
-  library: "Arsip Konten",
-  performance: "Performa",
+  performance: "Performa & Arsip",
   settings: "Pengaturan",
 };
 
@@ -94,6 +93,8 @@ const ContentPlanner = () => {
   };
 
   const [section, setSection] = useState<StudioSection>("dashboard");
+  const [productionSubTab, setProductionSubTab] = useState<"ideas" | "workspace">("workspace");
+  const [performanceSubTab, setPerformanceSubTab] = useState<"analytics" | "library">("analytics");
   const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
   const [workspaceStatusFilter, setWorkspaceStatusFilter] = useState<"all" | ContentStatus>("all");
   const [workspaceQuickFilter, setWorkspaceQuickFilter] = useState<"all" | "overdue" | "unassigned">("all");
@@ -496,7 +497,8 @@ const ContentPlanner = () => {
       setVariants(nVars);
       await refreshLogs();
       setSelectedContentId(contentId);
-      setSection("workspace");
+      setProductionSubTab("workspace");
+      setSection("production");
       notify("Ide dipindahkan ke Ruang Produksi");
     } catch (err) {
       notify("Gagal mengonversi ide", err instanceof Error ? err.message : undefined);
@@ -533,7 +535,8 @@ const ContentPlanner = () => {
       setContents(next);
       await refreshLogs();
       setSelectedContentId(id);
-      setSection("workspace");
+      setProductionSubTab("workspace");
+      setSection("production");
       notify("Konten baru dibuat");
     } catch (err) {
       notify("Gagal membuat konten", err instanceof Error ? err.message : undefined);
@@ -859,7 +862,8 @@ const ContentPlanner = () => {
 
   const openContent = (id: string) => {
     setSelectedContentId(id);
-    setSection("workspace");
+    setProductionSubTab("workspace");
+    setSection("production");
   };
 
   const handleApplyAiIdea = async (idea: GeneratedIdeaResult, platform: StudioPlatform) => {
@@ -898,7 +902,8 @@ const ContentPlanner = () => {
             setSelectedContentId(null);
             setWorkspaceStatusFilter("all");
             setWorkspaceQuickFilter("all");
-            setSection("workspace");
+            setProductionSubTab("workspace");
+            setSection("production");
           }}
           className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
@@ -913,7 +918,7 @@ const ContentPlanner = () => {
       activeSection={section}
       onSelectSection={(sec) => {
         setSection(sec);
-        if (sec !== "workspace") {
+        if (sec !== "production") {
           setSelectedContentId(null);
           setWorkspaceStatusFilter("all");
           setWorkspaceQuickFilter("all");
@@ -980,82 +985,109 @@ const ContentPlanner = () => {
                 setSelectedContentId(null);
                 setWorkspaceQuickFilter("all");
                 setWorkspaceStatusFilter(status);
-                setSection("workspace");
+                setProductionSubTab("workspace");
+                setSection("production");
               }}
               onNavigateWorkspaceQuickFilter={(quick) => {
                 setSelectedContentId(null);
                 setWorkspaceStatusFilter("all");
                 setWorkspaceQuickFilter(quick);
-                setSection("workspace");
+                setProductionSubTab("workspace");
+                setSection("production");
               }}
               onCreateContent={() => {
                 setSelectedContentId(null);
                 setWorkspaceStatusFilter("all");
                 setWorkspaceQuickFilter("all");
-                setSection("workspace");
+                setProductionSubTab("workspace");
+                setSection("production");
               }}
-              onCreateIdea={() => setSection("ideas")}
+              onCreateIdea={() => {
+                setSelectedContentId(null);
+                setProductionSubTab("ideas");
+                setSection("production");
+              }}
               onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
               onEditPerformance={(rec) => setPerfModal({ open: true, editing: rec })}
             />
           )}
 
-          {section === "ideas" && (
-            <StudioIdeaBank
-              ideas={ideas}
-              pillars={settings.contentPillars}
-              currentUser={actor}
-              onCreateIdea={handleCreateIdea}
-              onUpdateIdea={handleUpdateIdea}
-              onDeleteIdea={handleDeleteIdea}
-              onDuplicateIdea={handleDuplicateIdea}
-              onConvertToContent={handleConvertIdea}
-              onOpenAiIdea={() =>
-                setAiModal({ open: true, mode: "idea", platform: "instagram", topic: "" })
-              }
-            />
-          )}
+          {section === "production" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TabPillGlide
+                  size="md"
+                  ariaLabel="Pilih tampilan Ide atau Ruang Produksi"
+                  value={productionSubTab}
+                  onChange={(next) => {
+                    setProductionSubTab(next);
+                    if (next === "ideas") setSelectedContentId(null);
+                  }}
+                  activeBg="#0B4F19"
+                  activeText="#F6F3EB"
+                  options={[
+                    { id: "ideas" as const, label: `Bank Ide (${ideas.length})` },
+                    { id: "workspace" as const, label: `Ruang Produksi (${contents.length})` },
+                  ]}
+                />
+              </div>
 
-          {section === "workspace" && (
-            <ProductionWorkspace
-              contents={contents}
-              variants={variants}
-              logs={logs}
-              pillars={settings.contentPillars}
-              campaigns={campaigns}
-              members={members}
-              currentUser={actor}
-              selectedContentId={selectedContentId}
-              initialStatusFilter={workspaceStatusFilter}
-              quickFilter={workspaceQuickFilter}
-              onClearQuickFilter={() => setWorkspaceQuickFilter("all")}
-              onSelectContent={setSelectedContentId}
-              onCreateContent={(title) => handleCreateContent(title)}
-              onUpdateContent={handleUpdateContent}
-              onDeleteContent={handleDeleteContent}
-              onAddVariant={handleAddVariant}
-              onUpdateVariant={handleUpdateVariant}
-              onDeleteVariant={handleDeleteVariant}
-              onOpenAiBrief={(ct) =>
-                setAiModal({
-                  open: true,
-                  mode: "brief",
-                  platform: "instagram",
-                  topic: ct.title,
-                  targetContent: ct,
-                })
-              }
-              onOpenAiCaption={(vr) =>
-                setAiModal({
-                  open: true,
-                  mode: "caption",
-                  platform: vr.platform,
-                  topic: vr.contentTitle,
-                  targetVariant: vr,
-                })
-              }
-              onNotify={notify}
-            />
+              {productionSubTab === "ideas" ? (
+                <StudioIdeaBank
+                  ideas={ideas}
+                  pillars={settings.contentPillars}
+                  currentUser={actor}
+                  onCreateIdea={handleCreateIdea}
+                  onUpdateIdea={handleUpdateIdea}
+                  onDeleteIdea={handleDeleteIdea}
+                  onDuplicateIdea={handleDuplicateIdea}
+                  onConvertToContent={handleConvertIdea}
+                  onOpenAiIdea={() =>
+                    setAiModal({ open: true, mode: "idea", platform: "instagram", topic: "" })
+                  }
+                />
+              ) : (
+                <ProductionWorkspace
+                  contents={contents}
+                  variants={variants}
+                  logs={logs}
+                  pillars={settings.contentPillars}
+                  campaigns={campaigns}
+                  members={members}
+                  currentUser={actor}
+                  selectedContentId={selectedContentId}
+                  initialStatusFilter={workspaceStatusFilter}
+                  quickFilter={workspaceQuickFilter}
+                  onClearQuickFilter={() => setWorkspaceQuickFilter("all")}
+                  onSelectContent={setSelectedContentId}
+                  onCreateContent={(title) => handleCreateContent(title)}
+                  onUpdateContent={handleUpdateContent}
+                  onDeleteContent={handleDeleteContent}
+                  onAddVariant={handleAddVariant}
+                  onUpdateVariant={handleUpdateVariant}
+                  onDeleteVariant={handleDeleteVariant}
+                  onOpenAiBrief={(ct) =>
+                    setAiModal({
+                      open: true,
+                      mode: "brief",
+                      platform: "instagram",
+                      topic: ct.title,
+                      targetContent: ct,
+                    })
+                  }
+                  onOpenAiCaption={(vr) =>
+                    setAiModal({
+                      open: true,
+                      mode: "caption",
+                      platform: vr.platform,
+                      topic: vr.contentTitle,
+                      targetVariant: vr,
+                    })
+                  }
+                  onNotify={notify}
+                />
+              )}
+            </div>
           )}
 
           {section === "calendar" && (
@@ -1073,41 +1105,58 @@ const ContentPlanner = () => {
             />
           )}
 
-          {section === "library" && (
-            <StudioLibrary
-              contents={contents}
-              variants={variants}
-              pillars={settings.contentPillars}
-              campaigns={campaigns}
-              metaPosts={metaLive.posts}
-              threadsPosts={threadsLive.posts}
-              tiktokPosts={tiktokLive.posts}
-              threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
-              threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
-              onOpenContent={openContent}
-              onSelectMetaPost={setSelectedMetaPost}
-            />
-          )}
-
           {section === "performance" && (
-            <StudioPerformance
-              records={performance}
-              metaPosts={metaLive.posts}
-              threadsPosts={threadsLive.posts}
-              tiktokPosts={tiktokLive.posts}
-              metaConnected={metaLive.connected}
-              threadsConnected={threadsLive.connected}
-              tiktokConnected={tiktokLive.connected}
-              threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
-              threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
-              syncProgress={syncProgress}
-              onSyncAllMeta={handleSyncAllMetaPosts}
-              onCleanupDuplicates={handleCleanupDuplicates}
-              onSelectMetaPost={setSelectedMetaPost}
-              onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
-              onEditRecord={(rec) => setPerfModal({ open: true, editing: rec })}
-              onDeleteRecord={handleDeletePerformance}
-            />
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TabPillGlide
+                  size="md"
+                  ariaLabel="Pilih tampilan Performa atau Arsip Konten"
+                  value={performanceSubTab}
+                  onChange={(next) => setPerformanceSubTab(next)}
+                  activeBg="#0B4F19"
+                  activeText="#F6F3EB"
+                  options={[
+                    { id: "analytics" as const, label: "Performa Live" },
+                    { id: "library" as const, label: "Arsip Konten" },
+                  ]}
+                />
+              </div>
+
+              {performanceSubTab === "analytics" ? (
+                <StudioPerformance
+                  records={performance}
+                  metaPosts={metaLive.posts}
+                  threadsPosts={threadsLive.posts}
+                  tiktokPosts={tiktokLive.posts}
+                  metaConnected={metaLive.connected}
+                  threadsConnected={threadsLive.connected}
+                  tiktokConnected={tiktokLive.connected}
+                  threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
+                  threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
+                  syncProgress={syncProgress}
+                  onSyncAllMeta={handleSyncAllMetaPosts}
+                  onCleanupDuplicates={handleCleanupDuplicates}
+                  onSelectMetaPost={setSelectedMetaPost}
+                  onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
+                  onEditRecord={(rec) => setPerfModal({ open: true, editing: rec })}
+                  onDeleteRecord={handleDeletePerformance}
+                />
+              ) : (
+                <StudioLibrary
+                  contents={contents}
+                  variants={variants}
+                  pillars={settings.contentPillars}
+                  campaigns={campaigns}
+                  metaPosts={metaLive.posts}
+                  threadsPosts={threadsLive.posts}
+                  tiktokPosts={tiktokLive.posts}
+                  threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
+                  threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
+                  onOpenContent={openContent}
+                  onSelectMetaPost={setSelectedMetaPost}
+                />
+              )}
+            </div>
           )}
 
           {section === "settings" && (

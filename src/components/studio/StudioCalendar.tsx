@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Plus, RotateCcw } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   PLATFORM_META,
@@ -10,7 +10,7 @@ import {
   type StudioMember,
   type StudioPlatform,
 } from "@/types/studio";
-import { formatStudioDate } from "@/lib/studioService";
+import { calculateEngagementRate, formatStudioDate } from "@/lib/studioService";
 import { PlatformTag, StatusTag } from "./StudioBadges";
 import type { MetaLivePost } from "./StudioMetaLiveCard";
 import { TabPillGlide } from "./StudioMotion";
@@ -45,6 +45,28 @@ interface CalendarEntry {
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const WEEKDAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+const fmtNum = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
+const fmtCompact = (n: number) => {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}jt`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}rb`;
+  return String(Math.round(n));
+};
+
+const getPostMetricBadge = (post?: MetaLivePost): string => {
+  if (!post) return "";
+  const plat = post.platform || "instagram";
+  const er = calculateEngagementRate({
+    reach: plat === "instagram" ? post.reach : 0,
+    views: post.views,
+    likes: post.likes,
+    comments: post.comments,
+    shares: post.shares,
+    saves: post.saves,
+  });
+  const base = post.views > 0 ? `${fmtNum(post.views)} views` : `${fmtNum(post.likes)} likes`;
+  return er !== null ? `${base} · ER ${er}%` : base;
+};
 
 export const StudioCalendar = ({
   contents,
@@ -248,6 +270,10 @@ export const StudioCalendar = ({
   };
 
   const selectedEntries = byDate[selectedIso] || [];
+  const selectedDayLiveViews = useMemo(
+    () => selectedEntries.reduce((sum, en) => sum + (en.metaPost?.views || 0), 0),
+    [selectedEntries]
+  );
 
   // Hitung hari unggah terbaik otomatis dari rata-rata views IG + Threads + TikTok Live per hari
   const bestUploadDay = useMemo(() => {
@@ -589,6 +615,13 @@ export const StudioCalendar = ({
                             {en.kind === "publish" ? en.time || "Rencana" : entryLabel(en)}
                           </p>
                           <p className="text-[11px] font-black truncate">{en.title}</p>
+                          {en.metaPost && (
+                            <p className="text-[10px] font-extrabold text-[#0B4F19] tabular-nums">
+                              {en.metaPost.views > 0
+                                ? `${fmtCompact(en.metaPost.views)} views`
+                                : `${fmtCompact(en.metaPost.likes)} likes`}
+                            </p>
+                          )}
                         </div>
                       </button>
                     ))}
@@ -653,6 +686,12 @@ export const StudioCalendar = ({
                         <StatusTag status={en.status} />
                       </div>
                       <p className="text-xs sm:text-sm font-black truncate">{en.title}</p>
+                      {en.metaPost && (
+                        <p className="text-[11px] font-extrabold text-[#0B4F19] tabular-nums inline-flex items-center gap-1 mt-0.5">
+                          <Eye size={11} aria-hidden="true" />
+                          <span>{getPostMetricBadge(en.metaPost)}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="text-right text-xs shrink-0">
@@ -671,9 +710,17 @@ export const StudioCalendar = ({
       {view === "month" && (
         <div className="ts-card p-4 bg-[#FBF9F4] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#161614]">
-              Agenda {formatStudioDate(selectedIso)}
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-black text-[#161614]">
+                Agenda {formatStudioDate(selectedIso)}
+              </h3>
+              {selectedDayLiveViews > 0 && (
+                <span className="ts-tag bg-[#C8E6C3] text-[#161614] tabular-nums">
+                  <Eye size={11} aria-hidden="true" />
+                  <span>{fmtNum(selectedDayLiveViews)} views</span>
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => onCreateContent(selectedIso)}
@@ -717,6 +764,12 @@ export const StudioCalendar = ({
                         <StatusTag status={en.status} />
                       </div>
                       <p className="text-xs sm:text-sm font-black truncate">{en.title}</p>
+                      {en.metaPost && (
+                        <p className="text-[11px] font-extrabold text-[#0B4F19] tabular-nums inline-flex items-center gap-1 mt-0.5">
+                          <Eye size={11} aria-hidden="true" />
+                          <span>{getPostMetricBadge(en.metaPost)}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className="text-xs font-bold text-[#52524C] shrink-0 tabular-nums">
