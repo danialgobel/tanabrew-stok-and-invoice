@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   ExternalLink,
+  PenLine,
   Plus,
+  RotateCcw,
   Send,
-  Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
@@ -55,6 +56,8 @@ interface ProductionWorkspaceProps {
   currentUser: { uid: string; name: string };
   selectedContentId: string | null;
   initialStatusFilter?: "all" | ContentStatus;
+  quickFilter?: "all" | "overdue" | "unassigned";
+  onClearQuickFilter?: () => void;
   onSelectContent: (id: string | null) => void;
   onCreateContent: (title: string) => Promise<void>;
   onUpdateContent: (
@@ -88,6 +91,8 @@ export const ProductionWorkspace = ({
   currentUser,
   selectedContentId,
   initialStatusFilter,
+  quickFilter = "all",
+  onClearQuickFilter,
   onSelectContent,
   onCreateContent,
   onUpdateContent,
@@ -115,7 +120,11 @@ export const ProductionWorkspace = ({
   }, [initialStatusFilter]);
 
   const [assets, setAssets] = useState<ContentAssetLink[]>([]);
+  const [assetError, setAssetError] = useState("");
   const [comments, setComments] = useState<ContentComment[]>([]);
+  const [commentError, setCommentError] = useState("");
+  const [showAllComments, setShowAllComments] = useState(false);
+  const [showAllLogs, setShowAllLogs] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [newChecklistLabel, setNewChecklistLabel] = useState("");
 
@@ -136,7 +145,6 @@ export const ProductionWorkspace = ({
 
   // Draft brief state agar nyaman diketik tanpa spam write Firestore
   const [draftTitle, setDraftTitle] = useState("");
-  const [draftDesc, setDraftDesc] = useState("");
   const [draftObjective, setDraftObjective] = useState("");
   const [draftAudience, setDraftAudience] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
@@ -146,7 +154,6 @@ export const ProductionWorkspace = ({
   const [draftBrief, setDraftBrief] = useState({
     mainIdea: "",
     keyMessage: "",
-    contentAngle: "",
     hook: "",
     storyline: "",
     visualDirection: "",
@@ -158,7 +165,6 @@ export const ProductionWorkspace = ({
   useEffect(() => {
     if (!selected) return;
     setDraftTitle(selected.title);
-    setDraftDesc(selected.description || "");
     setDraftObjective(selected.objective || "");
     setDraftAudience(selected.targetAudience || "");
     setDraftDeadline(selected.productionDeadline || "");
@@ -168,7 +174,6 @@ export const ProductionWorkspace = ({
     setDraftBrief({
       mainIdea: selected.brief.mainIdea || "",
       keyMessage: selected.brief.keyMessage || "",
-      contentAngle: selected.brief.contentAngle || "",
       hook: selected.brief.hook || "",
       storyline: selected.brief.storyline || "",
       visualDirection: selected.brief.visualDirection || "",
@@ -182,10 +187,26 @@ export const ProductionWorkspace = ({
     if (!selected) {
       setAssets([]);
       setComments([]);
+      setAssetError("");
+      setCommentError("");
       return;
     }
-    void loadContentAssets(selected.id).then(setAssets).catch(() => setAssets([]));
-    void loadContentComments(selected.id).then(setComments).catch(() => setComments([]));
+    setAssetError("");
+    setCommentError("");
+    setShowAllComments(false);
+    setShowAllLogs(false);
+    void loadContentAssets(selected.id)
+      .then(setAssets)
+      .catch(() => {
+        setAssets([]);
+        setAssetError("Gagal memuat daftar link aset.");
+      });
+    void loadContentComments(selected.id)
+      .then(setComments)
+      .catch(() => {
+        setComments([]);
+        setCommentError("Gagal memuat komentar tim.");
+      });
   }, [selected?.id]);
 
   useEffect(() => {
@@ -199,16 +220,49 @@ export const ProductionWorkspace = ({
     setNewTitle("");
   };
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   const filteredContents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return contents.filter((c) => {
       if (filterStatus !== "all" && c.status !== filterStatus) return false;
+      if (quickFilter === "overdue") {
+        if (
+          !c.productionDeadline ||
+          c.productionDeadline >= todayIso ||
+          c.status === "Tayang" ||
+          c.status === "Batal"
+        ) {
+          return false;
+        }
+      } else if (quickFilter === "unassigned") {
+        const a = c.assignment;
+        if (
+          c.status === "Tayang" ||
+          c.status === "Batal" ||
+          a.plannerUid ||
+          a.creatorUid ||
+          a.editorUid ||
+          a.publisherUid
+        ) {
+          return false;
+        }
+      }
       if (q && !`${c.title} ${c.pillarName} ${c.campaignName}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [contents, searchQuery, filterStatus]);
+  }, [contents, searchQuery, filterStatus, quickFilter, todayIso]);
+
+  const hasActiveFilter =
+    Boolean(searchQuery.trim()) || filterStatus !== "all" || quickFilter !== "all";
+
+  const resetAllFilters = () => {
+    setSearchQuery("");
+    setFilterStatus("all");
+    onClearQuickFilter?.();
+  };
 
   // === LIST VIEW (saat belum pilih konten) ===
   if (!selected) {
@@ -216,6 +270,7 @@ export const ProductionWorkspace = ({
       <div className="space-y-5">
         <form onSubmit={handleQuickCreate} className="ts-card p-4 flex flex-col sm:flex-row gap-2">
           <input
+            aria-label="Judul konten baru"
             className="ts-input flex-1"
             placeholder="Judul konten baru untuk langsung diproduksi..."
             value={newTitle}
@@ -237,7 +292,7 @@ export const ProductionWorkspace = ({
               value={searchQuery}
               onChange={setSearchQuery}
               placeholder="Cari judul konten, pilar, atau kampanye..."
-              className="flex-1 min-w-[200px]"
+              className="shrink-0"
             />
             <select
               aria-label="Filter status produksi"
@@ -260,19 +315,41 @@ export const ProductionWorkspace = ({
                 { id: "table" as const, label: "Tabel" },
               ]}
             />
+            {quickFilter !== "all" && (
+              <button
+                type="button"
+                onClick={() => onClearQuickFilter?.()}
+                className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>
+                  Filter: {quickFilter === "overdue" ? "Lewat Batas" : "Belum Ada Petugas"}
+                </span>
+                <X size={13} strokeWidth={2.5} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
 
         {filteredContents.length === 0 ? (
-          <div className="ts-card p-10 text-center bg-[#FBF9F4] space-y-2">
+          <div className="ts-card p-10 text-center bg-[#FBF9F4] space-y-3">
             <p className="text-base font-black text-[#161614]">
               {contents.length === 0 ? "Belum ada konten produksi" : "Tidak ada konten yang cocok"}
             </p>
             <p className="text-xs text-[#52524C]">
               {contents.length === 0
                 ? "Buat konten baru di atas atau konversi dari Bank Ide."
-                : "Coba ubah kata kunci atau filter status."}
+                : "Ubah kata kunci pencarian atau hapus filter aktif untuk melihat semua konten."}
             </p>
+            {hasActiveFilter && contents.length > 0 && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" />
+                <span>Reset Filter</span>
+              </button>
+            )}
           </div>
         ) : viewMode === "table" ? (
           <div className="ts-card overflow-x-auto bg-[#FFFFFF]">
@@ -293,15 +370,22 @@ export const ProductionWorkspace = ({
                   return (
                     <tr
                       key={c.id}
-                      onClick={() => {
-                        triggerHaptic(8);
-                        onSelectContent(c.id);
-                      }}
-                      className="border-b border-[#161614]/15 hover:bg-[#FBF9F4] cursor-pointer"
+                      className="border-b border-[#161614]/15 hover:bg-[#FBF9F4]"
                     >
-                      <td className="p-2.5 font-black text-[#161614] max-w-[240px]">
-                        <p className="truncate">{c.title}</p>
-                        <p className="text-[10px] font-bold text-[#0B4F19]">{c.pillarName || "Umum"}</p>
+                      <td className="p-2.5 font-black text-[#161614] max-w-[260px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic(8);
+                            onSelectContent(c.id);
+                          }}
+                          className="w-full text-left min-h-[36px] py-0.5 hover:underline cursor-pointer"
+                        >
+                          <span className="block truncate">{c.title}</span>
+                          <span className="block text-[10.5px] font-bold text-[#0B4F19]">
+                            {c.pillarName || "Umum"}
+                          </span>
+                        </button>
                       </td>
                       <td className="p-2.5 whitespace-nowrap">
                         <StatusTag status={c.status} />
@@ -400,7 +484,7 @@ export const ProductionWorkspace = ({
       draftTitle.trim() || selected.title,
       {
         title: draftTitle.trim() || selected.title,
-        description: draftDesc.trim(),
+        description: selected.description || "",
         objective: draftObjective.trim(),
         targetAudience: draftAudience.trim(),
         productionDeadline: draftDeadline,
@@ -412,7 +496,7 @@ export const ProductionWorkspace = ({
         brief: {
           mainIdea: draftBrief.mainIdea,
           keyMessage: draftBrief.keyMessage,
-          contentAngle: draftBrief.contentAngle,
+          contentAngle: selected.brief.contentAngle || "",
           hook: draftBrief.hook,
           storyline: draftBrief.storyline,
           visualDirection: draftBrief.visualDirection,
@@ -564,7 +648,7 @@ export const ProductionWorkspace = ({
           <button
             type="button"
             onClick={() => onSelectContent(null)}
-            className="ts-btn h-9 px-2.5 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
+            className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Daftar</span>
@@ -592,10 +676,9 @@ export const ProductionWorkspace = ({
                   `Status lanjut dari "${selected.status}" ke "${nextStage}".`
                 )
               }
-              className="ts-btn ts-btn-primary h-9 px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn ts-btn-primary min-h-[40px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
             >
               <span>Lanjut: {nextStage}</span>
-              <ArrowRight size={13} strokeWidth={2.5} aria-hidden="true" />
             </button>
           )}
           <select
@@ -612,7 +695,7 @@ export const ProductionWorkspace = ({
               );
             }}
             style={{ backgroundColor: contentStatusColor(selected.status) }}
-            className="ts-btn h-9 px-2.5 text-xs cursor-pointer"
+            className="ts-btn min-h-[40px] px-2.5 text-xs cursor-pointer"
           >
             {CONTENT_STATUS_ORDER.map((s) => (
               <option key={s} value={s} className="bg-white text-black">
@@ -626,7 +709,7 @@ export const ProductionWorkspace = ({
             holdingLabel="Tahan..."
             durationMs={850}
             icon={<Trash2 size={13} strokeWidth={2.4} aria-hidden="true" />}
-            className="h-9 px-2.5 text-xs bg-[#F3C1C1]"
+            className="min-h-[40px] px-3 text-xs"
           />
         </div>
       </div>
@@ -650,9 +733,9 @@ export const ProductionWorkspace = ({
               <button
                 type="button"
                 onClick={() => onOpenAiBrief(selected)}
-                className="ts-btn h-9 px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Sparkles size={13} strokeWidth={2.4} aria-hidden="true" />
+                <PenLine size={13} strokeWidth={2.4} aria-hidden="true" />
                 <span>Bantu Brief AI</span>
               </button>
             </div>
@@ -687,8 +770,9 @@ export const ProductionWorkspace = ({
             <div className="border-t-2 border-[#161614]/15 pt-2.5">
               <button
                 type="button"
+                aria-expanded={showOptionalBrief}
                 onClick={() => setShowOptionalBrief((prev) => !prev)}
-                className="text-xs font-black text-[#0B4F19] inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-1 text-xs font-black text-[#0B4F19] inline-flex items-center gap-1 cursor-pointer"
               >
                 {showOptionalBrief ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                 <span>Detail Tambahan (Opsional)</span>
@@ -754,7 +838,7 @@ export const ProductionWorkspace = ({
               )}
             </div>
 
-            <button type="submit" className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs cursor-pointer">
+            <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs cursor-pointer">
               Simpan Brief
             </button>
           </form>
@@ -767,7 +851,7 @@ export const ProductionWorkspace = ({
                 Bebas diisi siapa saja. Satu orang boleh pegang lebih dari satu tugas, atau dikosongkan.
               </p>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {(
                 [
                   { key: "planner", label: "Konsep & Jadwal", value: selected.assignment.plannerUid },
@@ -776,7 +860,7 @@ export const ProductionWorkspace = ({
                   { key: "publisher", label: "Upload & Caption", value: selected.assignment.publisherUid },
                 ] as const
               ).map((role) => (
-                <label key={role.key} className="ts-card-soft p-2.5 space-y-1 text-xs font-black block">
+                <label key={role.key} className="space-y-1 text-xs font-black block">
                   <span>{role.label}</span>
                   <select
                     className="ts-input"
@@ -881,9 +965,10 @@ export const ProductionWorkspace = ({
               </p>
             </div>
 
-            <form onSubmit={handleAddAssetLink} className="ts-card-soft p-3.5 space-y-2">
+            <form onSubmit={handleAddAssetLink} className="border-t-2 border-[#161614]/15 pt-3 space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
+                  aria-label="Nama aset"
                   className="ts-input"
                   placeholder="Nama aset (contoh: Footage Mentah Gayo)"
                   value={assetLabel}
@@ -891,6 +976,7 @@ export const ProductionWorkspace = ({
                   required
                 />
                 <input
+                  aria-label="Link aset"
                   className="ts-input"
                   placeholder="Link Drive / Canva / Figma (https://...)"
                   value={assetUrl}
@@ -899,33 +985,50 @@ export const ProductionWorkspace = ({
                 />
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                <select className="ts-input" value={assetType} onChange={(e) => setAssetType(e.target.value as ContentAssetLink["assetType"])}>
+                <select
+                  aria-label="Jenis aset"
+                  className="ts-input"
+                  value={assetType}
+                  onChange={(e) => setAssetType(e.target.value as ContentAssetLink["assetType"])}
+                >
                   <option value="Video">Video</option>
                   <option value="Gambar">Gambar</option>
                   <option value="Canva / Desain">Canva / Desain</option>
                   <option value="Audio">Audio</option>
                   <option value="Dokumen">Dokumen</option>
                 </select>
-                <select className="ts-input" value={assetStage} onChange={(e) => setAssetStage(e.target.value as ContentAssetLink["stage"])}>
+                <select
+                  aria-label="Tahap aset"
+                  className="ts-input"
+                  value={assetStage}
+                  onChange={(e) => setAssetStage(e.target.value as ContentAssetLink["stage"])}
+                >
                   <option value="Draft">Draft</option>
                   <option value="Final">Final</option>
                 </select>
                 <input
+                  aria-label="Catatan aset"
                   className="ts-input col-span-2 sm:col-span-1"
                   placeholder="Catatan (opsional)"
                   value={assetNote}
                   onChange={(e) => setAssetNote(e.target.value)}
                 />
               </div>
-              <button type="submit" className="ts-btn ts-btn-primary h-10 px-4 text-xs cursor-pointer">
+              <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs cursor-pointer">
                 Simpan Link Aset
               </button>
             </form>
 
+            {assetError && (
+              <p role="alert" className="ts-card-flat p-2.5 bg-[#F3C1C1] text-xs font-black text-[#161614]">
+                {assetError}
+              </p>
+            )}
+
             {assets.length > 0 && (
-              <div className="space-y-2">
+              <div className="divide-y-2 divide-[#161614]/15 border-t-2 border-[#161614]/15 pt-1">
                 {assets.map((asset) => (
-                  <div key={asset.id} className="ts-card-flat p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div key={asset.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
                         <span className="ts-tag bg-[#F6F3EB]">{asset.assetType}</span>
@@ -943,18 +1046,18 @@ export const ProductionWorkspace = ({
                         href={asset.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ts-btn h-8 px-2.5 bg-[#A5E8F5] text-xs inline-flex items-center gap-1"
+                        className="ts-btn min-h-[40px] px-3 bg-[#A5E8F5] text-xs inline-flex items-center gap-1"
                       >
                         <span>Buka</span>
-                        <ExternalLink size={11} aria-hidden="true" />
+                        <ExternalLink size={12} aria-hidden="true" />
                       </a>
                       <button
                         type="button"
                         onClick={() => void handleDeleteAsset(asset)}
                         aria-label={`Hapus aset ${asset.label}`}
-                        className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+                        className="ts-btn h-10 w-10 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
                       >
-                        <Trash2 size={12} aria-hidden="true" />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -975,17 +1078,18 @@ export const ProductionWorkspace = ({
             </div>
 
             <div className="h-3 border-2 border-[#161614] rounded-[3px] bg-[#F6F3EB] overflow-hidden">
-              <div className="h-full bg-[#0B4F19] transition-all duration-300" style={{ width: `${pct}%` }} />
+              <div className="h-full bg-[#0B4F19] transition-[width] duration-300" style={{ width: `${pct}%` }} />
             </div>
 
             <form onSubmit={handleAddChecklist} className="flex gap-2">
               <input
+                aria-label="Poin checklist baru"
                 className="ts-input flex-1"
                 placeholder="Tambah poin checklist..."
                 value={newChecklistLabel}
                 onChange={(e) => setNewChecklistLabel(e.target.value)}
               />
-              <button type="submit" className="ts-btn ts-btn-primary px-3.5 text-xs cursor-pointer shrink-0">
+              <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs cursor-pointer shrink-0">
                 Tambah
               </button>
             </form>
@@ -994,13 +1098,15 @@ export const ProductionWorkspace = ({
               {selected.checklist.map((item) => (
                 <div
                   key={item.id}
-                  className="ts-card-flat p-2.5 flex items-center justify-between gap-2"
+                  className="ts-card-flat p-2 flex items-center justify-between gap-2"
                   style={{ backgroundColor: item.done ? "#E9F3E6" : "#FFFFFF" }}
                 >
                   <button
                     type="button"
+                    role="checkbox"
+                    aria-checked={item.done}
                     onClick={() => void handleToggleChecklist(item.id)}
-                    className="flex items-center gap-2 flex-1 text-left cursor-pointer"
+                    className="flex items-center gap-2.5 flex-1 min-h-[36px] text-left cursor-pointer"
                   >
                     <span
                       className={`h-5 w-5 rounded-[3px] border-2 border-[#161614] inline-flex items-center justify-center shrink-0 ${
@@ -1017,9 +1123,9 @@ export const ProductionWorkspace = ({
                     type="button"
                     onClick={() => void handleDeleteChecklist(item.id)}
                     aria-label={`Hapus ${item.label}`}
-                    className="ts-btn h-7 w-7 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                    className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
                   >
-                    <Trash2 size={12} aria-hidden="true" />
+                    <Trash2 size={13} aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -1029,13 +1135,18 @@ export const ProductionWorkspace = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section className="ts-card p-4 space-y-3">
               <h3 className="text-sm font-black text-[#161614]">Komentar Tim ({comments.length})</h3>
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {commentError && (
+                <p role="alert" className="ts-card-flat p-2.5 bg-[#F3C1C1] text-xs font-black text-[#161614]">
+                  {commentError}
+                </p>
+              )}
+              <div className="divide-y divide-[#161614]/15">
                 {comments.length === 0 ? (
                   <p className="text-xs font-semibold text-[#52524C]">Belum ada komentar.</p>
                 ) : (
-                  comments.map((cm) => (
-                    <div key={cm.id} className="ts-card-flat p-2.5 bg-[#FBF9F4]">
-                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                  (showAllComments ? comments : comments.slice(0, 6)).map((cm) => (
+                    <div key={cm.id} className="py-2 first:pt-0">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="font-black text-[#0B4F19]">{cm.authorName}</span>
                         <span className="font-semibold text-[#52524C]">{formatTimestampLabel(cm.createdAt)}</span>
                       </div>
@@ -1044,8 +1155,18 @@ export const ProductionWorkspace = ({
                   ))
                 )}
               </div>
+              {comments.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllComments((prev) => !prev)}
+                  className="ts-btn min-h-[36px] px-3 bg-[#F6F3EB] text-xs cursor-pointer"
+                >
+                  {showAllComments ? "Tampilkan lebih sedikit" : `Lihat semua ${comments.length} komentar`}
+                </button>
+              )}
               <form onSubmit={handleSendComment} className="flex gap-2">
                 <input
+                  aria-label="Tulis komentar tim"
                   className="ts-input flex-1"
                   placeholder="Tulis catatan..."
                   value={commentText}
@@ -1053,7 +1174,7 @@ export const ProductionWorkspace = ({
                 />
                 <button
                   type="submit"
-                  className="ts-btn ts-btn-primary px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="ts-btn ts-btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <Send size={13} aria-hidden="true" />
                   <span>Kirim</span>
@@ -1066,18 +1187,27 @@ export const ProductionWorkspace = ({
               {contentLogs.length === 0 ? (
                 <p className="text-xs font-semibold text-[#52524C]">Belum ada riwayat.</p>
               ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                  {contentLogs.map((log) => (
+                <div className="space-y-2">
+                  {(showAllLogs ? contentLogs : contentLogs.slice(0, 6)).map((log) => (
                     <div key={log.id} className="border-l-2 border-[#0B4F19] pl-2.5 text-xs">
                       <p className="font-black text-[#161614]">
                         {log.actorName} <span className="font-semibold text-[#52524C]">({log.action})</span>
                       </p>
                       <p className="text-[#42423D] mt-0.5">{log.detail}</p>
-                      <p className="text-[10px] font-bold text-[#52524C]">
+                      <p className="text-[10.5px] font-bold text-[#52524C]">
                         {formatTimestampLabel(log.createdAt)}
                       </p>
                     </div>
                   ))}
+                  {contentLogs.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllLogs((prev) => !prev)}
+                      className="ts-btn min-h-[36px] px-3 bg-[#F6F3EB] text-xs cursor-pointer"
+                    >
+                      {showAllLogs ? "Tampilkan lebih sedikit" : `Lihat semua ${contentLogs.length} aktivitas`}
+                    </button>
+                  )}
                 </div>
               )}
             </section>
@@ -1155,8 +1285,14 @@ const VariantEditorCard = ({
   };
 
   const copyText = (text: string, label: string) => {
-    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(text);
-    onNotify(label);
+    if (!navigator.clipboard?.writeText) {
+      onNotify("Browser tidak mendukung salin otomatis");
+      return;
+    }
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => onNotify(label))
+      .catch(() => onNotify("Gagal menyalin ke clipboard"));
   };
 
   return (
@@ -1169,7 +1305,7 @@ const VariantEditorCard = ({
           </span>
           <select
             aria-label={`Status ${meta.label}`}
-            className="ts-btn h-8 px-2 text-[11px] cursor-pointer"
+            className="ts-btn min-h-[38px] px-2.5 text-xs cursor-pointer"
             style={{ backgroundColor: contentStatusColor(status) }}
             value={status}
             onChange={(e) => setStatus(e.target.value as ContentStatus)}
@@ -1184,18 +1320,18 @@ const VariantEditorCard = ({
           <button
             type="button"
             onClick={onOpenAiCaption}
-            className="ts-btn h-8 px-2.5 bg-[#F6D658] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+            className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1 cursor-pointer"
           >
-            <Sparkles size={12} aria-hidden="true" />
+            <PenLine size={13} aria-hidden="true" />
             <span>Bantu AI</span>
           </button>
           <button
             type="button"
             onClick={() => void onDelete(variant)}
             aria-label={`Hapus variasi ${meta.label}`}
-            className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+            className="ts-btn h-10 w-10 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
           >
-            <Trash2 size={13} aria-hidden="true" />
+            <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
       </div>

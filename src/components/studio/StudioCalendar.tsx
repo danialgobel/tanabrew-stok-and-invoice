@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   PLATFORM_META,
@@ -65,6 +65,19 @@ export const StudioCalendar = ({
   const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
   const [filterPillar, setFilterPillar] = useState("all");
   const [filterMember, setFilterMember] = useState("all");
+
+  const hasActiveFilter =
+    filterPlatform !== "all" ||
+    filterStatus !== "all" ||
+    filterPillar !== "all" ||
+    filterMember !== "all";
+
+  const resetFilters = () => {
+    setFilterPlatform("all");
+    setFilterStatus("all");
+    setFilterPillar("all");
+    setFilterMember("all");
+  };
 
   const entries = useMemo<CalendarEntry[]>(() => {
     const contentMap = new Map(contents.map((c) => [c.id, c]));
@@ -313,18 +326,18 @@ export const StudioCalendar = ({
               type="button"
               onClick={() => shiftAnchor(-1)}
               aria-label="Sebelumnya"
-              className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+              className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
             >
-              <ChevronLeft size={15} aria-hidden="true" />
+              <ChevronLeft size={16} aria-hidden="true" />
             </button>
-            <span className="ts-tag bg-[#F6D658] py-2 px-3 text-xs">{monthLabel}</span>
+            <span className="ts-tag bg-[#F6D658] py-2.5 px-3 text-xs">{monthLabel}</span>
             <button
               type="button"
               onClick={() => shiftAnchor(1)}
               aria-label="Berikutnya"
-              className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+              className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
             >
-              <ChevronRight size={15} aria-hidden="true" />
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -464,25 +477,29 @@ export const StudioCalendar = ({
                     )}
                   </div>
 
-                  {/* Cover thumbnails untuk postingan IG yang tayang di tanggal ini */}
+                  {/* Cover thumbnails: 1 ringkas di HP agar tidak sesak, hingga 3 di desktop */}
                   {covers.length > 0 && (
                     <div
-                      className={`mt-1 w-full grid gap-0.5 ${
+                      className={`mt-1 w-full grid gap-0.5 grid-cols-1 ${
                         covers.length === 1
-                          ? "grid-cols-1"
+                          ? "sm:grid-cols-1"
                           : covers.length === 2
-                            ? "grid-cols-2"
-                            : "grid-cols-3"
+                            ? "sm:grid-cols-2"
+                            : "sm:grid-cols-3"
                       }`}
                     >
-                      {covers.slice(0, 3).map((en) => (
+                      {covers.slice(0, 3).map((en, cIdx) => (
                         <div
                           key={en.id}
-                          className="relative h-9 sm:h-12 w-full overflow-hidden rounded-[2px] border border-[#161614] bg-[#161614]"
+                          className={`relative h-8 sm:h-12 w-full overflow-hidden rounded-[2px] border border-[#161614] bg-[#161614] ${
+                            cIdx > 0 ? "hidden sm:block" : ""
+                          }`}
                         >
                           <img
                             src={en.metaPost?.thumbnailUrl}
                             alt={en.title}
+                            width={64}
+                            height={48}
                             loading="lazy"
                             className="w-full h-full object-cover"
                           />
@@ -491,19 +508,31 @@ export const StudioCalendar = ({
                     </div>
                   )}
 
-                  {/* Label rencana / batas produksi (terbaca di HP maupun desktop) */}
+                  {/* Label rencana / batas produksi: titik warna ringkas di HP, teks penuh di desktop */}
                   {nonCovers.length > 0 && (
-                    <div className="mt-1 w-full space-y-0.5">
-                      {nonCovers.slice(0, covers.length > 0 ? 1 : 2).map((en) => (
-                        <div
-                          key={en.id}
-                          className="truncate text-[8px] sm:text-[9px] font-black px-1 py-0.5 border border-[#161614] rounded-[2px] leading-tight"
-                          style={{ backgroundColor: entryBg(en.kind) }}
-                        >
-                          {en.kind === "threads_live" ? `@ ${en.title}` : en.title}
-                        </div>
-                      ))}
-                    </div>
+                    <>
+                      <div className="sm:hidden mt-1 flex flex-wrap gap-1">
+                        {nonCovers.slice(0, 4).map((en) => (
+                          <span
+                            key={en.id}
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full border border-[#161614]"
+                            style={{ backgroundColor: entryBg(en.kind) }}
+                          />
+                        ))}
+                      </div>
+                      <div className="hidden sm:block mt-1 w-full space-y-0.5">
+                        {nonCovers.slice(0, covers.length > 0 ? 1 : 2).map((en) => (
+                          <div
+                            key={en.id}
+                            className="truncate text-[10px] font-black px-1 py-0.5 border border-[#161614] rounded-[2px] leading-tight"
+                            style={{ backgroundColor: entryBg(en.kind) }}
+                          >
+                            {en.kind === "threads_live" ? `@ ${en.title}` : en.title}
+                          </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </button>
               );
@@ -514,42 +543,56 @@ export const StudioCalendar = ({
 
       {/* WEEK VIEW */}
       {view === "week" && (
-        <div className="grid grid-cols-1 md:grid-cols-7 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
           {weekCells.map((iso, idx) => {
             const items = byDate[iso] || [];
             return (
-              <div key={iso} className="ts-card-flat p-2.5 bg-[#FFFFFF] space-y-2 min-h-[140px]">
+              <div key={iso} className="ts-card-flat p-2.5 bg-[#FFFFFF] space-y-2 min-h-[140px] flex flex-col">
                 <div className="border-b-2 border-[#161614] pb-1 flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase">{WEEKDAYS[idx]}</span>
-                  <span className="text-xs font-black">{Number(iso.slice(8, 10))}</span>
+                  <span className="text-xs font-black tabular-nums">{Number(iso.slice(8, 10))}</span>
                 </div>
                 {items.length === 0 ? (
-                  <p className="text-[10px] font-semibold text-[#5C5C54]">Kosong</p>
-                ) : (
-                  items.map((en) => (
+                  <div className="flex-1 flex flex-col items-start justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#52524C]">Kosong</p>
                     <button
-                      key={en.id}
                       type="button"
-                      onClick={() => handleOpenEntry(en)}
-                      className="w-full p-1.5 border border-[#161614] rounded-[3px] text-left cursor-pointer flex items-center gap-1.5"
-                      style={{ backgroundColor: entryBg(en.kind) }}
+                      onClick={() => onCreateContent(iso)}
+                      className="ts-btn min-h-[36px] px-2.5 bg-[#F6F3EB] text-[11px] inline-flex items-center gap-1 cursor-pointer"
                     >
-                      {en.metaPost?.thumbnailUrl && (
-                        <img
-                          src={en.metaPost.thumbnailUrl}
-                          alt={en.title}
-                          loading="lazy"
-                          className="h-8 w-8 rounded-[2px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[9px] font-black uppercase">
-                          {en.kind === "publish" ? en.time || "Rencana" : entryLabel(en)}
-                        </p>
-                        <p className="text-[11px] font-black truncate">{en.title}</p>
-                      </div>
+                      <Plus size={12} aria-hidden="true" />
+                      <span>Tambah</span>
                     </button>
-                  ))
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {items.map((en) => (
+                      <button
+                        key={en.id}
+                        type="button"
+                        onClick={() => handleOpenEntry(en)}
+                        className="w-full min-h-[40px] p-1.5 border border-[#161614] rounded-[3px] text-left cursor-pointer flex items-center gap-1.5"
+                        style={{ backgroundColor: entryBg(en.kind) }}
+                      >
+                        {en.metaPost?.thumbnailUrl && (
+                          <img
+                            src={en.metaPost.thumbnailUrl}
+                            alt={en.title}
+                            width={32}
+                            height={32}
+                            loading="lazy"
+                            className="h-8 w-8 rounded-[2px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-black">
+                            {en.kind === "publish" ? en.time || "Rencana" : entryLabel(en)}
+                          </p>
+                          <p className="text-[11px] font-black truncate">{en.title}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             );
@@ -561,9 +604,21 @@ export const StudioCalendar = ({
       {view === "list" && (
         <div className="ts-card p-4 space-y-2">
           {entries.length === 0 ? (
-            <p className="text-xs font-semibold text-[#52524C] py-4 text-center">
-              Belum ada jadwal atau batas produksi yang cocok dengan filter.
-            </p>
+            <div className="py-6 text-center space-y-3">
+              <p className="text-xs font-semibold text-[#52524C]">
+                Belum ada jadwal atau batas produksi yang cocok dengan filter.
+              </p>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  <span>Reset Filter</span>
+                </button>
+              )}
+            </div>
           ) : (
             entries
               .slice()
@@ -580,6 +635,8 @@ export const StudioCalendar = ({
                       <img
                         src={en.metaPost.thumbnailUrl}
                         alt={en.title}
+                        width={44}
+                        height={44}
                         loading="lazy"
                         className="h-11 w-11 rounded-[3px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
                       />
@@ -620,28 +677,31 @@ export const StudioCalendar = ({
             <button
               type="button"
               onClick={() => onCreateContent(selectedIso)}
-              className="ts-btn ts-btn-primary h-9 px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn ts-btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
               <span>Tambah di Tanggal Ini</span>
             </button>
           </div>
           {selectedEntries.length === 0 ? (
             <p className="text-xs font-semibold text-[#52524C]">Belum ada agenda di tanggal ini.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-[#161614]/15 border-t-2 border-[#161614]/15 pt-1">
               {selectedEntries.map((en) => (
                 <button
                   key={en.id}
                   type="button"
                   onClick={() => handleOpenEntry(en)}
-                  className="ts-card-flat w-full p-2.5 flex items-center justify-between gap-2.5 text-left bg-[#FFFFFF] cursor-pointer hover:bg-[#F6F3EB]"
+                  className="w-full py-2.5 px-2 -mx-2 rounded-[3px] flex items-center justify-between gap-2.5 text-left cursor-pointer hover:bg-[#FFFFFF]"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {en.metaPost?.thumbnailUrl && (
                       <img
                         src={en.metaPost.thumbnailUrl}
                         alt={en.title}
+                        width={44}
+                        height={44}
+                        loading="lazy"
                         className="w-11 h-11 rounded-[3px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
                       />
                     )}
@@ -676,7 +736,7 @@ export const StudioCalendar = ({
             <h3 className="text-xs sm:text-sm font-black text-[#161614]">
               Belum ada tanggal posting ({unscheduledContents.length})
             </h3>
-            <span className="text-[10px] font-bold text-[#52524C]">
+            <span className="text-[11px] font-bold text-[#52524C]">
               Ketuk judul untuk atur jadwal
             </span>
           </div>
@@ -686,7 +746,7 @@ export const StudioCalendar = ({
                 key={c.id}
                 type="button"
                 onClick={() => onOpenContent(c.id)}
-                className="ts-btn px-2.5 py-1 bg-[#F6F3EB] hover:bg-[#F6D658] text-[11px] font-black text-[#161614] cursor-pointer"
+                className="ts-btn min-h-[36px] px-3 py-1.5 bg-[#F6F3EB] hover:bg-[#F6D658] text-xs font-black text-[#161614] cursor-pointer"
               >
                 {c.title}
               </button>

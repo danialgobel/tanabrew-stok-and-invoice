@@ -1,13 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowRight,
   Copy,
   Edit2,
   ExternalLink,
+  Lightbulb,
   Plus,
-  Search,
-  Sparkles,
+  RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
@@ -60,6 +59,30 @@ export const StudioIdeaBank = ({
   const [editing, setEditing] = useState<StudioIdea | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<StudioIdea | null>(null);
+
+  useEffect(() => {
+    if (!modalOpen && !confirmDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (confirmDelete) setConfirmDelete(null);
+      else if (modalOpen) setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, confirmDelete]);
+
+  const hasActiveFilter =
+    Boolean(search.trim()) ||
+    filterPillar !== "all" ||
+    filterPlatform !== "all" ||
+    filterStatus !== "all";
+
+  const resetFilters = () => {
+    setSearch("");
+    setFilterPillar("all");
+    setFilterPlatform("all");
+    setFilterStatus("all");
+  };
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -168,7 +191,7 @@ export const StudioIdeaBank = ({
             value={search}
             onChange={setSearch}
             placeholder="Cari judul ide, pilar, atau catatan..."
-            className="flex-1 min-w-[200px]"
+            className="shrink-0"
           />
           <div className="flex flex-wrap gap-2">
             <button
@@ -176,7 +199,7 @@ export const StudioIdeaBank = ({
               onClick={onOpenAiIdea}
               className="ts-btn min-h-[44px] px-3.5 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" />
+              <Lightbulb size={14} strokeWidth={2.4} aria-hidden="true" />
               <span>Bantu Ide AI</span>
             </button>
             <button
@@ -239,18 +262,34 @@ export const StudioIdeaBank = ({
       {/* Idea List */}
       {filteredIdeas.length === 0 ? (
         <div className="ts-card p-10 text-center space-y-3 bg-[#FBF9F4]">
-          <p className="text-base font-black text-[#161614]">Belum ada ide yang cocok</p>
-          <p className="text-xs font-medium text-[#52524C]">
-            Catat konsep baru di sini sebelum dibawa ke Ruang Produksi.
+          <p className="text-base font-black text-[#161614]">
+            {ideas.length === 0 ? "Belum ada ide tersimpan" : "Tidak ada ide yang cocok dengan filter"}
           </p>
-          <button
-            type="button"
-            onClick={openNew}
-            className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-            <span>Tambah Ide Pertama</span>
-          </button>
+          <p className="text-xs font-medium text-[#52524C]">
+            {ideas.length === 0
+              ? "Catat konsep baru di sini sebelum dibawa ke Ruang Produksi."
+              : "Ubah kata kunci pencarian atau hapus filter aktif untuk melihat semua ide."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {hasActiveFilter && ideas.length > 0 && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" />
+                <span>Reset Filter</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={openNew}
+              className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>{ideas.length === 0 ? "Tambah Ide Pertama" : "Tambah Ide Baru"}</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -276,7 +315,7 @@ export const StudioIdeaBank = ({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-black uppercase tracking-wider text-[#0B4F19]">
+                  <p className="text-xs font-extrabold text-[#0B4F19]">
                     {idea.pillarName || "Umum"}
                   </p>
                   <h3 className="text-base font-black text-[#161614] leading-snug mt-0.5">
@@ -323,7 +362,7 @@ export const StudioIdeaBank = ({
 
               <div className="border-t-2 border-[#161614] bg-[#FBF9F4] p-2.5 flex flex-wrap items-center gap-1.5">
                 {idea.convertedContentId ? (
-                  <span className="ts-tag bg-[#C8E6C3] flex-1 justify-center py-2">
+                  <span className="ts-tag bg-[#C8E6C3] flex-1 justify-center py-2.5">
                     Sudah masuk produksi
                   </span>
                 ) : (
@@ -333,35 +372,34 @@ export const StudioIdeaBank = ({
                       triggerHaptic(12);
                       void onConvertToContent(idea);
                     }}
-                    className="ts-btn ts-btn-primary flex-1 min-h-[38px] px-2.5 text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                    className="ts-btn ts-btn-primary flex-1 min-h-[40px] px-2.5 text-xs inline-flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <span>Jadikan Konten</span>
-                    <ArrowRight size={12} strokeWidth={2.5} aria-hidden="true" />
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => openEdit(idea)}
                   aria-label="Edit ide"
-                  className="ts-btn h-[38px] w-[38px] bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                  className="ts-btn h-10 w-10 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
                 >
-                  <Edit2 size={14} strokeWidth={2.4} aria-hidden="true" />
+                  <Edit2 size={15} strokeWidth={2.4} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => void onDuplicateIdea(idea)}
                   aria-label="Duplikasi ide"
-                  className="ts-btn h-[38px] w-[38px] bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                  className="ts-btn h-10 w-10 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
                 >
-                  <Copy size={14} strokeWidth={2.4} aria-hidden="true" />
+                  <Copy size={15} strokeWidth={2.4} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(idea)}
                   aria-label="Hapus ide"
-                  className="ts-btn h-[38px] w-[38px] bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+                  className="ts-btn h-10 w-10 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
                 >
-                  <Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />
+                  <Trash2 size={15} strokeWidth={2.4} aria-hidden="true" />
                 </button>
               </div>
             </article>
@@ -382,7 +420,7 @@ export const StudioIdeaBank = ({
             <form
               onSubmit={handleSave}
               onClick={(e) => e.stopPropagation()}
-              className="ts-card w-full sm:max-w-xl max-h-[92vh] overflow-y-auto bg-[#F6F3EB] p-5 space-y-3.5 rounded-b-none sm:rounded-[4px]"
+              className="ts-card w-full sm:max-w-xl max-h-[90dvh] overflow-y-auto bg-[#F6F3EB] p-5 space-y-3.5 rounded-b-none sm:rounded-[4px]"
             >
               <div className="flex items-center justify-between border-b-2 border-[#161614] pb-3">
                 <h2 className="text-lg font-black text-[#161614]">
@@ -392,7 +430,7 @@ export const StudioIdeaBank = ({
                   type="button"
                   onClick={() => setModalOpen(false)}
                   aria-label="Tutup dialog"
-                  className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                  className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
                 >
                   <X size={16} strokeWidth={2.5} aria-hidden="true" />
                 </button>
@@ -445,9 +483,10 @@ export const StudioIdeaBank = ({
                       <button
                         key={pid}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => togglePlatform(pid)}
                         style={{ backgroundColor: selected ? PLATFORM_META[pid].bg : "#FFFFFF" }}
-                        className={`ts-btn min-h-[40px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`ts-btn min-h-[44px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                           selected ? "ts-btn-active" : ""
                         }`}
                       >
@@ -535,7 +574,7 @@ export const StudioIdeaBank = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(null)}
-                  className="ts-btn min-h-[42px] bg-[#FFFFFF] text-xs cursor-pointer"
+                  className="ts-btn min-h-[44px] bg-[#FFFFFF] text-xs cursor-pointer"
                 >
                   Batal
                 </button>
@@ -546,7 +585,7 @@ export const StudioIdeaBank = ({
                     setConfirmDelete(null);
                     await onDeleteIdea(target);
                   }}
-                  className="ts-btn min-h-[42px] bg-[#F3C1C1] text-xs cursor-pointer"
+                  className="ts-btn min-h-[44px] bg-[#F3C1C1] text-xs cursor-pointer"
                 >
                   Hapus
                 </button>

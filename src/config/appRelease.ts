@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.23.1",
-  versionLabel: "v3.23.1",
+  version: "3.23.2",
+  versionLabel: "v3.23.2",
   releaseDate: "26 Desember 2026",
-  title: "Animasi Bottom Sheet Halus di HP, Aksesibilitas Global & Audit Anti-Slop (Gelombang 2)",
-  subtitle: "Menyatukan 15 popup bawah layar HP dengan animasi naik-turun GPU ala iOS, membuka izin zoom HP, menambah dukungan Escape & keyboard di seluruh modal, serta merapikan blur dan target sentuh Web App",
+  title: "Penyempurnaan Menyeluruh Tanabrew Studio & Penutup Audit Anti-Slop (Gelombang 3)",
+  subtitle: "Menyelesaikan seluruh 28 temuan audit Anti-Slop pada Tanabrew Studio: memperbaiki sticky sidebar, kontras tombol progres & tahan-hapus, error state API/Firestore, layout kalender HP/tablet, keyboard, dan target sentuh",
   highlights: [
     {
-      title: "Animasi Bottom Sheet Naik-Turun Halus Berbasis GPU di HP",
-      desc: "Seluruh popup yang menyambung ke bagian bawah HP (Total Produk, Stok, Omzet, Transaksi, Terjual, Profil, Riwayat, Update Stok, Akun, Konfirmasi, dan Pembaruan) kini meluncur mulus dari bawah ke atas dan turun kembali memakai kurva drawer 380ms/240ms tanpa blur berat.",
-      badge: "Baru",
+      title: "Sticky Sidebar, Kalender HP/Tablet & Filter Dashboard Akurat",
+      desc: "Memperbaiki sticky sidebar dan tinggi 100dvh pada Tanabrew Studio, merapikan kotak kalender bulan di HP dan tampilan minggu di tablet, menghapus area klik mati pada SearchExpand, serta menghubungkan kartu Lewat Batas dan Belum Ada Petugas ke filter produksi nyata.",
+      badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Aksesibilitas Global, Dukungan Keyboard & Escape di Semua Modal",
-      desc: "Mengaktifkan kembali pinch-to-zoom di HP, menambah fokus keyboard terlihat dan base cursor pointer, menambahkan kontrol keyboard Enter/Space pada tombol tahan-hapus, tombol Escape di 17 modal Web App, serta efek toggle squash di halaman Akun.",
+      title: "Kontras AA/AAA, Keyboard Lengkap & Pesan Error Jujur di Studio",
+      desc: "Memperbaiki kontras HoldToConfirmButton dan ButtonToProgress di setiap fase progres, menambah navigasi keyboard di tab/hapus/tabel dan tombol Escape di semua drawer & modal Studio, serta menampilkan error koneksi API/Firestore dan error scan AI dengan indikator merah yang jelas.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
     {
-      title: "Kebersihan Navigasi, Target Tap HP & Halaman 404 Bahasa Indonesia",
-      desc: "Menghapus backdrop-blur berlebih di bottom nav/sidebar/modal, menambahkan penanda nonaktif sementara pada menu Obrolan, melengkapi ukuran dimensi gambar, merapikan banner impersonasi, dan menerjemahkan halaman 404 ke Bahasa Indonesia.",
-      badge: "Perbaikan",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      title: "Target Sentuh Nyaman, Media Anti-CLS & Proteksi Hapus Kampanye",
+      desc: "Menaikkan ukuran tombol aksi dan tautan Studio agar nyaman ditekan di HP, menambahkan dimensi eksplisit pada foto & iframe preview, menambahkan tombol Reset Filter di semua halaman kosong terfilter, serta melindungi aksi hapus kampanye dengan tahan-hapus.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.23.1",
+    versionLabel: "v3.23.1",
+    releaseDate: "26 Desember 2026",
+    title: "Animasi Bottom Sheet Halus di HP, Aksesibilitas Global & Audit Anti-Slop (Gelombang 2)",
+    subtitle: "Menyatukan 15 popup bawah layar HP dengan animasi naik-turun GPU ala iOS, membuka izin zoom HP, menambah dukungan Escape & keyboard di seluruh modal, serta merapikan blur dan target sentuh Web App",
+    highlights: [
+      {
+        title: "Animasi Bottom Sheet Naik-Turun Halus Berbasis GPU di HP",
+        desc: "Seluruh popup yang menyambung ke bagian bawah HP (Total Produk, Stok, Omzet, Transaksi, Terjual, Profil, Riwayat, Update Stok, Akun, Konfirmasi, dan Pembaruan) kini meluncur mulus dari bawah ke atas dan turun kembali memakai kurva drawer 380ms/240ms tanpa blur berat.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Aksesibilitas Global, Dukungan Keyboard & Escape di Semua Modal",
+        desc: "Mengaktifkan kembali pinch-to-zoom di HP, menambah fokus keyboard terlihat dan base cursor pointer, menambahkan kontrol keyboard Enter/Space pada tombol tahan-hapus, tombol Escape di 17 modal Web App, serta efek toggle squash di halaman Akun.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Kebersihan Navigasi, Target Tap HP & Halaman 404 Bahasa Indonesia",
+        desc: "Menghapus backdrop-blur berlebih di bottom nav/sidebar/modal, menambahkan penanda nonaktif sementara pada menu Obrolan, melengkapi ukuran dimensi gambar, merapikan banner impersonasi, dan menerjemahkan halaman 404 ke Bahasa Indonesia.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.23.0",
     versionLabel: "v3.23.0",

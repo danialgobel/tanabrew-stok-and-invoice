@@ -55,11 +55,11 @@ export const StudioPerformanceModal = ({
 
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const [scanMsg, setScanMsg] = useState("");
+  const [scanFeedback, setScanFeedback] = useState<{ text: string; isError: boolean } | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setScanMsg("");
+    setScanFeedback(null);
     if (editing) {
       setLinkedVariantId(
         editing.variantId && !editing.variantId.startsWith("standalone-") ? editing.variantId : ""
@@ -121,16 +121,16 @@ export const StudioPerformanceModal = ({
 
   const handleScanScreenshot = async (file: File) => {
     if (!file.type.startsWith("image/")) {
-      setScanMsg("Pilih file gambar screenshot (PNG/JPG/WEBP).");
+      setScanFeedback({ text: "Pilih file gambar screenshot (PNG/JPG/WEBP).", isError: true });
       return;
     }
     if (file.size > 6 * 1024 * 1024) {
-      setScanMsg("Ukuran gambar maksimal 6 MB.");
+      setScanFeedback({ text: "Ukuran gambar maksimal 6 MB.", isError: true });
       return;
     }
 
     setScanning(true);
-    setScanMsg("");
+    setScanFeedback(null);
     try {
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -151,7 +151,10 @@ export const StudioPerformanceModal = ({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.metrics) {
-        setScanMsg(data?.error || "Gagal membaca angka dari screenshot. Kamu tetap bisa isi manual.");
+        setScanFeedback({
+          text: data?.error || "Gagal membaca angka dari screenshot. Kamu tetap bisa isi manual.",
+          isError: true,
+        });
         return;
       }
 
@@ -161,14 +164,18 @@ export const StudioPerformanceModal = ({
       if (typeof m.comments === "number") setComments(String(m.comments));
       if (typeof m.shares === "number") setShares(String(m.shares));
       if (typeof m.saves === "number") setSaves(String(m.saves));
-      setScanMsg(
-        data.notes
+      setScanFeedback({
+        text: data.notes
           ? `Terbaca AI: ${data.notes} (cek lagi sebelum simpan)`
-          : "Angka berhasil diisi dari screenshot. Cek kembali sebelum simpan."
-      );
+          : "Angka berhasil diisi dari screenshot. Cek kembali sebelum simpan.",
+        isError: false,
+      });
       triggerHaptic(10);
     } catch {
-      setScanMsg("Tidak bisa menghubungi layanan Scan AI. Silakan isi manual.");
+      setScanFeedback({
+        text: "Tidak bisa menghubungi layanan Scan AI. Silakan isi manual.",
+        isError: true,
+      });
     } finally {
       setScanning(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -236,7 +243,7 @@ export const StudioPerformanceModal = ({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="ts-card w-full sm:max-w-xl max-h-[92vh] overflow-y-auto bg-[#F6F3EB] p-5 space-y-4 rounded-b-none sm:rounded-[4px]"
+        className="ts-card w-full sm:max-w-xl max-h-[90dvh] overflow-y-auto bg-[#F6F3EB] p-5 space-y-4 rounded-b-none sm:rounded-[4px]"
       >
         <div className="flex items-start justify-between gap-3 border-b-2 border-[#161614] pb-3">
           <div>
@@ -251,7 +258,7 @@ export const StudioPerformanceModal = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={2.5} aria-hidden="true" />
           </button>
@@ -260,16 +267,17 @@ export const StudioPerformanceModal = ({
         {/* Pilih Platform */}
         <div className="space-y-1.5">
           <span className="text-xs font-black text-[#161614] block">Platform</span>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Pilih platform">
             {(["instagram", "tiktok", "threads", "facebook"] as StudioPlatform[]).map((pid) => {
               const active = platform === pid;
               return (
                 <button
                   key={pid}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handlePlatformChange(pid)}
                   style={{ backgroundColor: active ? PLATFORM_META[pid].bg : "#FFFFFF" }}
-                  className={`ts-btn min-h-[40px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`ts-btn min-h-[44px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     active ? "ts-btn-active" : ""
                   }`}
                 >
@@ -368,7 +376,7 @@ export const StudioPerformanceModal = ({
             type="button"
             disabled={scanning}
             onClick={() => fileInputRef.current?.click()}
-            className="ts-btn min-h-[38px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
+            className="ts-btn min-h-[44px] px-3.5 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
           >
             {scanning ? (
               <>
@@ -384,9 +392,16 @@ export const StudioPerformanceModal = ({
           </button>
         </div>
 
-        {scanMsg && (
-          <p className="text-xs font-bold text-[#0B4F19] bg-[#E9F3E6] border-2 border-[#161614] rounded-[4px] px-3 py-2">
-            {scanMsg}
+        {scanFeedback && (
+          <p
+            role={scanFeedback.isError ? "alert" : "status"}
+            className={`text-xs font-bold border-2 border-[#161614] rounded-[4px] px-3 py-2 ${
+              scanFeedback.isError
+                ? "text-[#161614] bg-[#F3C1C1]"
+                : "text-[#0B4F19] bg-[#E9F3E6]"
+            }`}
+          >
+            {scanFeedback.text}
           </p>
         )}
 

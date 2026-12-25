@@ -54,6 +54,7 @@ interface StudioDashboardProps {
   onOpenContent: (contentId: string) => void;
   onNavigate: (section: StudioSection) => void;
   onNavigateWorkspaceStatus: (status: "all" | ContentStatus) => void;
+  onNavigateWorkspaceQuickFilter: (filter: "overdue" | "unassigned") => void;
   onCreateContent: () => void;
   onCreateIdea: () => void;
   onOpenQuickLog: () => void;
@@ -125,6 +126,7 @@ export const StudioDashboard = ({
   onOpenContent,
   onNavigate,
   onNavigateWorkspaceStatus,
+  onNavigateWorkspaceQuickFilter,
   onCreateContent,
   onCreateIdea,
   onOpenQuickLog,
@@ -488,7 +490,7 @@ export const StudioDashboard = ({
       {
         id: "tiktok" as const,
         label: "TikTok",
-        bg: "#E6F9FD",
+        bg: PLATFORM_META.tiktok.soft,
         state: tiktokLive,
         stats: tiktokLive.account
           ? [
@@ -578,14 +580,9 @@ export const StudioDashboard = ({
                       username={acc.state.account.username}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-black uppercase tracking-wide text-[#42423D]">
-                          {acc.label}
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#161614] bg-[#C8E6C3] text-[9.5px] font-black text-[#161614]">
-                          Live
-                        </span>
-                      </div>
+                      <p className="text-[11px] font-extrabold text-[#42423D]">
+                        {acc.label}
+                      </p>
                       <p className="text-base sm:text-[17px] font-black text-[#161614] leading-tight truncate mt-0.5">
                         @{acc.state.account.username}
                       </p>
@@ -625,14 +622,28 @@ export const StudioDashboard = ({
                         {acc.label}
                       </p>
                       <p className="text-xs font-bold text-[#42423D] mt-0.5">
-                        {acc.state.loading ? "Mengecek koneksi..." : "Belum dihubungkan"}
+                        {acc.state.loading
+                          ? "Mengecek koneksi..."
+                          : acc.state.error
+                            ? acc.state.error
+                            : "Belum dihubungkan"}
                       </p>
                     </div>
                   </div>
+                  {acc.state.error && !acc.state.loading && (
+                    <button
+                      type="button"
+                      onClick={onRefreshMeta}
+                      className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw size={12} aria-hidden="true" />
+                      <span>Coba Lagi</span>
+                    </button>
+                  )}
                   {acc.id === "tiktok" && acc.state.authUrl && !acc.state.loading && (
                     <a
                       href={acc.state.authUrl}
-                      className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="ts-btn min-h-[44px] px-3 bg-[#F6D658] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <span>Hubungkan TikTok</span>
                       <ExternalLink size={12} aria-hidden="true" />
@@ -711,19 +722,35 @@ export const StudioDashboard = ({
                   <div>
                     <p className="text-lg font-black text-[#161614]">{acc.label}</p>
                     <p className="text-xs font-bold text-[#42423D]">
-                      {acc.state.loading ? "Mengecek koneksi..." : "Belum dihubungkan"}
+                      {acc.state.loading
+                        ? "Mengecek koneksi..."
+                        : acc.state.error
+                          ? acc.state.error
+                          : "Belum dihubungkan"}
                     </p>
                   </div>
                 </div>
-                {acc.id === "tiktok" && acc.state.authUrl && !acc.state.loading && (
-                  <a
-                    href={acc.state.authUrl}
-                    className="ts-btn min-h-[42px] px-4 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Hubungkan TikTok</span>
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                )}
+                <div className="flex flex-wrap gap-2">
+                  {acc.state.error && !acc.state.loading && (
+                    <button
+                      type="button"
+                      onClick={onRefreshMeta}
+                      className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw size={13} aria-hidden="true" />
+                      <span>Coba Lagi</span>
+                    </button>
+                  )}
+                  {acc.id === "tiktok" && acc.state.authUrl && !acc.state.loading && (
+                    <a
+                      href={acc.state.authUrl}
+                      className="ts-btn min-h-[44px] px-4 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Hubungkan TikTok</span>
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
             );
           })
@@ -815,7 +842,7 @@ export const StudioDashboard = ({
                 >
                   <div className="flex items-center justify-between gap-1 w-full">
                     <span
-                      className="ts-tag text-[9px] py-0.5 px-1.5 text-[#161614]"
+                      className="ts-tag text-[10.5px] py-0.5 px-1.5 text-[#161614]"
                       style={{ backgroundColor: item.badgeBg }}
                     >
                       <item.icon size={10} aria-hidden="true" />
@@ -824,7 +851,7 @@ export const StudioDashboard = ({
                     {item.multiplier && (
                       <span
                         title="Dibanding rata-rata views"
-                        className="ts-tag text-[9px] py-0.5 px-1 bg-[#161614] tabular-nums"
+                        className="ts-tag text-[10.5px] py-0.5 px-1.5 bg-[#161614] tabular-nums"
                         style={{ color: "#F6D658" }}
                       >
                         {item.multiplier}
@@ -832,7 +859,13 @@ export const StudioDashboard = ({
                     )}
                   </div>
 
-                  <div className="relative w-full h-[120px] sm:h-[132px] border-2 border-[#161614] rounded-[3px] overflow-hidden bg-[#E6E1D6]">
+                  <div
+                    className={`relative w-full border-2 border-[#161614] rounded-[3px] overflow-hidden ${
+                      item.platform === "threads"
+                        ? "min-h-[156px] bg-[#FFFFFF]"
+                        : "h-[124px] sm:h-[136px] bg-[#E6E1D6]"
+                    }`}
+                  >
                     {item.platform === "threads" ? (
                       <ThreadsPostCover
                         text={item.caption || item.title}
@@ -852,11 +885,13 @@ export const StudioDashboard = ({
                         <img
                           src={item.thumbnailUrl}
                           alt={item.title}
+                          width={240}
+                          height={136}
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                         />
                         {dur && (
-                          <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-[2px] bg-[#161614]/85 text-[#F6F3EB] text-[8px] font-black tabular-nums">
+                          <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-[2px] bg-[#161614]/85 text-[#F6F3EB] text-[10px] font-black tabular-nums">
                             {dur}
                           </span>
                         )}
@@ -888,7 +923,10 @@ export const StudioDashboard = ({
 
       {/* Jika tab TikTok dipilih tapi belum dihubungkan & belum ada video live */}
       {platformTab === "tiktok" && !tiktokLive.connected && !tiktokLive.loading && (
-        <section className="ts-card p-4 bg-[#E6F9FD] flex flex-wrap items-center justify-between gap-3">
+        <section
+          className="ts-card p-4 flex flex-wrap items-center justify-between gap-3"
+          style={{ backgroundColor: PLATFORM_META.tiktok.soft }}
+        >
           <div className="space-y-0.5">
             <p className="text-sm font-black text-[#161614]">Hubungkan Akun TikTok @tanabrew.tm</p>
             <p className="text-xs font-semibold text-[#42423D]">
@@ -899,7 +937,7 @@ export const StudioDashboard = ({
             {tiktokLive.authUrl && (
               <a
                 href={tiktokLive.authUrl}
-                className="ts-btn ts-btn-primary h-10 px-4 text-xs inline-flex items-center gap-1.5"
+                className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5"
               >
                 <span>Hubungkan TikTok Sekarang</span>
                 <ExternalLink size={13} aria-hidden="true" />
@@ -908,7 +946,7 @@ export const StudioDashboard = ({
             <button
               type="button"
               onClick={onOpenQuickLog}
-              className="ts-btn h-10 px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn min-h-[44px] px-3.5 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus size={13} aria-hidden="true" />
               <span>Catat Manual</span>
@@ -921,6 +959,18 @@ export const StudioDashboard = ({
       <StudioMetaLiveCard
         posts={activeLivePosts}
         loading={isAnyLiveLoading}
+        error={
+          platformTab === "threads"
+            ? threadsLive.error
+            : platformTab === "instagram"
+              ? metaLive.error
+              : platformTab === "tiktok"
+                ? tiktokLive.error
+                : !metaLive.connected && !threadsLive.connected && !tiktokLive.connected
+                  ? metaLive.error || threadsLive.error || tiktokLive.error
+                  : undefined
+        }
+        onRetry={onRefreshMeta}
         connected={
           platformTab === "threads"
             ? threadsLive.connected
@@ -964,17 +1014,17 @@ export const StudioDashboard = ({
             <button
               type="button"
               onClick={onCreateIdea}
-              className="ts-btn h-8 px-2.5 bg-[#F6D658] text-[#161614] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
+              <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
               <span>Ide</span>
             </button>
             <button
               type="button"
               onClick={onCreateContent}
-              className="ts-btn h-8 px-2.5 bg-[#FFFFFF] text-[#161614] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-[#161614] text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
+              <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
               <span>Brief</span>
             </button>
           </div>
@@ -986,10 +1036,10 @@ export const StudioDashboard = ({
               key={card.label}
               type="button"
               onClick={() => onNavigateWorkspaceStatus(card.filterStatus)}
-              className="ts-card p-2.5 flex flex-col justify-between min-h-[60px] text-left cursor-pointer hover:opacity-95"
+              className="ts-card p-2.5 flex flex-col justify-between min-h-[64px] text-left cursor-pointer hover:opacity-95"
               style={{ backgroundColor: card.bg, color: card.text }}
             >
-              <p className="text-[10px] font-black uppercase tracking-wider opacity-90 truncate">
+              <p className="text-[11px] font-black opacity-90 truncate">
                 {card.label}
               </p>
               <p className="text-xl font-black tabular-nums leading-none mt-1.5">
@@ -1008,9 +1058,9 @@ export const StudioDashboard = ({
                 <button
                   type="button"
                   onClick={() => onNavigate("calendar")}
-                  className="ts-btn px-2 py-1 text-[10px] bg-[#F6F3EB] inline-flex items-center gap-1 cursor-pointer"
+                  className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#F6F3EB] inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Calendar size={11} aria-hidden="true" />
+                  <Calendar size={12} aria-hidden="true" />
                   <span>Kalender</span>
                 </button>
               </div>
@@ -1025,7 +1075,7 @@ export const StudioDashboard = ({
                       key={v.id}
                       type="button"
                       onClick={() => onOpenContent(v.contentId)}
-                      className="w-full py-2 flex items-center justify-between gap-2 text-left hover:bg-[#F6F3EB] px-1.5 -mx-1.5 rounded-[3px] cursor-pointer"
+                      className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#F6F3EB] px-1.5 -mx-1.5 rounded-[3px] cursor-pointer"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1 mb-0.5">
@@ -1050,13 +1100,13 @@ export const StudioDashboard = ({
                   Belum ada konten yang ditugaskan ke akunmu.
                 </p>
               ) : (
-                <div className="space-y-1.5">
+                <div className="divide-y divide-[#161614]/15">
                   {myTasks.slice(0, 4).map((c) => (
                     <button
                       key={c.id}
                       type="button"
                       onClick={() => onOpenContent(c.id)}
-                      className="ts-card-flat w-full p-2 text-left hover:bg-[#F6D658]/30 flex items-center justify-between gap-2 cursor-pointer"
+                      className="w-full min-h-[40px] py-2 px-1.5 -mx-1.5 rounded-[3px] text-left hover:bg-[#F6D658]/30 flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="text-xs font-black text-[#161614] truncate">{c.title}</span>
                       <StatusTag status={c.status} />
@@ -1067,7 +1117,7 @@ export const StudioDashboard = ({
             </section>
           </div>
 
-          {/* Kanan: Perlu Perhatian (clickable!) & Aktivitas Tim */}
+          {/* Kanan: Perlu Perhatian (terhubung ke filter nyata!) & Aktivitas Tim */}
           <div className="space-y-3">
             <section className="ts-card p-3.5 space-y-2">
               <div className="flex items-center gap-1.5">
@@ -1077,27 +1127,27 @@ export const StudioDashboard = ({
               <div className="grid grid-cols-3 gap-2 text-center">
                 <button
                   type="button"
-                  onClick={() => onNavigateWorkspaceStatus("all")}
-                  className="ts-card-flat p-2 bg-[#F3C1C1] hover:opacity-90 cursor-pointer"
+                  onClick={() => onNavigateWorkspaceQuickFilter("overdue")}
+                  className="ts-card-flat min-h-[60px] p-2 bg-[#F3C1C1] hover:opacity-90 cursor-pointer flex flex-col justify-center"
                 >
                   <p className="text-base font-black tabular-nums">{overdueContents.length}</p>
-                  <p className="text-[9px] font-extrabold uppercase">Lewat Batas</p>
+                  <p className="text-[10.5px] font-extrabold leading-tight mt-0.5">Lewat Batas</p>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigateWorkspaceStatus("all")}
-                  className="ts-card-flat p-2 bg-[#F6D658] hover:opacity-90 cursor-pointer"
+                  onClick={() => onNavigateWorkspaceQuickFilter("unassigned")}
+                  className="ts-card-flat min-h-[60px] p-2 bg-[#F6D658] hover:opacity-90 cursor-pointer flex flex-col justify-center"
                 >
                   <p className="text-base font-black tabular-nums">{unassignedContents.length}</p>
-                  <p className="text-[9px] font-extrabold uppercase">Belum Ada Petugas</p>
+                  <p className="text-[10.5px] font-extrabold leading-tight mt-0.5">Belum Ada Petugas</p>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate("calendar")}
-                  className="ts-card-flat p-2 bg-[#E6E1D6] hover:opacity-90 cursor-pointer"
+                  className="ts-card-flat min-h-[60px] p-2 bg-[#E6E1D6] hover:opacity-90 cursor-pointer flex flex-col justify-center"
                 >
                   <p className="text-base font-black tabular-nums">{unscheduledContents.length}</p>
-                  <p className="text-[9px] font-extrabold uppercase">Tanpa Jadwal</p>
+                  <p className="text-[10.5px] font-extrabold leading-tight mt-0.5">Tanpa Jadwal</p>
                 </button>
               </div>
             </section>
@@ -1107,9 +1157,9 @@ export const StudioDashboard = ({
               {logs.length === 0 ? (
                 <p className="text-xs font-semibold text-[#52524C]">Belum ada catatan aktivitas.</p>
               ) : (
-                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-                  {logs.slice(0, 6).map((log) => (
-                    <div key={log.id} className="border-l-2 border-[#0B4F19] pl-2 text-[11px]">
+                <div className="space-y-2">
+                  {logs.slice(0, 5).map((log) => (
+                    <div key={log.id} className="border-l-2 border-[#0B4F19] pl-2.5 text-[11px]">
                       <p className="font-black text-[#161614]">
                         {log.actorName}{" "}
                         <span className="font-semibold text-[#52524C]">({log.action})</span>

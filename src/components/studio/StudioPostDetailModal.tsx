@@ -116,7 +116,7 @@ export const StudioPostDetailModal = ({
       aria-label={`Detail postingan ${post.title}`}
     >
       <div
-        className="ts-card w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-[#F6F3EB] p-4 sm:p-5 space-y-3.5 rounded-b-none sm:rounded-[4px]"
+        className="ts-card w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-[#F6F3EB] p-4 sm:p-5 space-y-3.5 rounded-b-none sm:rounded-[4px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2 border-b-2 border-[#161614] pb-2.5">
@@ -134,7 +134,7 @@ export const StudioPostDetailModal = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup detail postingan"
-            className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={2.5} aria-hidden="true" />
           </button>
@@ -159,16 +159,18 @@ export const StudioPostDetailModal = ({
             />
           </div>
         ) : (
-          <div className="border-2 border-[#161614] rounded-[4px] bg-[#161614] overflow-hidden flex items-center justify-center max-h-[280px]">
+          <div className="aspect-video w-full max-h-[280px] border-2 border-[#161614] rounded-[4px] bg-[#161614] overflow-hidden flex items-center justify-center">
             {post.thumbnailUrl ? (
               <img
                 src={post.thumbnailUrl}
                 alt={post.title}
-                className="w-full max-h-[280px] object-contain bg-[#161614]"
+                width={480}
+                height={270}
+                className="w-full h-full object-contain bg-[#161614]"
               />
             ) : (
               <div
-                className="h-44 w-full flex items-center justify-center text-[#161614]"
+                className="h-full w-full flex items-center justify-center text-[#161614]"
                 style={{ backgroundColor: PLATFORM_META[plat].soft }}
               >
                 <StudioPlatformIcon platform={plat} size={32} />
@@ -182,10 +184,10 @@ export const StudioPostDetailModal = ({
           {metrics.map((m) => (
             <div
               key={m.label}
-              className="ts-card-flat p-2.5"
+              className="rounded-[3px] border border-[#161614] p-2.5"
               style={{ backgroundColor: m.bg }}
             >
-              <p className="text-[10px] font-black uppercase text-[#42423D] inline-flex items-center gap-1">
+              <p className="text-[10.5px] font-black text-[#42423D] inline-flex items-center gap-1">
                 <m.icon size={11} aria-hidden="true" />
                 <span>{m.label}</span>
               </p>
@@ -197,7 +199,7 @@ export const StudioPostDetailModal = ({
         </div>
 
         <div
-          className="ts-card-flat px-3 py-2 flex items-center justify-between text-xs"
+          className="rounded-[4px] border-2 border-[#161614] px-3 py-2 flex items-center justify-between text-xs"
           style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
         >
           <span className="font-bold text-[#D4E8CE]">Engagement Rate</span>
@@ -206,11 +208,11 @@ export const StudioPostDetailModal = ({
           </span>
         </div>
 
-        {/* Caption untuk Instagram / TikTok (Threads sudah tampil utuh di kartu native atas) */}
+        {/* Caption untuk Instagram / TikTok (tanpa nested scroll) */}
         {post.caption && !isThreads && (
-          <div className="ts-card-flat p-3 bg-[#FFFFFF] space-y-1">
-            <p className="text-[10px] font-black uppercase text-[#0B4F19]">Caption</p>
-            <p className="text-xs text-[#161614] whitespace-pre-line leading-relaxed max-h-36 overflow-y-auto">
+          <div className="border-t-2 border-[#161614]/15 pt-3 space-y-1">
+            <p className="text-[11px] font-black text-[#0B4F19]">Caption</p>
+            <p className="text-xs text-[#161614] whitespace-pre-line leading-relaxed">
               {post.caption}
             </p>
           </div>
@@ -230,7 +232,7 @@ export const StudioPostDetailModal = ({
                   setSaving(false);
                 }
               }}
-              className={`ts-btn min-h-[42px] px-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+              className={`ts-btn min-h-[44px] px-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                 alreadySaved ? "bg-[#C8E6C3]" : "bg-[#F6D658]"
               }`}
             >
@@ -248,7 +250,7 @@ export const StudioPostDetailModal = ({
             href={post.permalink}
             target="_blank"
             rel="noopener noreferrer"
-            className="ts-btn ts-btn-primary min-h-[42px] px-3 text-xs inline-flex items-center justify-center gap-1.5"
+            className="ts-btn ts-btn-primary min-h-[44px] px-3 text-xs inline-flex items-center justify-center gap-1.5"
           >
             <span>
               {isThreads ? "Buka di Threads" : isTikTok ? "Buka di TikTok" : "Buka di Instagram"}

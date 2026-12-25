@@ -7,6 +7,7 @@ import {
   Loader2,
   MessageCircle,
   Play,
+  RefreshCw,
   Repeat2,
   Send,
   Share2,
@@ -243,17 +244,19 @@ export const ThreadsPostCover = ({
           {hasMedia && (
             <div
               className={`relative w-full rounded-[8px] border border-[#E5E5E5] overflow-hidden bg-[#F5F5F5] shrink-0 ${
-                full ? "mt-2.5" : "mt-1.5"
+                full ? "mt-2.5 aspect-[16/10] max-h-[300px]" : "mt-1.5"
               }`}
             >
               <img
                 src={thumbnailUrl}
                 alt={text || `Lampiran utas ${cleanUsername}`}
+                width={480}
+                height={full ? 300 : compact ? 56 : 78}
                 loading="lazy"
                 onError={() => setMediaFailed(true)}
                 className={
                   full
-                    ? "w-full max-h-[300px] object-contain bg-[#F7F7F7]"
+                    ? "w-full h-full object-contain bg-[#F7F7F7]"
                     : compact
                       ? "w-full h-[50px] sm:h-[56px] object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       : "w-full h-[72px] sm:h-[78px] object-cover group-hover:scale-[1.03] transition-transform duration-200"
@@ -322,6 +325,8 @@ interface StudioMetaLiveCardProps {
   posts: MetaLivePost[];
   loading: boolean;
   connected: boolean;
+  error?: string;
+  onRetry?: () => void;
   insightsAvailable: boolean;
   title?: string;
   username?: string;
@@ -336,6 +341,8 @@ export const StudioMetaLiveCard = ({
   posts,
   loading,
   connected,
+  error,
+  onRetry,
   insightsAvailable,
   title = "Galeri Postingan Live",
   username = "tanabrew.tm",
@@ -351,7 +358,25 @@ export const StudioMetaLiveCard = ({
   const [expanded, setExpanded] = useState(false);
 
   if (!loading && !connected && posts.length === 0) {
-    return null;
+    if (!error) return null;
+    return (
+      <section className="ts-card p-4 bg-[#F3C1C1] flex flex-wrap items-center justify-between gap-3" role="alert">
+        <div className="space-y-0.5 min-w-0">
+          <h2 className="text-xs sm:text-sm font-black text-[#161614]">{title}</h2>
+          <p className="text-xs font-bold text-[#161614]">{error}</p>
+        </div>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="ts-btn min-h-[40px] px-3.5 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>Coba Lagi</span>
+          </button>
+        )}
+      </section>
+    );
   }
 
   const sorted =
@@ -371,12 +396,13 @@ export const StudioMetaLiveCard = ({
           {title} ({posts.length})
         </h2>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           {insightsAvailable && (
             <button
               type="button"
+              aria-pressed={sortBy === "views"}
               onClick={() => setSortBy("views")}
-              className={`ts-btn h-7 px-2 text-[10px] cursor-pointer ${
+              className={`ts-btn min-h-[36px] px-2.5 text-xs cursor-pointer ${
                 sortBy === "views" ? "bg-[#A5E8F5] ts-btn-active" : "bg-[#FFFFFF]"
               }`}
             >
@@ -385,8 +411,9 @@ export const StudioMetaLiveCard = ({
           )}
           <button
             type="button"
+            aria-pressed={sortBy === "likes"}
             onClick={() => setSortBy("likes")}
-            className={`ts-btn h-7 px-2 text-[10px] cursor-pointer ${
+            className={`ts-btn min-h-[36px] px-2.5 text-xs cursor-pointer ${
               sortBy === "likes" ? "bg-[#F4B6C2] ts-btn-active" : "bg-[#FFFFFF]"
             }`}
           >
@@ -394,8 +421,9 @@ export const StudioMetaLiveCard = ({
           </button>
           <button
             type="button"
+            aria-pressed={sortBy === "latest"}
             onClick={() => setSortBy("latest")}
-            className={`ts-btn h-7 px-2 text-[10px] cursor-pointer ${
+            className={`ts-btn min-h-[36px] px-2.5 text-xs cursor-pointer ${
               sortBy === "latest" ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
             }`}
           >
@@ -405,7 +433,7 @@ export const StudioMetaLiveCard = ({
             type="button"
             disabled={loading}
             onClick={() => onChangeLimit(postLimit === 12 ? 24 : 12)}
-            className="ts-btn h-7 px-2 text-[10px] bg-[#F6F3EB] cursor-pointer disabled:opacity-60"
+            className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#F6F3EB] cursor-pointer disabled:opacity-60"
           >
             {postLimit === 12 ? "Muat 24" : "12 Post"}
           </button>
@@ -463,6 +491,8 @@ export const StudioMetaLiveCard = ({
                           <img
                             src={post.thumbnailUrl}
                             alt={post.title}
+                            width={260}
+                            height={192}
                             loading="lazy"
                             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                           />
@@ -539,7 +569,7 @@ export const StudioMetaLiveCard = ({
               <button
                 type="button"
                 onClick={() => setExpanded((prev) => !prev)}
-                className="ts-btn h-9 px-4 bg-[#F6F3EB] text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="ts-btn min-h-[44px] px-4 bg-[#F6F3EB] text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 {expanded ? (
                   <>

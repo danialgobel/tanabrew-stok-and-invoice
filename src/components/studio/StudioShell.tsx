@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -46,16 +46,27 @@ export const StudioShell = ({
 }: StudioShellProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
   const handleNav = (id: StudioSection) => {
     triggerHaptic(8);
     onSelectSection(id);
     setMobileMenuOpen(false);
   };
 
+  const showBreadcrumb = Boolean(breadcrumb && breadcrumb.trim() !== title.trim());
+
   return (
-    <div className="ts-scope flex min-h-screen w-full overflow-x-hidden">
+    <div className="ts-scope flex min-h-[100dvh] w-full overflow-x-clip">
       {/* Sidebar Desktop Editorial */}
-      <aside className="hidden lg:flex sticky top-0 h-screen w-64 shrink-0 flex-col justify-between border-r-2 border-[#161614] bg-[#FFFFFF] p-4">
+      <aside className="hidden lg:flex sticky top-0 h-[100dvh] overflow-y-auto w-64 shrink-0 flex-col justify-between gap-4 border-r-2 border-[#161614] bg-[#FFFFFF] p-4">
         <div className="space-y-4">
           <div className="border-2 border-[#161614] rounded-[4px] bg-[#0B4F19] p-3 shadow-[3px_3px_0px_#161614] flex items-center gap-2.5">
             <img
@@ -66,11 +77,11 @@ export const StudioShell = ({
               className="h-11 w-11 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
             />
             <div className="min-w-0">
-              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#D4E8CE]">
-                Ruang Kerja
-              </p>
               <p className="text-sm font-black leading-tight text-[#F6F3EB] whitespace-nowrap">
                 Tanabrew Studio
+              </p>
+              <p className="text-[11px] font-bold text-[#D4E8CE] mt-0.5 truncate">
+                Manajemen Konten
               </p>
             </div>
           </div>
@@ -78,7 +89,7 @@ export const StudioShell = ({
           <button
             type="button"
             onClick={onBackToTools}
-            className="ts-btn w-full min-h-[40px] bg-[#F6F3EB] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="ts-btn w-full min-h-[44px] bg-[#F6F3EB] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Kembali ke Tools</span>
@@ -92,7 +103,8 @@ export const StudioShell = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
-                  className={`ts-btn w-full min-h-[42px] px-3 py-2 text-left text-xs flex items-center gap-2.5 cursor-pointer ${
+                  aria-current={active ? "page" : undefined}
+                  className={`ts-btn w-full min-h-[44px] px-3 py-2 text-left text-xs flex items-center gap-2.5 cursor-pointer ${
                     active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
                   }`}
                 >
@@ -112,14 +124,14 @@ export const StudioShell = ({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Mobile */}
-        <header className="lg:hidden sticky top-0 z-30 border-b-2 border-[#161614] bg-[#FFFFFF] px-3 py-2.5 flex items-center justify-between gap-2">
+        {/* Header Tunggal Responsif (satu H1 untuk HP & Desktop) */}
+        <header className="sticky top-0 lg:static z-30 border-b-2 border-[#161614] bg-[#FFFFFF] lg:bg-[#FBF9F4] px-3 py-2.5 lg:px-6 lg:py-3.5 flex items-center lg:items-end justify-between gap-2 lg:gap-4">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onBackToTools}
               aria-label="Kembali ke Tools"
-              className="ts-btn h-10 w-10 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer shrink-0"
+              className="lg:hidden ts-btn h-11 w-11 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <ArrowLeft size={16} strokeWidth={2.5} aria-hidden="true" />
             </button>
@@ -128,13 +140,18 @@ export const StudioShell = ({
               alt="Logo Tanabrew"
               width={36}
               height={36}
-              className="h-9 w-9 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
+              className="lg:hidden h-9 w-9 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
             />
             <div className="min-w-0">
-              <p className="text-sm font-black leading-tight text-[#161614] truncate">
+              {showBreadcrumb && (
+                <p className="hidden lg:block text-[11px] font-extrabold text-[#0B4F19] mb-0.5">
+                  Tanabrew Studio / {breadcrumb}
+                </p>
+              )}
+              <h1 className="text-sm lg:text-2xl font-black leading-tight lg:tracking-tight text-[#161614] truncate">
                 {title}
-              </p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#0B4F19] truncate">
+              </h1>
+              <p className="lg:hidden text-[11px] font-bold text-[#0B4F19] truncate">
                 Tanabrew Studio
               </p>
             </div>
@@ -144,24 +161,19 @@ export const StudioShell = ({
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Buka semua menu Studio"
-            className="ts-btn h-10 px-2.5 bg-[#F6D658] inline-flex items-center gap-1 text-xs cursor-pointer shrink-0"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="studio-mobile-drawer"
+            className="lg:hidden ts-btn h-11 px-3 bg-[#F6D658] inline-flex items-center gap-1.5 text-xs cursor-pointer shrink-0"
           >
             <Menu size={16} strokeWidth={2.5} aria-hidden="true" />
             <span>Menu</span>
           </button>
-        </header>
 
-        {/* Header Desktop */}
-        <header className="hidden lg:flex items-end justify-between gap-4 border-b-2 border-[#161614] bg-[#FBF9F4] px-6 py-3.5">
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#0B4F19]">
-              Tanabrew Studio{breadcrumb ? ` / ${breadcrumb}` : ""}
-            </p>
-            <h1 className="text-2xl font-black tracking-tight text-[#161614] mt-0.5 truncate">
-              {title}
-            </h1>
-          </div>
-          {headerActions && <div className="flex flex-wrap items-center gap-2 shrink-0">{headerActions}</div>}
+          {headerActions && (
+            <div className="hidden lg:flex flex-wrap items-center gap-2 shrink-0">
+              {headerActions}
+            </div>
+          )}
         </header>
 
         {/* Mobile header actions row (ramping agar KPI langsung terlihat above-the-fold) */}
@@ -191,6 +203,7 @@ export const StudioShell = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleNav(item.id)}
+                    aria-current={active ? "page" : undefined}
                     className={`ts-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] cursor-pointer ${
                       active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
                     }`}
@@ -205,11 +218,12 @@ export const StudioShell = ({
           document.body
         )}
 
-      {/* Drawer Menu Lengkap Mobile Portal (termasuk Performa & Pengaturan) */}
+      {/* Drawer Menu Lengkap Mobile Portal (termasuk Arsip & Pengaturan) */}
       {mobileMenuOpen &&
         typeof document !== "undefined" &&
         createPortal(
           <div
+            id="studio-mobile-drawer"
             className="lg:hidden fixed inset-0 z-[130] bg-[#161614]/60 flex justify-end"
             onClick={() => setMobileMenuOpen(false)}
             role="dialog"
@@ -217,7 +231,7 @@ export const StudioShell = ({
             aria-label="Semua Menu Tanabrew Studio"
           >
             <div
-              className="w-72 max-w-[85vw] h-full border-l-2 border-[#161614] bg-[#F6F3EB] p-4 flex flex-col justify-between"
+              className="w-72 max-w-[85vw] h-[100dvh] overflow-y-auto border-l-2 border-[#161614] bg-[#F6F3EB] p-4 flex flex-col justify-between gap-4"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="space-y-3">
@@ -227,7 +241,7 @@ export const StudioShell = ({
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
                     aria-label="Tutup menu"
-                    className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                    className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
                   >
                     <X size={16} strokeWidth={2.5} aria-hidden="true" />
                   </button>
@@ -241,6 +255,7 @@ export const StudioShell = ({
                         key={item.id}
                         type="button"
                         onClick={() => handleNav(item.id)}
+                        aria-current={active ? "page" : undefined}
                         className={`ts-btn w-full min-h-[44px] px-3 py-2 text-left text-xs flex items-center gap-2.5 cursor-pointer ${
                           active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
                         }`}

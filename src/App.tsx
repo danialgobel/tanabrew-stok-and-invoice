@@ -89,7 +89,7 @@ const AppRoutes = () => {
     return () => window.removeEventListener("tanabrew:sidebar-state-change" as any, handleSidebarChange);
   }, []);
 
-  // Global PriceList Modal state — listens to 5-tap logo event from ANY page
+  // Global PriceList Modal state: listens to 5-tap logo event from ANY page
   const [showPriceListModal, setShowPriceListModal] = useState(false);
   useEffect(() => {
     const handleOpenPricelist = () => setShowPriceListModal(true);

@@ -988,7 +988,7 @@
 .ts-scope {
   background-color: #f6f3eb;
   color: #161614;
-  min-height: 100vh;
+  min-height: 100dvh;
   color-scheme: light;
   --background: 44 38% 95%;
   --foreground: 60 5% 8%;
@@ -1036,7 +1036,21 @@
   box-shadow: 3px 3px 0px #161614;
   font-weight: 800;
   color: #161614;
+  cursor: pointer;
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.ts-btn:disabled {
+  cursor: not-allowed;
+}
+
+.ts-btn:focus-visible,
+.ts-scope a:focus-visible,
+.ts-scope button:focus-visible,
+.ts-scope select:focus-visible,
+.ts-scope [tabindex]:focus-visible {
+  outline: 2px solid #0b4f19;
+  outline-offset: 2px;
 }
 
 .ts-btn-primary {
@@ -1137,6 +1151,7 @@
   .ts-btn,
   .ts-btn:hover:not(:disabled),
   .ts-btn:active:not(:disabled),
+  .ts-scope button:not(:disabled):not([data-no-press]):active,
   .ts-stagger,
   .ts-liquid-fill,
   .ts-transition-overlay,

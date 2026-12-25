@@ -464,7 +464,7 @@ export const deleteContentVariant = async (
   });
 };
 
-// === ASSET LINKS (Drive/Canva/Figma — hemat kuota Firebase Storage) ===
+// === ASSET LINKS (Drive/Canva/Figma, hemat kuota Firebase Storage) ===
 export const loadContentAssets = async (contentId: string): Promise<ContentAssetLink[]> => {
   const q = query(
     collection(db, STUDIO_COLLECTIONS.assets),

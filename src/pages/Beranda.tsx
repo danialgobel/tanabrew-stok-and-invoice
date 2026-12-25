@@ -125,7 +125,7 @@ const Beranda = () => {
       const next = prev + 1;
       if (next >= 5) {
         triggerHaptic(20);
-        // Dispatch global event — handled by App.tsx PriceListManagerModal
+        // Dispatch global event for App.tsx PriceListManagerModal
         window.dispatchEvent(new CustomEvent("tanabrew:open-pricelist-modal"));
         return 0;
       }
@@ -1518,7 +1518,7 @@ const Beranda = () => {
               </button>
             </div>
 
-            {/* Mobile Quick Actions — tepat di bawah kartu profil pengguna */}
+            {/* Mobile Quick Actions tepat di bawah kartu profil pengguna */}
             <div className="lg:hidden grid grid-cols-2 gap-3 order-2">
               <button
                 type="button"

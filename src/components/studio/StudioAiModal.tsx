@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, Plus, Sparkles, X } from "lucide-react";
+import { Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
 import { PLATFORM_META, type StudioPlatform } from "@/types/studio";
 import { StudioPlatformIcon } from "./StudioBadges";
 import { triggerHaptic } from "@/lib/haptics";
@@ -150,7 +150,7 @@ export const StudioAiModal = ({
       aria-label={titleLabel}
     >
       <div
-        className="ts-card w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-[#F6F3EB] p-5 space-y-4 rounded-b-none sm:rounded-[4px]"
+        className="ts-card w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-[#F6F3EB] p-5 space-y-4 rounded-b-none sm:rounded-[4px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b-2 border-[#161614] pb-3">
@@ -164,21 +164,22 @@ export const StudioAiModal = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
+            className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Pilih platform">
             {(["instagram", "tiktok", "threads", "facebook"] as StudioPlatform[]).map((pid) => (
               <button
                 key={pid}
                 type="button"
+                aria-pressed={platform === pid}
                 onClick={() => setPlatform(pid)}
                 style={{ backgroundColor: platform === pid ? PLATFORM_META[pid].bg : "#FFFFFF" }}
-                className={`ts-btn min-h-[40px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`ts-btn min-h-[44px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                   platform === pid ? "ts-btn-active" : ""
                 }`}
               >
@@ -221,7 +222,11 @@ export const StudioAiModal = ({
               </>
             ) : (
               <>
-                <Sparkles size={15} strokeWidth={2.4} aria-hidden="true" />
+                {mode === "idea" ? (
+                  <Lightbulb size={15} strokeWidth={2.4} aria-hidden="true" />
+                ) : (
+                  <PenLine size={15} strokeWidth={2.4} aria-hidden="true" />
+                )}
                 <span>Buat Saran</span>
               </>
             )}
@@ -229,7 +234,7 @@ export const StudioAiModal = ({
         </form>
 
         {errorMsg && (
-          <div className="ts-card-flat bg-[#F3C1C1] p-3 text-xs font-bold text-[#161614]">
+          <div role="alert" className="ts-card-flat bg-[#F3C1C1] p-3 text-xs font-bold text-[#161614]">
             {errorMsg}
           </div>
         )}
@@ -248,7 +253,7 @@ export const StudioAiModal = ({
                       onApplyIdea(idea, platform);
                       setIdeas((prev) => prev.filter((_, i) => i !== idx));
                     }}
-                    className="ts-btn min-h-[38px] px-3 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    className="ts-btn min-h-[44px] px-3.5 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
                     <span>Simpan ke Bank Ide</span>
@@ -297,7 +302,7 @@ export const StudioAiModal = ({
                 onApplyBrief(briefResult);
                 onClose();
               }}
-              className="ts-btn w-full min-h-[42px] bg-[#C8E6C3] text-xs cursor-pointer mt-2"
+              className="ts-btn w-full min-h-[44px] bg-[#C8E6C3] text-xs cursor-pointer mt-2"
             >
               Masukkan ke Brief Konten
             </button>
@@ -324,7 +329,7 @@ export const StudioAiModal = ({
                 onApplyCaption(captionResult);
                 onClose();
               }}
-              className="ts-btn w-full min-h-[42px] bg-[#C8E6C3] text-xs cursor-pointer mt-2"
+              className="ts-btn w-full min-h-[44px] bg-[#C8E6C3] text-xs cursor-pointer mt-2"
             >
               Pakai Caption Ini
             </button>

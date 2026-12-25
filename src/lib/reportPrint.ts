@@ -450,7 +450,7 @@ const openPrintWindow = (title: string, bodyHtml: string, reportWindow?: ReportW
 export const printInvoiceReport = ({ invoices, periodLabel, filterLabel, printedBy, roleLabel, division, sortDirection = "asc" }: PrintInvoiceReportInput, reportWindow?: ReportWindow) => {
   const summary = invoiceSummary(invoices);
   const title = division && division !== "Semua"
-    ? `LAPORAN INVOICE — DIVISI ${division.toUpperCase()}`
+    ? `LAPORAN INVOICE: DIVISI ${division.toUpperCase()}`
     : "LAPORAN INVOICE TANABREW";
   const bodyHtml = `
     ${headerHtml(title, { periodLabel, filterLabel, printedBy, roleLabel, division })}
@@ -472,7 +472,7 @@ export const printInvoiceReport = ({ invoices, periodLabel, filterLabel, printed
 export const printStockReport = ({ products, filterLabel, printedBy, roleLabel, division }: PrintStockReportInput, reportWindow?: ReportWindow) => {
   const summary = stockSummary(products);
   const title = division && division !== "Semua"
-    ? `LAPORAN STOK — DIVISI ${division.toUpperCase()}`
+    ? `LAPORAN STOK: DIVISI ${division.toUpperCase()}`
     : "LAPORAN STOK TANABREW";
   const bodyHtml = `
     ${headerHtml(title, { filterLabel, printedBy, roleLabel, division })}
@@ -514,7 +514,7 @@ export const printTanabrewReport = ({
     return total === 0 || (total > 0 && total <= 3);
   });
   const title = division && division !== "Semua"
-    ? `LAPORAN GABUNGAN — DIVISI ${division.toUpperCase()}`
+    ? `LAPORAN GABUNGAN: DIVISI ${division.toUpperCase()}`
     : "LAPORAN GABUNGAN TANABREW";
   const bodyHtml = `
     ${headerHtml(title, { periodLabel, printedBy, roleLabel, division })}
@@ -573,7 +573,7 @@ export const printMonthlyProductsReport = ({
   roleLabel,
 }: PrintMonthlyProductsReportInput, reportWindow?: ReportWindow) => {
   const bodyHtml = `
-    ${headerHtml(`LAPORAN PRODUK TERJUAL — ${monthLabel.toUpperCase()}`, {
+    ${headerHtml(`LAPORAN PRODUK TERJUAL (${monthLabel.toUpperCase()})`, {
       periodLabel: monthLabel,
       filterLabel: `Rekapitulasi Kuantitas Penjualan Barang (${monthLabel})`,
       printedBy,

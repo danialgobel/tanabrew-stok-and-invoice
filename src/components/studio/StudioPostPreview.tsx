@@ -119,6 +119,8 @@ export const StudioPostPreview = ({
           <iframe
             src={parsed.embedUrl}
             title={`Preview Instagram ${title}`}
+            width={IG_BASE_WIDTH}
+            height={rawIframeHeight}
             loading="lazy"
             sandbox="allow-scripts allow-same-origin allow-popups"
             referrerPolicy="no-referrer-when-downgrade"
@@ -131,16 +133,16 @@ export const StudioPostPreview = ({
             }}
           />
         </div>
-        <div className="border-t-2 border-[#161614] bg-[#FCE8EC] px-2.5 py-1 flex items-center justify-between gap-2 text-[10px] font-black text-[#161614]">
+        <div className="border-t-2 border-[#161614] bg-[#FCE8EC] px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-black text-[#161614]">
           <span className="truncate">Instagram</span>
           <a
             href={parsed.cleanUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 hover:underline shrink-0"
+            className="min-h-[36px] px-2 inline-flex items-center gap-1 hover:underline shrink-0"
           >
             <span>Buka</span>
-            <ExternalLink size={10} aria-hidden="true" />
+            <ExternalLink size={11} aria-hidden="true" />
           </a>
         </div>
       </div>
@@ -166,16 +168,18 @@ export const StudioPostPreview = ({
               <img
                 src={tikTokMeta.thumbnailUrl}
                 alt={tikTokMeta.title || `Thumbnail TikTok ${title}`}
+                width={320}
+                height={142}
                 loading="lazy"
                 className="w-full h-[142px] object-cover bg-[#FFFFFF]"
               />
-              <div className="border-t-2 border-[#161614] px-2.5 py-1 flex items-center justify-between gap-1 text-[10px] font-black text-[#161614]">
+              <div className="border-t-2 border-[#161614] px-2.5 py-1.5 flex items-center justify-between gap-1 text-[11px] font-black text-[#161614]">
                 <span className="truncate">
                   {tikTokMeta.authorName ? `@${tikTokMeta.authorName}` : "TikTok"}
                 </span>
                 <span className="inline-flex items-center gap-0.5 shrink-0 text-[#0B4F19]">
                   <span>Buka</span>
-                  <ExternalLink size={10} aria-hidden="true" />
+                  <ExternalLink size={11} aria-hidden="true" />
                 </span>
               </div>
             </a>
@@ -189,11 +193,13 @@ export const StudioPostPreview = ({
               <img
                 src={tikTokMeta.thumbnailUrl}
                 alt={tikTokMeta.title || `Thumbnail TikTok ${title}`}
+                width={64}
+                height={80}
                 loading="lazy"
                 className="shrink-0 h-20 w-16 object-cover border-2 border-[#161614] rounded-[3px] bg-[#FFFFFF]"
               />
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#161614]">
+                <p className="text-[11px] font-extrabold text-[#161614]">
                   TikTok {tikTokMeta.authorName ? `· @${tikTokMeta.authorName}` : ""}
                 </p>
                 <p className="text-xs font-bold text-[#161614] line-clamp-2">
@@ -211,10 +217,10 @@ export const StudioPostPreview = ({
             href={parsed.cleanUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] font-black text-[#161614] hover:bg-[#D1F2F9]"
+            className="min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#161614] hover:bg-[#D1F2F9]"
           >
             <span className="truncate">Buka TikTok</span>
-            <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+            <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
           </a>
         )}
       </div>
@@ -233,10 +239,10 @@ export const StudioPostPreview = ({
       href={parsed.cleanUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="border-2 border-[#161614] rounded-[4px] bg-[#FBF9F4] hover:bg-[#F6F3EB] px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] font-black text-[#161614]"
+      className="min-h-[40px] border-2 border-[#161614] rounded-[4px] bg-[#FBF9F4] hover:bg-[#F6F3EB] px-3 py-2 flex items-center justify-between gap-2 text-xs font-black text-[#161614]"
     >
       <span className="truncate">{label}</span>
-      <ExternalLink size={12} className="shrink-0 text-[#0B4F19]" aria-hidden="true" />
+      <ExternalLink size={13} className="shrink-0 text-[#0B4F19]" aria-hidden="true" />
     </a>
   );
 };

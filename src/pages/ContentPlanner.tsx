@@ -96,8 +96,10 @@ const ContentPlanner = () => {
   const [section, setSection] = useState<StudioSection>("dashboard");
   const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
   const [workspaceStatusFilter, setWorkspaceStatusFilter] = useState<"all" | ContentStatus>("all");
+  const [workspaceQuickFilter, setWorkspaceQuickFilter] = useState<"all" | "overdue" | "unassigned">("all");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [partialLoadWarning, setPartialLoadWarning] = useState("");
 
   const [settings, setSettings] = useState<StudioSettingsType>(DEFAULT_SETTINGS);
   const [members, setMembers] = useState<StudioMember[]>([]);
@@ -234,9 +236,12 @@ const ContentPlanner = () => {
         });
       }
     } catch {
+      const networkError =
+        "Gagal menghubungi server sinkronisasi. Periksa koneksi internet lalu coba lagi.";
       setMetaLive({
         loading: false,
         connected: false,
+        error: networkError,
         account: null,
         insightsAvailable: false,
         dailyInsights: [],
@@ -245,6 +250,7 @@ const ContentPlanner = () => {
       setThreadsLive({
         loading: false,
         connected: false,
+        error: networkError,
         account: null,
         insightsAvailable: false,
         dailyInsights: [],
@@ -254,6 +260,7 @@ const ContentPlanner = () => {
         loading: false,
         connected: false,
         authUrl: prev.authUrl || "",
+        error: networkError,
         account: null,
         insightsAvailable: false,
         dailyInsights: [],
@@ -272,25 +279,48 @@ const ContentPlanner = () => {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     setLoadError("");
+    setPartialLoadWarning("");
     try {
-      const [sRes, mRes, iRes, cpRes, ctRes, vRes, lRes, pRes] = await Promise.all([
-        loadStudioSettings(),
-        loadStudioMembers().catch(() => []),
-        loadStudioIdeas().catch(() => []),
-        loadStudioCampaigns().catch(() => []),
-        loadStudioContents().catch(() => []),
-        loadStudioVariants().catch(() => []),
-        loadStudioLogs().catch(() => []),
-        loadStudioPerformance().catch(() => []),
-      ]);
+      const sRes = await loadStudioSettings();
       setSettings(sRes);
-      setMembers(mRes);
-      setIdeas(iRes);
-      setCampaigns(cpRes);
-      setContents(ctRes);
-      setVariants(vRes);
-      setLogs(lRes);
-      setPerformance(pRes);
+
+      const loaders = [
+        { name: "Tim", run: loadStudioMembers },
+        { name: "Bank Ide", run: loadStudioIdeas },
+        { name: "Kampanye", run: loadStudioCampaigns },
+        { name: "Produksi", run: loadStudioContents },
+        { name: "Variasi Platform", run: loadStudioVariants },
+        { name: "Aktivitas", run: loadStudioLogs },
+        { name: "Performa", run: loadStudioPerformance },
+      ] as const;
+
+      const settled = await Promise.allSettled(loaders.map((item) => item.run()));
+      const failedNames: string[] = [];
+
+      const pick = <T,>(idx: number, fallback: T): T => {
+        const res = settled[idx];
+        if (res.status === "fulfilled") return res.value as T;
+        failedNames.push(loaders[idx].name);
+        return fallback;
+      };
+
+      setMembers(pick<StudioMember[]>(0, []));
+      setIdeas(pick<StudioIdea[]>(1, []));
+      setCampaigns(pick<StudioCampaign[]>(2, []));
+      setContents(pick<StudioContent[]>(3, []));
+      setVariants(pick<ContentVariant[]>(4, []));
+      setLogs(pick<ContentActivityLog[]>(5, []));
+      setPerformance(pick<ContentPerformance[]>(6, []));
+
+      if (failedNames.length === loaders.length) {
+        setLoadError(
+          "Gagal memuat seluruh koleksi Tanabrew Studio dari Firestore. Periksa koneksi atau aturan akses akun."
+        );
+      } else if (failedNames.length > 0) {
+        setPartialLoadWarning(
+          `Sebagian data gagal dimuat (${failedNames.join(", ")}). Coba muat ulang agar data lengkap.`
+        );
+      }
     } catch (err) {
       console.error("[TanabrewStudio] Gagal memuat data:", err);
       setLoadError(
@@ -857,7 +887,7 @@ const ContentPlanner = () => {
         <button
           type="button"
           onClick={() => setPerfModal({ open: true, editing: null })}
-          className="ts-btn min-h-[42px] px-3.5 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+          className="ts-btn min-h-[44px] px-3.5 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
           <span>Catat Postingan</span>
@@ -867,9 +897,10 @@ const ContentPlanner = () => {
           onClick={() => {
             setSelectedContentId(null);
             setWorkspaceStatusFilter("all");
+            setWorkspaceQuickFilter("all");
             setSection("workspace");
           }}
-          className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+          className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
           <span>Buat Brief</span>
@@ -885,11 +916,11 @@ const ContentPlanner = () => {
         if (sec !== "workspace") {
           setSelectedContentId(null);
           setWorkspaceStatusFilter("all");
+          setWorkspaceQuickFilter("all");
         }
       }}
       onBackToTools={() => navigate("/tools")}
       title={SECTION_TITLES[section]}
-      breadcrumb={SECTION_TITLES[section]}
       headerActions={headerActions}
     >
       {loading ? (
@@ -898,18 +929,34 @@ const ContentPlanner = () => {
           <p className="text-sm font-black text-[#161614]">Memuat data Tanabrew Studio...</p>
         </div>
       ) : loadError ? (
-        <div className="ts-card p-6 bg-[#F3C1C1] space-y-3">
+        <div className="ts-card p-6 bg-[#F3C1C1] space-y-3" role="alert">
           <p className="text-sm font-black">{loadError}</p>
           <button
             type="button"
             onClick={() => void fetchAll()}
-            className="ts-btn bg-[#FFFFFF] px-4 py-2 text-xs cursor-pointer"
+            className="ts-btn min-h-[44px] bg-[#FFFFFF] px-4 py-2 text-xs cursor-pointer"
           >
             Coba Muat Ulang
           </button>
         </div>
       ) : (
         <>
+          {partialLoadWarning && (
+            <div
+              role="alert"
+              className="ts-card-flat mb-4 p-3 bg-[#F6D658] flex flex-wrap items-center justify-between gap-2"
+            >
+              <p className="text-xs font-black text-[#161614]">{partialLoadWarning}</p>
+              <button
+                type="button"
+                onClick={() => void fetchAll()}
+                className="ts-btn min-h-[36px] bg-[#FFFFFF] px-3 text-xs cursor-pointer"
+              >
+                Muat Ulang
+              </button>
+            </div>
+          )}
+
           {section === "dashboard" && (
             <StudioDashboard
               currentUid={actor.uid}
@@ -931,12 +978,20 @@ const ContentPlanner = () => {
               onNavigate={setSection}
               onNavigateWorkspaceStatus={(status) => {
                 setSelectedContentId(null);
+                setWorkspaceQuickFilter("all");
                 setWorkspaceStatusFilter(status);
+                setSection("workspace");
+              }}
+              onNavigateWorkspaceQuickFilter={(quick) => {
+                setSelectedContentId(null);
+                setWorkspaceStatusFilter("all");
+                setWorkspaceQuickFilter(quick);
                 setSection("workspace");
               }}
               onCreateContent={() => {
                 setSelectedContentId(null);
                 setWorkspaceStatusFilter("all");
+                setWorkspaceQuickFilter("all");
                 setSection("workspace");
               }}
               onCreateIdea={() => setSection("ideas")}
@@ -972,6 +1027,8 @@ const ContentPlanner = () => {
               currentUser={actor}
               selectedContentId={selectedContentId}
               initialStatusFilter={workspaceStatusFilter}
+              quickFilter={workspaceQuickFilter}
+              onClearQuickFilter={() => setWorkspaceQuickFilter("all")}
               onSelectContent={setSelectedContentId}
               onCreateContent={(title) => handleCreateContent(title)}
               onUpdateContent={handleUpdateContent}

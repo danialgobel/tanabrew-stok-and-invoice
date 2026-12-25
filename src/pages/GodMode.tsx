@@ -179,7 +179,7 @@ const GodMode = () => {
     void runHealthScan();
   }, []);
 
-  // 1. Users Management — Bulletproof Multi-Tier User Discovery
+  // 1. Users Management: Multi-tier user discovery
   const loadUsers = async () => {
     setLoadingUsers(true);
     addLog("Mengambil data akun pengguna dari server...", "info");

@@ -1,5 +1,18 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Check, Search, X } from "lucide-react";
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * 1. Tab Pill Glide: Indikator latar aktif meluncur halus antar tab (240ms ease-out).
@@ -65,14 +78,30 @@ export function TabPillGlide<T extends string>({
     };
   }, [value, options.length, size, scrollable]);
 
+  const reduced = prefersReducedMotion();
+
   const heightClass =
     size === "xs"
-      ? "h-7 px-2 text-[10px] gap-1"
+      ? "min-h-[36px] sm:h-8 px-2.5 text-[11px] gap-1"
       : size === "lg"
         ? "min-h-[44px] h-11 px-2.5 sm:px-4 text-xs sm:text-[13px] gap-1.5 sm:gap-2"
         : size === "md"
-          ? "h-9 sm:h-10 px-3 text-xs gap-1.5"
-          : "h-9 px-3 text-xs gap-1";
+          ? "min-h-[42px] sm:h-10 px-3 text-xs gap-1.5"
+          : "min-h-[40px] h-10 px-3 text-xs gap-1";
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (options.length === 0) return;
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % options.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + options.length) % options.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = options.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextOpt = options[nextIdx];
+    onChange(nextOpt.id);
+    btnRefs.current[nextOpt.id]?.focus();
+  };
 
   return (
     <div
@@ -96,13 +125,14 @@ export function TabPillGlide<T extends string>({
             width: `${pill.width}px`,
             transform: `translate3d(${pill.left}px, 0, 0)`,
             backgroundColor: activeBg,
-            transition:
-              "transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
-            willChange: "transform",
+            transition: reduced
+              ? "none"
+              : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+            willChange: reduced ? "auto" : "transform",
           }}
         />
       )}
-      {options.map((opt) => {
+      {options.map((opt, idx) => {
         const active = opt.id === value;
         return (
           <button
@@ -113,12 +143,14 @@ export function TabPillGlide<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             data-no-press
+            onKeyDown={(e) => handleTabKeyDown(e, idx)}
             onClick={() => {
               onChange(opt.id);
               if (scrollable) {
                 btnRefs.current[opt.id]?.scrollIntoView({
-                  behavior: "smooth",
+                  behavior: reduced ? "auto" : "smooth",
                   inline: "nearest",
                   block: "nearest",
                 });
@@ -141,8 +173,8 @@ export function TabPillGlide<T extends string>({
 }
 
 /**
- * 2. Hold to Confirm — Tahan tombol selama 750ms untuk aksi destruktif (hapus).
- * Jika dilepas sebelum penuh, progress surut halus tanpa mengeksekusi aksi.
+ * 2. Hold to Confirm: Tahan tombol selama 750ms untuk aksi destruktif (hapus).
+ * Mendukung pointer maupun keyboard (tahan Enter atau Spasi).
  */
 export function HoldToConfirmButton({
   onConfirm,
@@ -178,7 +210,7 @@ export function HoldToConfirmButton({
   };
 
   const startHold = () => {
-    if (done) return;
+    if (done || timerRef.current !== null) return;
     setHolding(true);
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
@@ -190,40 +222,62 @@ export function HoldToConfirmButton({
     }, durationMs);
   };
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!e.repeat) startHold();
+    }
+  };
+
+  const handleKeyUp = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      cancelHold();
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
   }, []);
 
+  const isActive = holding || done;
+  const reduced = prefersReducedMotion();
+
   return (
     <button
       type="button"
-      aria-label={ariaLabel || label}
+      aria-label={ariaLabel || `${label} (tekan dan tahan)`}
       title="Tekan dan tahan untuk menghapus"
       onPointerDown={startHold}
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}
       onPointerCancel={cancelHold}
-      className={`ts-btn relative overflow-hidden bg-[#F3C1C1] text-[#161614] inline-flex items-center justify-center gap-1 select-none cursor-pointer ${
-        compact ? "h-7 px-2 text-[10px]" : "h-9 px-3 text-xs"
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
+      onBlur={cancelHold}
+      style={{
+        backgroundColor: isActive ? "#991B1B" : "#F3C1C1",
+        color: isActive ? "#FFFFFF" : "#161614",
+      }}
+      className={`ts-btn relative overflow-hidden inline-flex items-center justify-center gap-1 select-none cursor-pointer ${
+        compact ? "min-h-[36px] px-2.5 text-[11px]" : "min-h-[44px] px-3 text-xs"
       } ${className}`}
     >
       <span
         aria-hidden="true"
-        className="absolute inset-0 bg-[#DC2626]/85 origin-left pointer-events-none"
+        className="absolute inset-x-0 bottom-0 h-1.5 bg-[#F6D658] origin-left pointer-events-none"
         style={{
-          transform: holding || done ? "scaleX(1)" : "scaleX(0)",
-          transition: holding
-            ? `transform ${durationMs}ms linear`
-            : "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transform: isActive ? "scaleX(1)" : "scaleX(0)",
+          transition: reduced
+            ? "none"
+            : holding
+              ? `transform ${durationMs}ms linear`
+              : "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
-      <span
-        className={`relative z-10 inline-flex items-center gap-1 font-black transition-colors duration-150 ${
-          holding || done ? "text-[#FFFFFF]" : "text-[#161614]"
-        }`}
-      >
+      <span className="relative z-10 inline-flex items-center gap-1 font-black">
         {icon || children}
         <span>{holding ? holdingLabel : label}</span>
       </span>
@@ -232,7 +286,7 @@ export function HoldToConfirmButton({
 }
 
 /**
- * 3. Magnetic Button — Efek parallax halus 2 lapis khusus mouse desktop (nonaktif di touch HP).
+ * 3. Magnetic Button: Efek parallax halus 2 lapis khusus mouse desktop (nonaktif di touch HP & reduced-motion).
  */
 export function MagneticButton({
   children,
@@ -253,7 +307,7 @@ export function MagneticButton({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   const handleMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (disabled || e.pointerType !== "mouse" || !ref.current) return;
+    if (disabled || e.pointerType !== "mouse" || !ref.current || prefersReducedMotion()) return;
     const rect = ref.current.getBoundingClientRect();
     const relX = (e.clientX - rect.left - rect.width / 2) / (rect.width / 2);
     const relY = (e.clientY - rect.top - rect.height / 2) / (rect.height / 2);
@@ -297,7 +351,7 @@ export function MagneticButton({
 }
 
 /**
- * 4. Search Expand — Ikon kaca pembesar yang melebar halus menjadi kotak pencarian utuh.
+ * 4. Search Expand: Ikon kaca pembesar yang melebar halus menjadi kotak pencarian utuh.
  */
 export function SearchExpand({
   value,
@@ -314,6 +368,7 @@ export function SearchExpand({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const isExpanded = open || value.length > 0;
+  const reduced = prefersReducedMotion();
 
   useEffect(() => {
     if (open && inputRef.current) {
@@ -323,18 +378,19 @@ export function SearchExpand({
 
   return (
     <div
-      className={`relative inline-flex items-center border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] shadow-[2px_2px_0px_#161614] overflow-hidden ${className}`}
+      className={`relative inline-flex items-center border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] shadow-[2px_2px_0px_#161614] overflow-hidden focus-within:outline focus-within:outline-2 focus-within:outline-[#0B4F19] focus-within:outline-offset-2 ${className}`}
       style={{
-        width: isExpanded ? "min(100%, 280px)" : "42px",
-        height: "42px",
-        transition: "width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+        width: isExpanded ? "min(100%, 280px)" : "44px",
+        height: "44px",
+        transition: reduced ? "none" : "width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="Buka pencarian"
-        className="h-9 w-9 shrink-0 inline-flex items-center justify-center text-[#161614] cursor-pointer"
+        aria-label={isExpanded ? "Tutup pencarian" : "Buka pencarian"}
+        aria-expanded={isExpanded}
+        className="h-10 w-10 shrink-0 inline-flex items-center justify-center text-[#161614] cursor-pointer"
       >
         <Search size={15} strokeWidth={2.5} aria-hidden="true" />
       </button>
@@ -345,8 +401,10 @@ export function SearchExpand({
         onBlur={() => {
           if (!value) setOpen(false);
         }}
+        aria-label={placeholder}
+        tabIndex={isExpanded ? 0 : -1}
         placeholder={placeholder}
-        className={`w-full bg-transparent text-xs font-bold text-[#161614] pr-7 outline-none transition-opacity duration-200 ${
+        className={`w-full bg-transparent text-xs font-bold text-[#161614] pr-9 focus:outline-none transition-opacity duration-200 ${
           isExpanded ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       />
@@ -358,9 +416,9 @@ export function SearchExpand({
             setOpen(false);
           }}
           aria-label="Hapus pencarian"
-          className="absolute right-1.5 h-6 w-6 inline-flex items-center justify-center text-[#52524C] hover:text-[#161614] cursor-pointer"
+          className="absolute right-1 h-8 w-8 inline-flex items-center justify-center text-[#52524C] hover:text-[#161614] cursor-pointer"
         >
-          <X size={13} strokeWidth={2.5} aria-hidden="true" />
+          <X size={14} strokeWidth={2.5} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -368,7 +426,7 @@ export function SearchExpand({
 }
 
 /**
- * 5. Liquid Heart — Ikon hati terisi dari bawah dengan efek cairan SVG clipPath.
+ * 5. Liquid Heart: Ikon hati terisi dari bawah dengan efek cairan SVG clipPath.
  */
 export function LiquidHeartButton({
   active,
@@ -380,13 +438,14 @@ export function LiquidHeartButton({
   ariaLabel?: string;
 }) {
   const clipId = useId();
+  const reduced = prefersReducedMotion();
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={active}
-      className="ts-btn h-[38px] w-[38px] bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+      className="ts-btn h-11 w-11 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
     >
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
         <defs>
@@ -403,7 +462,7 @@ export function LiquidHeartButton({
             fill="#E11D48"
             className={active ? "ts-liquid-fill" : ""}
             style={{
-              transition: "y 380ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: reduced ? "none" : "y 380ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           />
         </g>
@@ -420,7 +479,7 @@ export function LiquidHeartButton({
 }
 
 /**
- * 6. Button to Progress — Tombol berubah halus menjadi progress bar 0% -> 100% saat proses berjalan.
+ * 6. Button to Progress: Tombol berubah halus menjadi progress bar 0% -> 100% saat proses berjalan.
  */
 export function ButtonToProgress({
   progress,
@@ -437,34 +496,37 @@ export function ButtonToProgress({
 }) {
   const isRunning = progress !== null;
   const pct = Math.min(100, Math.max(0, Math.round(progress ?? 0)));
+  const reduced = prefersReducedMotion();
 
   return (
     <button
       type="button"
       disabled={isRunning}
       onClick={onClick}
-      className={`ts-btn relative overflow-hidden h-10 px-3.5 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-wait ${
-        isRunning ? "bg-[#FFFFFF] min-w-[148px]" : "bg-[#F6D658]"
-      } ${className}`}
       style={{
-        transition: "background-color 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+        backgroundColor: isRunning ? "#0B4F19" : "#F6D658",
+        color: isRunning ? "#F6F3EB" : "#161614",
+        transition: reduced ? "none" : "background-color 220ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
+      className={`ts-btn relative overflow-hidden min-h-[44px] px-3.5 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-wait ${
+        isRunning ? "min-w-[148px]" : ""
+      } ${className}`}
     >
       {isRunning && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 bg-[#0B4F19] pointer-events-none"
-          style={{
-            width: `${pct}%`,
-            transition: "width 200ms cubic-bezier(0.22, 1, 0.36, 1)",
-          }}
-        />
+          className="absolute inset-x-0 bottom-0 h-1.5 bg-[#F6F3EB]/25 pointer-events-none"
+        >
+          <span
+            className="block h-full bg-[#F6D658]"
+            style={{
+              width: `${pct}%`,
+              transition: reduced ? "none" : "width 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          />
+        </span>
       )}
-      <span
-        className={`relative z-10 inline-flex items-center gap-1.5 tabular-nums ${
-          isRunning && pct > 45 ? "text-[#F6F3EB]" : "text-[#161614]"
-        }`}
-      >
+      <span className="relative z-10 inline-flex items-center gap-1.5 tabular-nums">
         {isRunning ? (
           pct >= 100 ? (
             <>

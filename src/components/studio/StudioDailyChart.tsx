@@ -97,12 +97,13 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
             <h2 className="text-xs sm:text-sm font-black text-[#161614]">{metricTitle}</h2>
             {deltaPct !== null && (
               <span
-                className="ts-tag text-[10px] py-0.5 px-1.5"
+                title="Perbandingan paruh akhir terhadap paruh awal periode"
+                className="ts-tag text-[10.5px] py-0.5 px-1.5"
                 style={{
                   backgroundColor: deltaPct >= 0 ? "#C8E6C3" : "#F3C1C1",
                 }}
               >
-                {deltaPct >= 0 ? `↑ +${deltaPct}%` : `↓ ${deltaPct}%`}
+                {deltaPct >= 0 ? `↑ +${deltaPct}%` : `↓ ${deltaPct}%`} vs paruh awal
               </span>
             )}
           </div>
@@ -118,7 +119,7 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {hasDailyReach && hasDailyViews && (
               <TabPillGlide
-                size="xs"
+                size="sm"
                 ariaLabel="Pilih metrik grafik"
                 value={activeMetric}
                 onChange={(next) => setMetric(next)}
@@ -130,7 +131,7 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
               />
             )}
             <TabPillGlide
-              size="xs"
+              size="sm"
               ariaLabel="Pilih rentang hari"
               value={range}
               onChange={(next) => setRange(next)}
@@ -146,11 +147,27 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
       </div>
 
       {chartData.length === 0 ? (
-        <div className="h-[160px] flex items-center justify-center border-2 border-dashed border-[#161614]/25 rounded-[4px] bg-[#FBF9F4] text-xs font-semibold text-[#52524C]">
-          Belum ada data grafik untuk ditampilkan.
+        <div className="h-[160px] px-4 flex flex-col items-center justify-center text-center gap-1 border-2 border-dashed border-[#161614]/25 rounded-[4px] bg-[#FBF9F4]">
+          <p className="text-xs font-black text-[#161614]">Belum ada data grafik untuk ditampilkan</p>
+          <p className="text-[11px] font-medium text-[#52524C]">
+            Hubungkan atau sinkronkan akun Instagram, Threads, atau TikTok untuk melihat tren performa.
+          </p>
         </div>
       ) : (
-        <div className="w-full h-[175px] sm:h-[205px]">
+        <div
+          className="w-full h-[175px] sm:h-[205px]"
+          role="img"
+          aria-label={`${metricTitle}: total ${fmt(totalVal)} ${unitLabel}${
+            maxPoint && maxVal > 0 ? `, tertinggi ${maxPoint.label} (${fmt(maxVal)} ${unitLabel})` : ""
+          }`}
+        >
+          <ul className="sr-only">
+            {chartData.map((pt, i) => (
+              <li key={i}>
+                {pt.fullLabel}: {fmt(pt.value)} {unitLabel}
+              </li>
+            ))}
+          </ul>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 18, right: 4, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#161614" strokeOpacity={0.12} vertical={false} />

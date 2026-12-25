@@ -8,6 +8,7 @@ import type {
   StudioSettings as StudioSettingsData,
 } from "@/types/studio";
 import type { MetaLiveState, PlatformTokenHealth } from "./StudioMetaLiveCard";
+import { HoldToConfirmButton } from "./StudioMotion";
 
 interface StudioSettingsProps {
   settings: StudioSettingsData;
@@ -69,7 +70,14 @@ const renderTokenBadgeStyle = (health?: PlatformTokenHealth | null) => {
   };
 };
 
-const PILLAR_COLORS = ["#D4E8CE", "#F6D658", "#A5E8F5", "#F4B6C2", "#D4C6FA", "#F9D5A7"];
+const PILLAR_COLORS = [
+  { hex: "#D4E8CE", name: "Hijau Daun" },
+  { hex: "#F6D658", name: "Kuning Mentega" },
+  { hex: "#A5E8F5", name: "Biru Langit" },
+  { hex: "#F4B6C2", name: "Merah Muda" },
+  { hex: "#D4C6FA", name: "Ungu Muda" },
+  { hex: "#F9D5A7", name: "Persik" },
+] as const;
 
 export const StudioSettings = ({
   settings,
@@ -91,7 +99,7 @@ export const StudioSettings = ({
   currentUserName,
 }: StudioSettingsProps) => {
   const [newPillarName, setNewPillarName] = useState("");
-  const [newPillarColor, setNewPillarColor] = useState(PILLAR_COLORS[0]);
+  const [newPillarColor, setNewPillarColor] = useState<string>(PILLAR_COLORS[0].hex);
 
   const [campName, setCampName] = useState("");
   const [campDesc, setCampDesc] = useState("");
@@ -154,24 +162,33 @@ export const StudioSettings = ({
 
         <form onSubmit={handleAddPillar} className="flex flex-col sm:flex-row gap-2">
           <input
+            aria-label="Nama kategori pilar baru"
             className="ts-input flex-1"
             placeholder="Tambah kategori baru..."
             value={newPillarName}
             onChange={(e) => setNewPillarName(e.target.value)}
           />
-          <div className="flex items-center gap-1.5">
-            {PILLAR_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={`Pilih warna ${c}`}
-                onClick={() => setNewPillarColor(c)}
-                style={{ backgroundColor: c }}
-                className={`h-9 w-9 rounded-[4px] border-2 border-[#161614] cursor-pointer ${
-                  newPillarColor === c ? "ring-2 ring-[#0B4F19] ring-offset-1" : ""
-                }`}
-              />
-            ))}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih warna kategori">
+            {PILLAR_COLORS.map((c) => {
+              const selected = newPillarColor === c.hex;
+              return (
+                <button
+                  key={c.hex}
+                  type="button"
+                  aria-label={`Pilih warna ${c.name}`}
+                  aria-pressed={selected}
+                  onClick={() => setNewPillarColor(c.hex)}
+                  style={{ backgroundColor: c.hex }}
+                  className={`h-11 w-11 rounded-[4px] border-2 border-[#161614] cursor-pointer inline-flex items-center justify-center ${
+                    selected ? "ring-2 ring-[#0B4F19] ring-offset-1" : ""
+                  }`}
+                >
+                  {selected && (
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#161614]" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
           </div>
           <button
             type="submit"
@@ -195,9 +212,9 @@ export const StudioSettings = ({
               <button
                 type="button"
                 onClick={() => void handleToggleArchivePillar(pillar.id)}
-                className="ts-btn px-2 py-1 text-[10px] bg-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer"
+                className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <Archive size={11} aria-hidden="true" />
+                <Archive size={12} aria-hidden="true" />
                 <span>{pillar.archived ? "Aktifkan" : "Arsip"}</span>
               </button>
             </div>
@@ -214,9 +231,10 @@ export const StudioSettings = ({
           </p>
         </div>
 
-        <form onSubmit={handleAddCampaign} className="ts-card-soft p-4 space-y-3">
+        <form onSubmit={handleAddCampaign} className="border-t-2 border-[#161614]/15 pt-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
+              aria-label="Nama kampanye"
               className="ts-input"
               placeholder="Nama kampanye (contoh: Rilis Gayo Wine)"
               value={campName}
@@ -224,6 +242,7 @@ export const StudioSettings = ({
               required
             />
             <select
+              aria-label="Status kampanye"
               className="ts-input"
               value={campStatus}
               onChange={(e) => setCampStatus(e.target.value as CampaignStatus)}
@@ -245,6 +264,7 @@ export const StudioSettings = ({
             </label>
           </div>
           <textarea
+            aria-label="Deskripsi singkat kampanye"
             rows={2}
             className="ts-input"
             placeholder="Deskripsi singkat kampanye..."
@@ -253,7 +273,7 @@ export const StudioSettings = ({
           />
           <button
             type="submit"
-            className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Simpan Kampanye</span>
@@ -273,14 +293,14 @@ export const StudioSettings = ({
                       <span className="ts-tag bg-[#F6D658]">{camp.status}</span>
                       <h3 className="text-base font-black text-[#161614] mt-1.5">{camp.name}</h3>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void onDeleteCampaign(camp)}
-                      aria-label={`Hapus kampanye ${camp.name}`}
-                      className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                    </button>
+                    <HoldToConfirmButton
+                      compact
+                      label="Hapus"
+                      holdingLabel="Tahan..."
+                      ariaLabel={`Tahan hapus kampanye ${camp.name}`}
+                      icon={<Trash2 size={12} aria-hidden="true" />}
+                      onConfirm={() => onDeleteCampaign(camp)}
+                    />
                   </div>
                   {camp.description && (
                     <p className="text-xs text-[#42423D]">{camp.description}</p>
@@ -295,7 +315,7 @@ export const StudioSettings = ({
                           key={c.id}
                           type="button"
                           onClick={() => onOpenContent(c.id)}
-                          className="ts-tag bg-[#F6F3EB] hover:bg-[#D4E8CE] cursor-pointer"
+                          className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#F6F3EB] hover:bg-[#D4E8CE] cursor-pointer"
                         >
                           {c.title}
                         </button>
@@ -318,7 +338,7 @@ export const StudioSettings = ({
               <button
                 type="button"
                 onClick={() => onChangePostLimit(postLimit === 12 ? 24 : 12)}
-                className="ts-btn h-8 px-2.5 bg-[#F6D658] text-[11px] cursor-pointer"
+                className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs cursor-pointer"
               >
                 Muat: {postLimit} Post
               </button>
@@ -328,10 +348,10 @@ export const StudioSettings = ({
                 type="button"
                 disabled={refreshingTokens}
                 onClick={() => void onRefreshTokens()}
-                className="ts-btn h-8 px-2.5 bg-[#C8E6C3] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                className="ts-btn min-h-[40px] px-3 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 <KeyRound
-                  size={12}
+                  size={13}
                   className={refreshingTokens ? "animate-pulse" : ""}
                   aria-hidden="true"
                 />
@@ -341,10 +361,10 @@ export const StudioSettings = ({
             <button
               type="button"
               onClick={onRefreshMeta}
-              className="ts-btn h-8 px-2.5 bg-[#FFFFFF] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw
-                size={12}
+                size={13}
                 className={
                   metaLive.loading || threadsLive.loading || tiktokLive.loading
                     ? "animate-spin"
@@ -386,6 +406,14 @@ export const StudioSettings = ({
                       ? `${metaLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${metaLive.account.mediaCount} postingan live.`
                       : "Atur META_IG_ACCESS_TOKEN dan META_IG_USER_ID di Vercel Environment Variables."}
                   </p>
+                  {metaLive.error && !metaLive.loading && (
+                    <p
+                      role="alert"
+                      className="rounded-[3px] border border-[#161614] bg-[#F3C1C1] px-2.5 py-1.5 text-[11px] font-bold text-[#161614]"
+                    >
+                      Error koneksi: {metaLive.error}
+                    </p>
+                  )}
                 </div>
                 {metaLive.tokenHealth && (
                   <p className="text-[11px] font-semibold text-[#52524C] border-t border-[#161614]/15 pt-2 leading-snug">
@@ -427,6 +455,14 @@ export const StudioSettings = ({
                       ? `${threadsLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${threadsLive.posts.length} utas live.`
                       : "Atur META_THREADS_ACCESS_TOKEN dan META_THREADS_USER_ID di Vercel Environment Variables."}
                   </p>
+                  {threadsLive.error && !threadsLive.loading && (
+                    <p
+                      role="alert"
+                      className="rounded-[3px] border border-[#161614] bg-[#F3C1C1] px-2.5 py-1.5 text-[11px] font-bold text-[#161614]"
+                    >
+                      Error koneksi: {threadsLive.error}
+                    </p>
+                  )}
                 </div>
                 {threadsLive.tokenHealth && (
                   <p className="text-[11px] font-semibold text-[#52524C] border-t border-[#161614]/15 pt-2 leading-snug">
@@ -468,6 +504,14 @@ export const StudioSettings = ({
                       ? `${tiktokLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${tiktokLive.account.mediaCount} video · ${(tiktokLive.account.totalLikes || 0).toLocaleString("id-ID")} likes.`
                       : "Hubungkan akun TikTok @tanabrew.tm dalam 1 klik untuk menarik data video, views, likes, komentar, dan shares secara otomatis."}
                   </p>
+                  {tiktokLive.error && !tiktokLive.loading && (
+                    <p
+                      role="alert"
+                      className="rounded-[3px] border border-[#161614] bg-[#F3C1C1] px-2.5 py-1.5 text-[11px] font-bold text-[#161614]"
+                    >
+                      Error koneksi: {tiktokLive.error}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2 border-t border-[#161614]/15 pt-2">
                   {tiktokLive.tokenHealth && (
@@ -479,11 +523,11 @@ export const StudioSettings = ({
                   {tiktokLive.authUrl && (
                     <a
                       href={tiktokLive.authUrl}
-                      className={`ts-btn h-8 px-3 text-[11px] inline-flex items-center gap-1.5 cursor-pointer ${
+                      className={`ts-btn min-h-[44px] px-3.5 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                         tiktokLive.connected ? "bg-[#F6F3EB]" : "bg-[#A5E8F5]"
                       }`}
                     >
-                      <ExternalLink size={12} aria-hidden="true" />
+                      <ExternalLink size={13} aria-hidden="true" />
                       <span>{tiktokLive.connected ? "Perbarui Koneksi" : "Hubungkan TikTok"}</span>
                     </a>
                   )}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  CheckCheck,
   Edit2,
   ExternalLink,
   Eye,
@@ -8,7 +9,7 @@ import {
   List,
   Plus,
   RefreshCw,
-  Sparkles,
+  RotateCcw,
   Trash2,
 } from "lucide-react";
 import {
@@ -285,9 +286,9 @@ export const StudioPerformance = ({
                 setCleaning(false);
               }
             }}
-            className="ts-btn h-8 px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="ts-btn min-h-[40px] px-3.5 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <Sparkles size={12} aria-hidden="true" />
+            <CheckCheck size={14} aria-hidden="true" />
             <span>{cleaning ? "Membersihkan..." : "Bersihkan Duplikat"}</span>
           </button>
         </section>
@@ -339,7 +340,7 @@ export const StudioPerformance = ({
           )}
           <MagneticButton
             onClick={onOpenQuickLog}
-            className="ts-btn ts-btn-primary h-10 px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Catat Manual</span>
@@ -380,6 +381,7 @@ export const StudioPerformance = ({
             <button
               key={item.pid}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setFilterPlatform(isSelected ? "all" : item.pid)}
               className={`ts-card-flat p-2.5 space-y-1 text-left cursor-pointer transition-transform active:scale-[0.98] ${
                 isSelected ? "ring-2 ring-[#0B4F19]" : ""
@@ -388,9 +390,16 @@ export const StudioPerformance = ({
             >
               <div className="flex items-center justify-between gap-1">
                 <PlatformTag platform={item.pid} compact />
-                <span className="text-[10px] font-black text-[#42423D] tabular-nums">
-                  {item.count} post
-                </span>
+                <div className="inline-flex items-center gap-1">
+                  {isSelected && (
+                    <span className="px-1.5 py-0.5 rounded-[2px] bg-[#0B4F19] text-[#F6F3EB] text-[9.5px] font-black">
+                      Aktif
+                    </span>
+                  )}
+                  <span className="text-[10px] font-black text-[#42423D] tabular-nums">
+                    {item.count} post
+                  </span>
+                </div>
               </div>
               <p className="text-sm sm:text-base font-black tabular-nums text-[#161614]">
                 {fmt(item.views)} views
@@ -405,11 +414,31 @@ export const StudioPerformance = ({
 
       {/* Daftar Rekaman: Default Grid Kartu 2-3 col HP / 5-6 col Desktop, atau Tabel */}
       {filteredRecords.length === 0 ? (
-        <div className="ts-card p-6 text-center bg-[#FBF9F4] space-y-2">
+        <div className="ts-card p-6 text-center bg-[#FBF9F4] space-y-3">
           <p className="text-sm font-black text-[#161614]">Belum ada catatan performa di platform ini</p>
           <p className="text-xs text-[#52524C]">
-            Tekan Catat Manual untuk memasukkan angka postingan, atau pilih platform lain di atas.
+            Tekan Catat Manual untuk memasukkan angka postingan, atau tampilkan semua platform.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {filterPlatform !== "all" && (
+              <button
+                type="button"
+                onClick={() => setFilterPlatform("all")}
+                className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>Tampilkan Semua Platform</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenQuickLog}
+              className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>Catat Manual</span>
+            </button>
+          </div>
         </div>
       ) : viewMode === "cards" ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
@@ -456,6 +485,8 @@ export const StudioPerformance = ({
                       <img
                         src={thumb}
                         alt={r.contentTitle}
+                        width={240}
+                        height={180}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
@@ -529,12 +560,12 @@ export const StudioPerformance = ({
                   )}
                 </button>
 
-                <div className="border-t-2 border-[#161614]/15 bg-[#FBF9F4] p-1.5 flex items-center gap-1">
+                <div className="border-t-2 border-[#161614]/15 bg-[#FBF9F4] p-1.5 flex items-center gap-1.5">
                   {r.isLiveOnly ? (
                     <button
                       type="button"
                       onClick={() => openCardDetail(r)}
-                      className="ts-btn h-7 flex-1 bg-[#C8E6C3] text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="ts-btn min-h-[36px] flex-1 bg-[#C8E6C3] text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span>Detail Live</span>
                     </button>
@@ -543,15 +574,15 @@ export const StudioPerformance = ({
                       <button
                         type="button"
                         onClick={() => onEditRecord(r)}
-                        className="ts-btn h-7 flex-1 bg-[#FFFFFF] text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                        className="ts-btn min-h-[36px] flex-1 bg-[#FFFFFF] text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Edit2 size={10} aria-hidden="true" />
+                        <Edit2 size={11} aria-hidden="true" />
                         <span>Edit</span>
                       </button>
                       <HoldToConfirmButton
                         compact
                         label="Hapus"
-                        icon={<Trash2 size={10} aria-hidden="true" />}
+                        icon={<Trash2 size={11} aria-hidden="true" />}
                         onConfirm={() => onDeleteRecord(r)}
                       />
                     </>
@@ -586,6 +617,8 @@ export const StudioPerformance = ({
                           <img
                             src={thumb}
                             alt={r.contentTitle}
+                            width={28}
+                            height={36}
                             loading="lazy"
                             className="h-9 w-7 object-cover border border-[#161614] rounded-[2px] shrink-0"
                           />
@@ -595,7 +628,7 @@ export const StudioPerformance = ({
                             <button
                               type="button"
                               onClick={() => openCardDetail(r)}
-                              className="truncate max-w-[220px] hover:underline text-left cursor-pointer"
+                              className="truncate max-w-[220px] min-h-[32px] hover:underline text-left cursor-pointer"
                             >
                               {r.contentTitle}
                             </button>
@@ -605,13 +638,13 @@ export const StudioPerformance = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`Buka postingan ${r.contentTitle}`}
-                                className="text-[#0B4F19] hover:opacity-75 shrink-0"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-[3px] border border-[#161614]/25 bg-[#F6F3EB] text-[#0B4F19] hover:bg-[#D4E8CE] shrink-0"
                               >
-                                <ExternalLink size={12} aria-hidden="true" />
+                                <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             )}
                           </div>
-                          <p className="text-[10px] font-semibold text-[#52524C]">
+                          <p className="text-[10.5px] font-semibold text-[#52524C]">
                             {r.format} · {r.recordedAt || "-"}
                             {r.isLiveOnly ? " · Live" : ""}
                           </p>
@@ -630,25 +663,25 @@ export const StudioPerformance = ({
                         <button
                           type="button"
                           onClick={() => openCardDetail(r)}
-                          className="ts-btn h-7 px-2 bg-[#C8E6C3] text-[10px] cursor-pointer"
+                          className="ts-btn min-h-[36px] px-3 bg-[#C8E6C3] text-[11px] cursor-pointer"
                         >
                           Detail
                         </button>
                       ) : (
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => onEditRecord(r)}
                             aria-label={`Edit ${r.contentTitle}`}
-                            className="ts-btn h-7 w-7 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
+                            className="ts-btn h-9 w-9 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
                           >
-                            <Edit2 size={11} aria-hidden="true" />
+                            <Edit2 size={13} aria-hidden="true" />
                           </button>
                           <HoldToConfirmButton
                             compact
                             label=""
                             ariaLabel={`Tahan hapus ${r.contentTitle}`}
-                            icon={<Trash2 size={11} aria-hidden="true" />}
+                            icon={<Trash2 size={13} aria-hidden="true" />}
                             onConfirm={() => onDeleteRecord(r)}
                           />
                         </div>
