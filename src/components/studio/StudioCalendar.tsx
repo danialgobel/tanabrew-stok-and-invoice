@@ -202,9 +202,12 @@ export const StudioCalendar = ({
                 key={v.id}
                 type="button"
                 onClick={() => setView(v.id)}
-                className={`ts-btn h-9 px-3 text-xs cursor-pointer ${
-                  view === v.id ? "bg-[#0B4F19] text-[#F6F3EB]" : "bg-[#FFFFFF]"
-                }`}
+                className="ts-btn h-9 px-3 text-xs cursor-pointer"
+                style={
+                  view === v.id
+                    ? { backgroundColor: "#0B4F19", color: "#F6F3EB" }
+                    : { backgroundColor: "#FFFFFF", color: "#161614" }
+                }
               >
                 {v.label}
               </button>
@@ -338,7 +341,7 @@ export const StudioCalendar = ({
                   <span className="text-xs font-black">{Number(iso.slice(8, 10))}</span>
                 </div>
                 {items.length === 0 ? (
-                  <p className="text-[10px] font-semibold text-[#8A8A82]">Kosong</p>
+                  <p className="text-[10px] font-semibold text-[#5C5C54]">Kosong</p>
                 ) : (
                   items.map((en) => (
                     <button

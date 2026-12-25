@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Grid, List, Search } from "lucide-react";
+import { ExternalLink, Grid, List, Search } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   PLATFORM_META,
@@ -145,10 +145,16 @@ export const StudioLibrary = ({
                     {c.title}
                   </h3>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {vars.map((v) => (
                     <PlatformTag key={v.id} platform={v.platform} compact />
                   ))}
+                  {vars.some((v) => v.publishedUrl) && (
+                    <span className="ts-tag bg-[#C8E6C3] text-[#161614] inline-flex items-center gap-1">
+                      <ExternalLink size={10} aria-hidden="true" />
+                      <span>Ada Link</span>
+                    </span>
+                  )}
                 </div>
               </button>
             );

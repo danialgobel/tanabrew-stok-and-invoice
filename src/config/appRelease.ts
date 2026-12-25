@@ -15,27 +15,27 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.15.0",
-  versionLabel: "v3.15.0",
+  version: "3.15.1",
+  versionLabel: "v3.15.1",
   releaseDate: "25 Desember 2026",
-  title: "Tanabrew Studio Workspace Produksi Konten (Firestore)",
-  subtitle: "Perombakan menyeluruh Tanabrew Studio menjadi 7 menu kolaborasi produksi konten permanen di Cloud Firestore tanpa beban upload file besar",
+  title: "Perbaikan Kontras Teks & Preview Otomatis Link Postingan",
+  subtitle: "Memperbaiki seluruh teks tidak terbaca di Tanabrew Studio serta menampilkan preview otomatis link Instagram dan TikTok tanpa menyimpan file gambar ke database",
   highlights: [
     {
-      title: "7 Menu Workspace Editorial Neobrutalism",
-      desc: "Dashboard, Bank Ide, Ruang Produksi, Kalender Konten (Bulan/Minggu/Daftar), Arsip Konten, Performa, dan Pengaturan dengan palet hijau Tanabrew #0B4F19 dan off-white #F6F3EB.",
+      title: "Perbaikan Kontras Warna & Teks Tanabrew Studio",
+      desc: "Memindahkan style .ts-card, .ts-btn, dan .ts-tag ke dalam @layer components serta menegaskan warna kontras pada kartu hijau tua, tombol aktif kalender, dan label teks tipis.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    },
+    {
+      title: "Preview Otomatis Postingan Instagram & TikTok",
+      desc: "Menempelkan link postingan di Ruang Produksi atau Performa otomatis menampilkan embed Instagram atau thumbnail oEmbed TikTok tanpa input URL gambar manual dan tanpa menambah beban Firestore.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Data Permanen Cloud Firestore & Link Aset Ringan",
-      desc: "Seluruh ide, brief, penugasan PIC fleksibel (Planner/Creator/Editor/Publisher), checklist, variasi multi-platform, komentar, dan angka performa tersimpan di koleksi studio_* terpisah. Aset memakai tautan Google Drive atau Canva agar kuota Firebase tetap aman.",
-      badge: "Fitur",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Bantuan AI Gemini untuk Ide, Brief & Caption",
-      desc: "Endpoint /api/studio-ai diperluas untuk membantu menyusun ide, creative brief, dan caption tanpa menimpa data pengguna secara otomatis.",
+      title: "Dukungan Hak Akses Developer Custom Claim",
+      desc: "Memperbarui referensi aturan Firestore Tanabrew Studio agar mengenali Firebase Auth Custom Claim developer: true dengan fallback email terverifikasi.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
@@ -43,6 +43,27 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.15.0",
+    versionLabel: "v3.15.0",
+    releaseDate: "25 Desember 2026",
+    title: "Tanabrew Studio Workspace Produksi Konten (Firestore)",
+    subtitle: "Perombakan menyeluruh Tanabrew Studio menjadi 7 menu kolaborasi produksi konten permanen di Cloud Firestore tanpa beban upload file besar",
+    highlights: [
+      {
+        title: "7 Menu Workspace Editorial Neobrutalism",
+        desc: "Dashboard, Bank Ide, Ruang Produksi, Kalender Konten (Bulan/Minggu/Daftar), Arsip Konten, Performa, dan Pengaturan dengan palet hijau Tanabrew #0B4F19 dan off-white #F6F3EB.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Data Permanen Cloud Firestore & Link Aset Ringan",
+        desc: "Seluruh ide, brief, penugasan PIC fleksibel, checklist, variasi multi-platform, komentar, dan angka performa tersimpan di koleksi studio_* terpisah.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.14.0",
     versionLabel: "v3.14.0",

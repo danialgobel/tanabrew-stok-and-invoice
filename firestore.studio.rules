@@ -12,13 +12,49 @@
 //   saat menyalin ke Firebase Console.
 // - Nama helper diberi prefiks `studio` agar tidak bentrok dengan helper
 //   yang sudah ada di Firebase Console.
-// - Ini adalah prototype rules: tinjau & uji di Rules Playground sebelum
-//   dipublikasikan penuh ke production.
+// - CATATAN KEAMANAN `isStudioDeveloper()`:
+//   * Metode utama (direkomendasikan): Firebase Auth Custom Claim
+//     `developer: true` (`request.auth.token.developer == true`), kini sudah
+//     diset dan didukung oleh `isStudioDeveloper()` (lebih diutamakan daripada
+//     `email_verified`).
+//   * Fallback terverifikasi: email master dari `src/lib/roleUtils.ts`
+//     (`danialgobel26@gmail.com`, `tanabrewofficial@gmail.com`) dengan syarat
+//     `request.auth.token.email_verified == true` untuk mencegah spoofing email
+//     yang belum diverifikasi.
+//   * Rule ini SENGAJA tidak membaca `users/{uid}.role` agar user biasa tidak
+//     bisa eskalasi privilese jika field `role` di `match /users/{uid}` belum
+//     dikunci immutable.
+// - PENGINGAT RULES UTAMA (`match /users/{uid}` di Firebase Console):
+//   * Saat ini di live Firestore rules, `match /users/{uid}` memakai
+//     `allow read: if isOwner(uid);`.
+//   * Jika dropdown **Tim PIC** perlu menampilkan semua anggota tim, ubah rule
+//     tersebut menjadi `allow read: if isSignedIn();` (tinjau dulu agar tidak
+//     membuka field PII sensitif yang tidak diperlukan ke seluruh user).
+// - Ini adalah prototype rules (snippet): tinjau & uji di Rules Playground
+//   sebelum dipublikasikan penuh ke production.
 // =========================================================================
 
 // --- Helper Functions Khusus Tanabrew Studio ---
 function isStudioSignedIn() {
   return request.auth != null;
+}
+
+// Hak akses penuh Master Developer (Custom Claim utama, fallback email master terverifikasi)
+function isStudioDeveloper() {
+  return isStudioSignedIn()
+    && (
+      ('developer' in request.auth.token && request.auth.token.developer == true)
+      || (
+        'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'danialgobel26@gmail.com',
+          'tanabrewofficial@gmail.com'
+        ]
+      )
+    );
 }
 
 function isStudioStr(val, minLen, maxLen) {
@@ -238,79 +274,99 @@ function isValidStudioSettings(data) {
 }
 
 // --- Aturan Koleksi Tanabrew Studio ---
+// Role Developer (`isStudioDeveloper()`) memiliki akses penuh (read, create,
+// update, delete) pada seluruh 9 koleksi Studio di bawah ini.
+// Anggota tim biasa (`isStudioSignedIn()`) tetap tunduk pada validasi skema,
+// proteksi field immutable, append-only log, dan kepemilikan `authorUid`.
 match /studio_ideas/{ideaId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidStudioIdea(request.resource.data);
-  allow update: if isStudioSignedIn()
-    && isValidStudioIdea(request.resource.data)
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']);
-  allow delete: if isStudioSignedIn();
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidStudioIdea(request.resource.data));
+  allow update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && isValidStudioIdea(request.resource.data)
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']));
+  allow delete: if isStudioDeveloper() || isStudioSignedIn();
 }
 
 match /studio_campaigns/{campaignId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidStudioCampaign(request.resource.data);
-  allow update: if isStudioSignedIn()
-    && isValidStudioCampaign(request.resource.data)
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']);
-  allow delete: if isStudioSignedIn();
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidStudioCampaign(request.resource.data));
+  allow update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && isValidStudioCampaign(request.resource.data)
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']));
+  allow delete: if isStudioDeveloper() || isStudioSignedIn();
 }
 
 match /studio_contents/{contentId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidStudioContent(request.resource.data);
-  allow update: if isStudioSignedIn()
-    && isValidStudioContent(request.resource.data)
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy', 'createdByUid']);
-  allow delete: if isStudioSignedIn();
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidStudioContent(request.resource.data));
+  allow update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && isValidStudioContent(request.resource.data)
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy', 'createdByUid']));
+  allow delete: if isStudioDeveloper() || isStudioSignedIn();
 }
 
 match /content_variants/{variantId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidContentVariant(request.resource.data);
-  allow update: if isStudioSignedIn()
-    && isValidContentVariant(request.resource.data)
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']);
-  allow delete: if isStudioSignedIn();
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidContentVariant(request.resource.data));
+  allow update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && isValidContentVariant(request.resource.data)
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']));
+  allow delete: if isStudioDeveloper() || isStudioSignedIn();
 }
 
 match /content_assets/{assetId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidContentAsset(request.resource.data);
-  allow update: if isStudioSignedIn()
-    && isValidContentAsset(request.resource.data)
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy', 'addedByUid']);
-  allow delete: if isStudioSignedIn();
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidContentAsset(request.resource.data));
+  allow update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && isValidContentAsset(request.resource.data)
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy', 'addedByUid']));
+  allow delete: if isStudioDeveloper() || isStudioSignedIn();
 }
 
 match /content_comments/{commentId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidContentComment(request.resource.data);
-  allow update: if false;
-  allow delete: if isStudioSignedIn() && resource.data.authorUid == request.auth.uid;
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidContentComment(request.resource.data));
+  allow update: if isStudioDeveloper();
+  allow delete: if isStudioDeveloper()
+    || (isStudioSignedIn() && resource.data.authorUid == request.auth.uid);
 }
 
-// Log audit bersifat append-only (tidak boleh diubah atau dihapus)
+// Log audit bersifat append-only untuk anggota tim biasa (Developer tetap akses penuh)
 match /content_activity_logs/{logId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidContentActivityLog(request.resource.data);
-  allow update: if false;
-  allow delete: if false;
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidContentActivityLog(request.resource.data));
+  allow update: if isStudioDeveloper();
+  allow delete: if isStudioDeveloper();
 }
 
 match /content_performance/{perfId} {
-  allow read: if isStudioSignedIn();
-  allow create: if isStudioSignedIn() && isValidContentPerformance(request.resource.data);
-  allow update: if isStudioSignedIn()
-    && isValidContentPerformance(request.resource.data)
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']);
-  allow delete: if isStudioSignedIn();
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create: if isStudioDeveloper()
+    || (isStudioSignedIn() && isValidContentPerformance(request.resource.data));
+  allow update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && isValidContentPerformance(request.resource.data)
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']));
+  allow delete: if isStudioDeveloper() || isStudioSignedIn();
 }
 
 match /studio_settings/{settingId} {
-  allow read: if isStudioSignedIn();
-  allow create, update: if isStudioSignedIn()
-    && settingId == 'workspace'
-    && isValidStudioSettings(request.resource.data);
-  allow delete: if false;
+  allow read: if isStudioDeveloper() || isStudioSignedIn();
+  allow create, update: if isStudioDeveloper()
+    || (isStudioSignedIn()
+      && settingId == 'workspace'
+      && isValidStudioSettings(request.resource.data));
+  allow delete: if isStudioDeveloper();
 }

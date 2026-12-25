@@ -89,9 +89,12 @@ export const StudioDashboard = ({
     <div className="space-y-6">
       {/* Editorial Intro Band (if empty) */}
       {contents.length === 0 && (
-        <section className="ts-card bg-[#0B4F19] text-[#F6F3EB] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section
+          className="ts-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
+        >
           <div>
-            <h2 className="text-xl font-black tracking-tight">Ruang kerja masih kosong</h2>
+            <h2 className="text-xl font-black tracking-tight text-[#F6F3EB]">Ruang kerja masih kosong</h2>
             <p className="text-sm text-[#D4E8CE] mt-1">
               Mulai dari mencatat ide konten di Bank Ide atau langsung buat brief produksi pertama.
             </p>
@@ -100,7 +103,7 @@ export const StudioDashboard = ({
             <button
               type="button"
               onClick={onCreateIdea}
-              className="ts-btn min-h-[44px] px-4 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="ts-btn min-h-[44px] px-4 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
               <span>Tulis Ide</span>
@@ -108,7 +111,7 @@ export const StudioDashboard = ({
             <button
               type="button"
               onClick={onCreateContent}
-              className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
               <span>Buat Konten</span>
@@ -315,7 +318,7 @@ export const StudioDashboard = ({
                       <span className="font-semibold text-[#52524C]">({log.action})</span>
                     </p>
                     <p className="text-[#42423D] mt-0.5">{log.detail}</p>
-                    <p className="text-[10px] font-bold text-[#6E6E66] mt-0.5">
+                    <p className="text-[10px] font-bold text-[#52524C] mt-0.5">
                       {formatTimestampLabel(log.createdAt)}
                     </p>
                   </div>

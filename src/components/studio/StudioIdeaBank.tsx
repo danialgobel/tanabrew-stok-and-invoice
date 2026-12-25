@@ -68,7 +68,6 @@ export const StudioIdeaBank = ({
   const [status, setStatus] = useState<IdeaStatus>("Baru");
   const [platforms, setPlatforms] = useState<StudioPlatform[]>(["instagram"]);
   const [formatText, setFormatText] = useState("Reels");
-  const [referenceImageUrl, setReferenceImageUrl] = useState("");
   const [referenceLinksText, setReferenceLinksText] = useState("");
 
   const openNew = () => {
@@ -81,7 +80,6 @@ export const StudioIdeaBank = ({
     setStatus("Baru");
     setPlatforms(["instagram"]);
     setFormatText("Reels");
-    setReferenceImageUrl("");
     setReferenceLinksText("");
     setModalOpen(true);
   };
@@ -96,7 +94,6 @@ export const StudioIdeaBank = ({
     setStatus(idea.status);
     setPlatforms(idea.platforms.length > 0 ? idea.platforms : ["instagram"]);
     setFormatText(idea.formats.join(", "));
-    setReferenceImageUrl(idea.referenceImageUrl || "");
     setReferenceLinksText(idea.referenceLinks.join("\n"));
     setModalOpen(true);
   };
@@ -123,7 +120,6 @@ export const StudioIdeaBank = ({
         status,
         platforms,
         formats: sanitizeLinks(formatText),
-        referenceImageUrl: referenceImageUrl.trim(),
         referenceLinks: sanitizeLinks(referenceLinksText),
         proposedByUid: editing?.proposedByUid || currentUser.uid,
         proposedByName: editing?.proposedByName || currentUser.name,
@@ -266,13 +262,6 @@ export const StudioIdeaBank = ({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredIdeas.map((idea) => (
             <article key={idea.id} className="ts-card flex flex-col justify-between bg-[#FFFFFF] overflow-hidden">
-              {idea.referenceImageUrl && (
-                <img
-                  src={idea.referenceImageUrl}
-                  alt={`Referensi ${idea.title}`}
-                  className="w-full h-36 object-cover border-b-2 border-[#161614]"
-                />
-              )}
               <div className="p-4 space-y-2.5 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="ts-tag" style={{ backgroundColor: ideaStatusColor(idea.status) }}>
@@ -322,7 +311,7 @@ export const StudioIdeaBank = ({
                   </div>
                 )}
 
-                <p className="text-[11px] font-semibold text-[#6E6E66]">
+                <p className="text-[11px] font-semibold text-[#52524C]">
                   Pengusul: {idea.proposedByName}
                 </p>
               </div>
@@ -497,23 +486,13 @@ export const StudioIdeaBank = ({
               </label>
 
               <label className="block space-y-1 text-xs font-black">
-                <span>Link Gambar Referensi (opsional)</span>
-                <input
-                  className="ts-input"
-                  value={referenceImageUrl}
-                  onChange={(e) => setReferenceImageUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-              </label>
-
-              <label className="block space-y-1 text-xs font-black">
-                <span>Link Referensi (satu per baris)</span>
+                <span>Link Referensi Postingan (opsional, satu per baris)</span>
                 <textarea
                   rows={2}
                   className="ts-input"
                   value={referenceLinksText}
                   onChange={(e) => setReferenceLinksText(e.target.value)}
-                  placeholder="https://instagram.com/..."
+                  placeholder="https://instagram.com/reel/..."
                 />
               </label>
 

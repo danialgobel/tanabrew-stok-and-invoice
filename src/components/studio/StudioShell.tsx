@@ -256,7 +256,8 @@ export const StudioShell = ({
               <button
                 type="button"
                 onClick={onBackToTools}
-                className="ts-btn w-full min-h-[44px] bg-[#0B4F19] text-[#F6F3EB] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+                style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
+                className="ts-btn w-full min-h-[44px] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ArrowLeft size={15} strokeWidth={2.5} aria-hidden="true" />
                 <span>Kembali ke Tools</span>

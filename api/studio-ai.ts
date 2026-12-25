@@ -83,6 +83,52 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  const action = String(body.action || "");
+
+  // oEmbed publik TikTok tidak memerlukan GEMINI_API_KEY
+  if (action === "tiktok-oembed") {
+    const rawUrl = String(body.url || "").trim();
+    const allowedHosts = new Set([
+      "tiktok.com",
+      "www.tiktok.com",
+      "m.tiktok.com",
+      "vm.tiktok.com",
+      "vt.tiktok.com",
+    ]);
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch {
+      return res.status(400).json({ error: "URL TikTok tidak valid." });
+    }
+    if (parsedUrl.protocol !== "https:" || !allowedHosts.has(parsedUrl.hostname.toLowerCase())) {
+      return res.status(400).json({ error: "Domain URL harus TikTok resmi (https)." });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const oembedRes = await fetch(
+        `https://www.tiktok.com/oembed?url=${encodeURIComponent(parsedUrl.toString())}`,
+        { signal: controller.signal }
+      );
+      if (!oembedRes.ok) {
+        return res.status(200).json({ thumbnailUrl: "", title: "", authorName: "" });
+      }
+      const oembedData: any = await oembedRes.json().catch(() => ({}));
+      return res.status(200).json({
+        thumbnailUrl: typeof oembedData?.thumbnail_url === "string" ? oembedData.thumbnail_url : "",
+        title: typeof oembedData?.title === "string" ? oembedData.title : "",
+        authorName: typeof oembedData?.author_name === "string" ? oembedData.author_name : "",
+      });
+    } catch {
+      return res.status(200).json({ thumbnailUrl: "", title: "", authorName: "" });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const apiKey = process.env.GEMINI_API_KEY_CONTENT_PLANNER;
   if (!apiKey) {
     return res.status(503).json({
@@ -91,8 +137,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
-  const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-  const action = String(body.action || "");
   const platformKey = String(body.platform || "instagram").toLowerCase();
   const platformLabel = PLATFORM_LABEL[platformKey] || "Instagram";
 

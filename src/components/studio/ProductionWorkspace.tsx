@@ -39,6 +39,7 @@ import {
 } from "@/lib/studioService";
 import type { ContentActivityLog } from "@/types/studio";
 import { PlatformTag, PriorityTag, StatusTag, StudioPlatformIcon, contentStatusColor } from "./StudioBadges";
+import { StudioPostPreview } from "./StudioPostPreview";
 import { triggerHaptic } from "@/lib/haptics";
 
 interface ProductionWorkspaceProps {
@@ -245,7 +246,7 @@ export const ProductionWorkspace = ({
                         <PlatformTag key={v.id} platform={v.platform} compact />
                       ))}
                       {vars.length === 0 && (
-                        <span className="text-[11px] font-semibold text-[#6E6E66]">
+                        <span className="text-[11px] font-semibold text-[#52524C]">
                           Belum ada variasi platform
                         </span>
                       )}
@@ -904,7 +905,7 @@ export const ProductionWorkspace = ({
                 <div key={cm.id} className="ts-card-flat p-3 bg-[#FBF9F4]">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-black text-[#0B4F19]">{cm.authorName}</span>
-                    <span className="font-semibold text-[#6E6E66]">{formatTimestampLabel(cm.createdAt)}</span>
+                    <span className="font-semibold text-[#52524C]">{formatTimestampLabel(cm.createdAt)}</span>
                   </div>
                   <p className="text-sm text-[#161614] mt-1 whitespace-pre-line">{cm.body}</p>
                 </div>
@@ -943,7 +944,7 @@ export const ProductionWorkspace = ({
                     {log.actorName} <span className="font-semibold text-[#52524C]">({log.action})</span>
                   </p>
                   <p className="text-[#42423D] mt-0.5">{log.detail}</p>
-                  <p className="text-[10px] font-bold text-[#6E6E66] mt-0.5">
+                  <p className="text-[10px] font-bold text-[#52524C] mt-0.5">
                     {formatTimestampLabel(log.createdAt)}
                   </p>
                 </div>
@@ -1115,9 +1116,13 @@ const VariantEditorCard = ({
         </label>
         <label className="space-y-1 text-[11px] font-black">
           <span>Link Postingan Tayang</span>
-          <input className="ts-input" placeholder="https://..." value={publishedUrl} onChange={(e) => setPublishedUrl(e.target.value)} />
+          <input className="ts-input" placeholder="https://instagram.com/reel/..." value={publishedUrl} onChange={(e) => setPublishedUrl(e.target.value)} />
         </label>
       </div>
+
+      {publishedUrl.trim() && (
+        <StudioPostPreview url={publishedUrl} title={variant.contentTitle} compact />
+      )}
 
       <label className="block space-y-1 text-[11px] font-black">
         <div className="flex justify-between">

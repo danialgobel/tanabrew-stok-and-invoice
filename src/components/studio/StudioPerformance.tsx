@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { ExternalLink, Plus } from "lucide-react";
 import {
   PLATFORM_META,
   type ContentPerformance,
@@ -9,6 +9,7 @@ import {
 } from "@/types/studio";
 import { calculateEngagementRate } from "@/lib/studioService";
 import { PlatformTag } from "./StudioBadges";
+import { StudioPostPreview } from "./StudioPostPreview";
 
 interface StudioPerformanceProps {
   contents: StudioContent[];
@@ -123,9 +124,12 @@ export const StudioPerformance = ({
           <p className="text-[11px] font-black uppercase">Total Reach</p>
           <p className="text-3xl font-black tabular-nums mt-2">{fmt(totals.tReach)}</p>
         </div>
-        <div className="ts-card p-4 bg-[#0B4F19] text-[#F6F3EB]">
+        <div
+          className="ts-card p-4"
+          style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
+        >
           <p className="text-[11px] font-black uppercase text-[#D4E8CE]">Engagement Rate</p>
-          <p className="text-3xl font-black tabular-nums mt-2">
+          <p className="text-3xl font-black tabular-nums mt-2 text-[#F6F3EB]">
             {totals.er === null ? "-" : `${totals.er}%`}
           </p>
         </div>
@@ -175,10 +179,16 @@ export const StudioPerformance = ({
             </div>
             <input
               className="ts-input"
-              placeholder="Link postingan (opsional)"
+              placeholder="Link postingan (opsional, IG/TikTok otomatis tampil preview)"
               value={publishedUrl}
               onChange={(e) => setPublishedUrl(e.target.value)}
             />
+            {(publishedUrl.trim() || variants.find((v) => v.id === selectedVariantId)?.publishedUrl) && (
+              <StudioPostPreview
+                url={publishedUrl.trim() || variants.find((v) => v.id === selectedVariantId)?.publishedUrl}
+                compact
+              />
+            )}
             <button
               type="submit"
               disabled={!selectedVariantId}
@@ -216,19 +226,34 @@ export const StudioPerformance = ({
       ) : (
         <section className="ts-card overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#0B4F19] text-[#F6F3EB]">
+            <thead style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}>
               <tr>
-                <th className="p-3 text-left font-black">Konten</th>
-                <th className="p-3 text-left font-black">Platform</th>
-                <th className="p-3 text-right font-black">Views</th>
-                <th className="p-3 text-right font-black">Reach</th>
-                <th className="p-3 text-right font-black">ER</th>
+                <th className="p-3 text-left font-black text-[#F6F3EB]">Konten</th>
+                <th className="p-3 text-left font-black text-[#F6F3EB]">Platform</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Views</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Reach</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">ER</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#161614]/15">
+            <tbody className="divide-y divide-[#161614]/15 bg-[#FFFFFF]">
               {records.map((r) => (
                 <tr key={r.id}>
-                  <td className="p-3 font-extrabold">{r.contentTitle}</td>
+                  <td className="p-3 font-extrabold text-[#161614]">
+                    <div className="flex items-center gap-1.5">
+                      <span>{r.contentTitle}</span>
+                      {r.publishedUrl && (
+                        <a
+                          href={r.publishedUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Buka postingan ${r.contentTitle}`}
+                          className="text-[#0B4F19] hover:opacity-75 shrink-0"
+                        >
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </td>
                   <td className="p-3"><PlatformTag platform={r.platform} compact /></td>
                   <td className="p-3 text-right font-bold tabular-nums">{fmt(r.views)}</td>
                   <td className="p-3 text-right font-bold tabular-nums">{fmt(r.reach)}</td>

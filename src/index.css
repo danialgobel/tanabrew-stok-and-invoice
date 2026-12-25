@@ -855,6 +855,7 @@
    Terisolasi khusus di halaman /content-planner agar tidak mengubah
    modul Stok, Invoice, Beranda, atau Riwayat.
    ================================================================ */
+@layer components {
 .ts-scope {
   background-color: #f6f3eb;
   color: #161614;
@@ -949,6 +950,7 @@
 .ts-input:focus {
   outline: 2px solid #0b4f19;
   outline-offset: 1px;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
