@@ -259,10 +259,10 @@ export default function PesananWeb() {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card hover:bg-muted transition-colors"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card hover:bg-muted transition-colors"
               aria-label="Kembali ke Beranda"
             >
-              <ArrowLeft size={16} />
+              <ArrowLeft size={17} aria-hidden="true" />
             </button>
             <div>
               <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
@@ -294,7 +294,7 @@ export default function PesananWeb() {
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
+              className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
                 statusFilter === status
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-muted-foreground border-border hover:text-foreground"
@@ -412,34 +412,34 @@ export default function PesananWeb() {
                           type="button"
                           disabled={updatingId === order.id || order.status === "DIPROSES"}
                           onClick={() => handleStatusChange(order, "DIPROSES")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40"
                         >
-                          <Clock size={12} /> Proses
+                          <Clock size={12} aria-hidden="true" /> Proses
                         </button>
                         <button
                           type="button"
                           disabled={updatingId === order.id || order.status === "SELESAI"}
                           onClick={() => handleStatusChange(order, "SELESAI")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary disabled:opacity-40"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary disabled:opacity-40"
                         >
-                          <CheckCircle2 size={12} /> Selesai
+                          <CheckCircle2 size={12} aria-hidden="true" /> Selesai
                         </button>
                         <button
                           type="button"
                           disabled={updatingId === order.id || order.status === "BATAL"}
                           onClick={() => handleStatusChange(order, "BATAL")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive disabled:opacity-40"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive disabled:opacity-40"
                         >
-                          <XCircle size={12} /> Batal
+                          <XCircle size={12} aria-hidden="true" /> Batal
                         </button>
                         <button
                           type="button"
                           disabled={deletingId === order.id}
                           onClick={() => setPendingDeleteOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-card px-2.5 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-40"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-destructive/30 bg-card px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-40"
                           aria-label={`Hapus pesanan ${order.order_code || order.customer_name || ""}`}
                         >
-                          <Trash2 size={12} /> Hapus
+                          <Trash2 size={12} aria-hidden="true" /> Hapus
                         </button>
                       </div>
                     )}

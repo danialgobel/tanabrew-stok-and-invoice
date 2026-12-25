@@ -72,11 +72,18 @@ export default function PriceListPublic() {
     }, 200);
   };
 
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxOpen]);
+
   return (
     <div className="tanabrew-pricelist-page min-h-screen flex flex-col font-['Poppins',sans-serif] bg-[#F0F6F2] text-[#1A1A1A]">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-
         .tanabrew-pricelist-page {
           --green-dark: #00381E;
           --green-main: #00512C;
@@ -259,8 +266,11 @@ export default function PriceListPublic() {
           transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease;
           -webkit-tap-highlight-color: transparent;
           border: 2px solid transparent;
-          outline: none;
           text-decoration: none;
+        }
+        .tb-btn:focus-visible {
+          outline: 3px solid #00381E;
+          outline-offset: 2px;
         }
 
         /* 1. Shopee Button - Shopee Orange (AA contrast >= 4.5:1) */
@@ -363,13 +373,13 @@ export default function PriceListPublic() {
 
         .tb-lightbox-close {
           position: absolute;
-          top: -14px;
-          right: -14px;
-          width: 38px;
-          height: 38px;
+          top: 8px;
+          right: 8px;
+          width: 44px;
+          height: 44px;
           border-radius: 50%;
           background: #00512C;
-          border: 2px solid rgba(255, 255, 255, 0.4);
+          border: 2px solid rgba(255, 255, 255, 0.5);
           color: #FFFFFF;
           cursor: pointer;
           display: flex;
@@ -379,6 +389,14 @@ export default function PriceListPublic() {
           z-index: 2;
           transition: background 0.25s ease, transform 0.25s ease;
           -webkit-tap-highlight-color: transparent;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .tanabrew-pricelist-page *,
+          .tb-lightbox,
+          .tb-lightbox-content {
+            animation: none !important;
+            transition: none !important;
+          }
         }
         .tb-lightbox-close:hover {
           background: #086338;
@@ -430,10 +448,13 @@ export default function PriceListPublic() {
       {/* ===== HEADER ===== */}
       <header className="tb-header">
         <div className="relative z-10 flex flex-col items-center">
+          <h1 className="sr-only">Daftar Harga Resmi Tanabrew Roastery</h1>
           <div className="tb-logo-card">
             <img
               src="/logo-pricelist.png"
               alt="Tanabrew Roastery"
+              width={160}
+              height={48}
               className="tb-brand-logo"
             />
           </div>
@@ -455,10 +476,19 @@ export default function PriceListPublic() {
               <img
                 src={currentDisplayImage}
                 alt="Daftar harga produk Tanabrew Roastery - Single Origin Filter Roast dan Roasted Beans Espresso"
+                width={800}
+                height={1130}
+                fetchPriority="high"
                 className={`tb-pricelist-img ${imageLoaded ? "opacity-100" : "opacity-95"}`}
                 id="pricelistImg"
                 loading="eager"
                 onLoad={() => setImageLoaded(true)}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.src !== window.location.origin + DEFAULT_PRICELIST_IMAGE) {
+                    target.src = DEFAULT_PRICELIST_IMAGE;
+                  }
+                }}
               />
               <div className="tb-zoom-hint" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -543,7 +573,7 @@ export default function PriceListPublic() {
           <div className="tb-lightbox-backdrop" onClick={closeLightbox}></div>
           <div className="tb-lightbox-content">
             <button type="button" className="tb-lightbox-close" onClick={closeLightbox} aria-label="Tutup zoom">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                 <line x1="18" y1="6" x2="6" y2="18"/>
                 <line x1="6" y1="6" x2="18" y2="18"/>
               </svg>
@@ -551,6 +581,8 @@ export default function PriceListPublic() {
             <img
               src={currentDisplayImage}
               alt="Daftar harga produk Tanabrew Roastery - versi zoom"
+              width={800}
+              height={1130}
               className="tb-lightbox-img"
               id="lightboxImg"
             />

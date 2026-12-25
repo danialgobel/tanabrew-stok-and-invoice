@@ -64,7 +64,15 @@ export default function WebOrderLiveNotifier() {
       className="fixed top-3 inset-x-3 sm:inset-x-auto sm:top-4 sm:right-4 sm:w-[360px] z-[90] animate-in slide-in-from-top-4 fade-in duration-300"
     >
       <div
+        role="button"
+        tabIndex={0}
         onClick={handleOpenOrders}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenOrders();
+          }
+        }}
         className="cursor-pointer rounded-2xl border-2 border-primary bg-card shadow-2xl overflow-hidden transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
       >
         <div className="bg-primary px-3.5 py-2 text-primary-foreground flex items-center justify-between gap-2">
@@ -84,9 +92,9 @@ export default function WebOrderLiveNotifier() {
               type="button"
               onClick={handleDismiss}
               aria-label="Tutup notifikasi sementara"
-              className="rounded-md p-1 text-primary-foreground/80 hover:bg-white/15 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground/90 hover:bg-white/15 hover:text-white"
             >
-              <X size={14} />
+              <X size={15} aria-hidden="true" />
             </button>
           </div>
         </div>

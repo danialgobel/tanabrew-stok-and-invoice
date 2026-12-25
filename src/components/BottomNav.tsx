@@ -20,7 +20,7 @@ const BottomNav = () => {
 
   const tabs = [
     { path: "/", label: "Beranda", icon: Home },
-    { path: "/obrolan", label: "Obrolan", icon: MessageSquare, badge: hasUnreadChat },
+    { path: "/obrolan", label: "Obrolan", icon: MessageSquare, badge: hasUnreadChat, paused: true },
     { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid },
     { path: "/tools", label: "Tools", icon: LayoutGrid },
     { path: "/akun", label: "Akun", icon: User },
@@ -60,7 +60,7 @@ const BottomNav = () => {
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
     >
-      <div className="relative flex h-[3.85rem] w-full items-center justify-around rounded-2xl sm:rounded-3xl border border-white/70 dark:border-white/10 bg-card/85 dark:bg-card/90 backdrop-blur-2xl px-1.5 py-1 shadow-[0_12px_36px_-6px_rgba(22,78,33,0.18)] dark:shadow-[0_16px_40px_-6px_rgba(0,0,0,0.55)]">
+      <div className="relative flex h-[3.85rem] w-full items-center justify-around rounded-2xl sm:rounded-3xl border border-border/80 dark:border-white/10 bg-card/95 px-1.5 py-1 shadow-[0_12px_36px_-6px_rgba(22,78,33,0.16)] dark:shadow-[0_16px_40px_-6px_rgba(0,0,0,0.55)]">
         {pill.width > 0 && (
           <span
             aria-hidden="true"
@@ -84,6 +84,8 @@ const BottomNav = () => {
                 tabRefs.current[idx] = el;
               }}
               type="button"
+              aria-current={active ? "page" : undefined}
+              title={tab.paused ? `${tab.label} (Dinonaktifkan sementara)` : tab.label}
               onClick={() => {
                 triggerHaptic(active ? 8 : 14);
                 startTransition(() => {

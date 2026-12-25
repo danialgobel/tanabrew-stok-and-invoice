@@ -41,6 +41,8 @@ const WelcomeAnimation = ({ name, role, onFinish }: WelcomeAnimationProps) => {
           <img
             src="/tanabrew-logo.png"
             alt="Tanabrew Logo"
+            width={68}
+            height={68}
             className="tanabrew-welcome-logo"
           />
         </div>

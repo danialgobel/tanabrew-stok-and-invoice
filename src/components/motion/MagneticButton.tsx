@@ -25,9 +25,9 @@ export function MagneticButton({
 
   React.useEffect(() => {
     if (typeof window !== "undefined" && window.matchMedia) {
-      canHoverRef.current = window.matchMedia(
-        "(hover: hover) and (pointer: fine)",
-      ).matches;
+      const hoverFine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      canHoverRef.current = hoverFine && !reducedMotion;
     }
   }, []);
 

@@ -638,6 +638,8 @@ const CetakInvoice = () => {
             <img
               src="/logo-tanabrew-hijau.png"
               alt="Tanabrew"
+              width={140}
+              height={48}
               style={{ width: 140, height: "auto" }}
             />
             <div className="text-right space-y-1 text-sm">
@@ -901,6 +903,7 @@ const CetakInvoice = () => {
                   <select
                     value={item.nama_barang}
                     onChange={(e) => updateItem(idx, "nama_barang", e.target.value)}
+                    aria-label={`Pilih barang baris ${idx + 1}`}
                     className="w-full min-w-0 max-w-full truncate rounded-lg border border-input bg-background px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:text-sm"
                   >
                     <option value="">Pilih Barang</option>
@@ -915,8 +918,13 @@ const CetakInvoice = () => {
                   )}
                 </div>
                 {items.length > 1 && (
-                  <button type="button" onClick={() => removeItem(idx)} className="shrink-0 p-2 text-destructive hover:bg-muted rounded-lg">
-                    <Trash2 size={16} />
+                  <button
+                    type="button"
+                    onClick={() => removeItem(idx)}
+                    aria-label={`Hapus barang ${item.nama_barang || idx + 1}`}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-destructive hover:bg-muted rounded-lg"
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 )}
               </div>

@@ -11,15 +11,15 @@ interface HoldToConfirmButtonProps
 }
 
 /**
- * Tombol aksi sensitif yang mewajibkan pengguna menekan dan menahan hingga progress penuh.
- * Jika dilepas sebelum penuh, progress surut kembali dengan halus.
+ * Tombol aksi sensitif yang mewajibkan pengguna menahan (sentuhan, mouse, atau keyboard Enter/Space)
+ * hingga progress penuh. Jika dilepas sebelum penuh, progress surut kembali dengan halus.
  */
 export function HoldToConfirmButton({
   onConfirm,
   holdDurationMs = 1050,
   label = "Tahan untuk Hapus",
   holdingLabel,
-  confirmedLabel = "Dihapus ✓",
+  confirmedLabel = "Dihapus",
   className,
   disabled,
   ...props
@@ -78,18 +78,36 @@ export function HoldToConfirmButton({
 
   React.useEffect(() => () => stopLoop(), [stopLoop]);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (disabled || confirmed) return;
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+  const startHold = () => {
+    if (disabled || confirmed || isHoldingRef.current) return;
     isHoldingRef.current = true;
     lastTimeRef.current = performance.now();
     stopLoop();
     rafRef.current = requestAnimationFrame(tick);
   };
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    startHold();
+  };
+
   const handleRelease = () => {
     if (!isHoldingRef.current) return;
     isHoldingRef.current = false;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!e.repeat) startHold();
+    }
+  };
+
+  const handleKeyUp = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleRelease();
+    }
   };
 
   const highContrast = confirmed || progress > 52;
@@ -102,8 +120,11 @@ export function HoldToConfirmButton({
       onPointerUp={handleRelease}
       onPointerLeave={handleRelease}
       onPointerCancel={handleRelease}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
+      onBlur={handleRelease}
       className={cn(
-        "relative inline-flex items-center justify-center overflow-hidden rounded-lg border border-destructive/60 bg-background px-3 py-1.5 text-xs font-semibold select-none touch-none transition-transform duration-200 ease-tb-spring active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
+        "relative inline-flex min-h-[44px] items-center justify-center overflow-hidden rounded-lg border border-destructive/60 bg-background px-3 py-2 text-xs font-semibold select-none touch-none transition-transform duration-200 ease-tb-spring active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
         highContrast ? "text-destructive-foreground" : "text-destructive",
         className,
       )}

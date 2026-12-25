@@ -29,12 +29,14 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 py-8 flex items-center justify-center bg-background">
+    <main className="min-h-screen px-4 py-8 flex items-center justify-center bg-background">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-6">
           <img
             src="/tanabrew-logo.png"
             alt="Tanabrew Logo"
+            width={80}
+            height={80}
             className="w-20 h-20 rounded-full object-cover border-2 border-primary bg-primary"
           />
           <h1 className="text-xl font-bold text-primary mt-3">Tanabrew</h1>
@@ -43,39 +45,45 @@ const Register = () => {
 
         <form onSubmit={handleSubmit} className="bg-card rounded-xl border border-border p-4 space-y-3">
           {error && (
-            <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </div>
           )}
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Nama</label>
+            <label htmlFor="register-name" className="text-xs text-muted-foreground mb-1 block">Nama</label>
             <input
+              id="register-name"
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full min-h-[44px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             />
           </div>
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Email</label>
+            <label htmlFor="register-email" className="text-xs text-muted-foreground mb-1 block">Email</label>
             <input
+              id="register-email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full min-h-[44px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             />
           </div>
 
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Password</label>
+            <label htmlFor="register-password" className="text-xs text-muted-foreground mb-1 block">Password</label>
             <input
+              id="register-password"
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full min-h-[44px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             />
           </div>
@@ -87,7 +95,7 @@ const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-primary text-primary-foreground rounded-lg py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="w-full min-h-[44px] bg-primary text-primary-foreground rounded-lg py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {loading ? "Memproses..." : "Daftar"}
           </button>
@@ -95,12 +103,12 @@ const Register = () => {
 
         <div className="mt-4 text-center text-sm text-muted-foreground">
           Sudah punya akun?{" "}
-          <Link to="/login" className="font-semibold text-primary">
+          <Link to="/login" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-primary hover:underline">
             Masuk
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

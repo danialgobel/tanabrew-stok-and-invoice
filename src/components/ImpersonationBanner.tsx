@@ -51,19 +51,20 @@ export const ImpersonationBanner = () => {
   return (
     <aside
       aria-label="Mode Akses Staf"
-      className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-purple-900/90 text-white px-4 py-2 text-xs backdrop-blur-md border-b border-purple-500/30 shadow-md animate-in slide-in-from-top duration-300"
+      className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-neutral-900 text-white px-4 py-2 text-xs border-b border-amber-400/40 shadow-md animate-in slide-in-from-top duration-300"
     >
       <div className="flex items-center gap-2 min-w-0">
-        <UserCheck size={14} className="text-purple-300 shrink-0" />
+        <UserCheck size={14} className="text-amber-300 shrink-0" aria-hidden="true" />
         <p className="truncate font-semibold text-[11px] sm:text-xs">
-          Login Staf: <span className="underline font-bold text-yellow-300">{userProfile?.name || currentUser.email}</span> ({userProfile?.role?.toUpperCase() || "STAFF"})
+          Login Staf: <span className="underline font-bold text-amber-300">{userProfile?.name || currentUser.email}</span> ({userProfile?.role?.toUpperCase() || "STAFF"})
         </p>
       </div>
 
       <button
+        type="button"
         onClick={handleSwitchBack}
         disabled={switching}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black px-2.5 py-1 font-bold text-[10px] sm:text-xs shadow-xs shrink-0 transition-ui active:scale-95 disabled:opacity-50"
+        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-amber-300 hover:bg-amber-200 text-neutral-950 px-3 py-1.5 font-bold text-[11px] sm:text-xs shadow-xs shrink-0 transition-ui active:scale-95 disabled:opacity-50"
       >
         {switching ? (
           <Loader2 size={12} className="animate-spin" />

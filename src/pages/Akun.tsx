@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { BottomSheet } from "@/components/BottomSheet";
 import WhatsAppSettingsModal from "@/components/WhatsAppSettingsModal";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { fetchWhatsAppStatus, type WhatsAppStatusResponse } from "@/lib/whatsappClient";
@@ -408,6 +408,8 @@ const Akun = () => {
                 <img
                   src={userProfile.photo_url}
                   alt={userProfile.name || "Profil"}
+                  width={80}
+                  height={80}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -431,9 +433,9 @@ const Akun = () => {
 
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex items-center justify-center sm:justify-start gap-2">
-              <h1 className="text-lg font-bold text-foreground truncate">
+              <h2 className="text-lg font-bold text-foreground truncate">
                 {userProfile?.name || currentUser?.displayName || "Pengguna Tanabrew"}
-              </h1>
+              </h2>
               <button
                 type="button"
                 onClick={() => {
@@ -441,10 +443,11 @@ const Akun = () => {
                   setNameInput(userProfile?.name || currentUser?.displayName || "");
                   setShowEditNameModal(true);
                 }}
-                className="p-1 text-muted-foreground hover:text-primary rounded-full hover:bg-muted transition-colors"
+                aria-label="Ubah nama profil"
+                className="inline-flex h-9 w-9 items-center justify-center text-muted-foreground hover:text-primary rounded-lg hover:bg-muted transition-colors"
                 title="Edit Nama"
               >
-                <Pencil size={13} />
+                <Pencil size={14} aria-hidden="true" />
               </button>
             </div>
             <p className="text-xs text-muted-foreground truncate flex items-center justify-center sm:justify-start gap-1">
@@ -589,26 +592,35 @@ const Akun = () => {
             </div>
             <button
               type="button"
+              role="switch"
+              aria-checked={hapticOn}
+              aria-label="Respon getaran sentuhan"
               onClick={handleHapticToggle}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                hapticOn ? "bg-primary" : "bg-muted-foreground/30"
-              }`}
+              className="inline-flex h-11 items-center justify-center px-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow ring-0 transition duration-200 ease-in-out ${
-                  hapticOn ? "translate-x-5 bg-primary-foreground" : "translate-x-0 bg-white"
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                  hapticOn ? "bg-primary" : "bg-muted-foreground/30"
                 }`}
-              />
+              >
+                <span
+                  data-state={hapticOn ? "checked" : "unchecked"}
+                  className={`tanabrew-switch-thumb pointer-events-none inline-block h-5 w-5 rounded-full shadow ring-0 ${
+                    hapticOn ? "translate-x-5 bg-primary-foreground" : "translate-x-0 bg-white"
+                  }`}
+                />
+              </span>
             </button>
           </div>
 
           {/* Otomasi WhatsApp Invoice Card */}
-          <div
+          <button
+            type="button"
             onClick={() => {
               triggerHaptic(15);
               setShowWhatsAppModal(true);
             }}
-            className="rounded-2xl border border-border/80 bg-muted/20 hover:bg-muted/40 p-3 cursor-pointer transition-ui space-y-2 mt-1"
+            className="w-full text-left rounded-2xl border border-border/80 bg-muted/20 hover:bg-muted/40 p-3 transition-ui space-y-2 mt-1"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -670,38 +682,39 @@ const Akun = () => {
 
             <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-0.5 px-0.5">
               <span>Ganti nomor WA atau ganti grup tujuan</span>
-              <span className="text-primary font-semibold">Kelola &rarr;</span>
+              <span className="text-primary font-semibold">Kelola</span>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
       {/* 4. GRUP KOMUNIKASI & BANTUAN */}
       <div className="rounded-3xl border border-border bg-card p-4 space-y-3 shadow-sm">
         <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 px-1">
-          <MessageSquare size={13} /> Komunikasi & Bantuan
+          <MessageSquare size={13} aria-hidden="true" /> Komunikasi &amp; Bantuan
         </h2>
 
         <div className="divide-y divide-border/60 text-xs">
           {/* Shortcut Ruang Obrolan */}
-          <div
+          <button
+            type="button"
             onClick={() => {
               triggerHaptic(15);
               navigate("/obrolan");
             }}
-            className="flex items-center justify-between py-3 px-1 cursor-pointer hover:bg-muted/30 rounded-xl transition-colors"
+            className="w-full text-left flex items-center justify-between py-3 px-1 hover:bg-muted/30 rounded-xl transition-colors"
           >
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <MessageSquare size={15} />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <MessageSquare size={15} aria-hidden="true" />
               </div>
               <div>
                 <p className="font-semibold text-foreground">Ruang Obrolan Tim</p>
-                <p className="text-muted-foreground text-[11px]">Buka grup percakapan staf Tanabrew</p>
+                <p className="text-muted-foreground text-[11px]">Dinonaktifkan sementara (Mode hemat kuota)</p>
               </div>
             </div>
-            <ChevronRight size={15} className="text-muted-foreground" />
-          </div>
+            <ChevronRight size={15} className="text-muted-foreground" aria-hidden="true" />
+          </button>
 
           {/* Izin Notifikasi Web Push */}
           <div className="flex items-center justify-between py-3 px-1">
@@ -780,9 +793,10 @@ const Akun = () => {
         <h2 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 px-1">
           <Info size={13} /> Informasi Sistem
         </h2>
-        <div 
+        <button
+          type="button"
           onClick={() => openAppChangelogModal()}
-          className="flex justify-between items-center text-muted-foreground pt-1 px-1 py-1 rounded-xl hover:bg-muted/40 cursor-pointer transition-colors"
+          className="w-full text-left flex justify-between items-center text-muted-foreground min-h-[44px] px-1 py-1.5 rounded-xl hover:bg-muted/40 transition-colors"
         >
           <div className="flex items-center gap-1.5">
             <span>Versi Aplikasi</span>
@@ -790,8 +804,8 @@ const Akun = () => {
               Lihat Pembaruan
             </span>
           </div>
-          <span className="font-mono font-bold text-foreground">Tanabrew {CURRENT_RELEASE.versionLabel} (Stable)</span>
-        </div>
+          <span className="font-mono font-bold text-foreground">Tanabrew {CURRENT_RELEASE.versionLabel}</span>
+        </button>
 
         {isAdminRole(userProfile?.role, currentUser?.email) && (
           <div className="pt-1.5 border-t border-border/40">
@@ -845,164 +859,171 @@ const Akun = () => {
       </button>
 
       {/* MODAL EDIT NAMA */}
-      {showEditNameModal && typeof document !== "undefined" && createPortal(
+      <BottomSheet
+        open={showEditNameModal}
+        onClose={() => setShowEditNameModal(false)}
+        ariaLabel="Ubah Nama Profil"
+        panelClassName="max-w-sm"
+      >
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in"
-          onClick={() => setShowEditNameModal(false)}
+          className="p-5 pt-2 sm:p-6 space-y-4"
+          style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
         >
-          <div
-            className="bg-card w-full max-w-sm rounded-2xl p-5 sm:p-6 border border-border shadow-lg space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="text-sm font-bold text-foreground">Ubah Nama Profil</h3>
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h3 className="text-sm font-bold text-foreground">Ubah Nama Profil</h3>
+            <button
+              type="button"
+              onClick={() => setShowEditNameModal(false)}
+              aria-label="Tutup modal ubah nama"
+              className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <form onSubmit={handleSaveName} className="space-y-4">
+            <div>
+              <label htmlFor="akun-edit-name" className="text-xs font-semibold text-muted-foreground mb-1 block">Nama Lengkap:</label>
+              <input
+                id="akun-edit-name"
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Masukkan nama lengkap"
+                className="w-full rounded-xl border border-input bg-background p-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-border">
               <button
                 type="button"
                 onClick={() => setShowEditNameModal(false)}
-                className="p-1 rounded-full text-muted-foreground hover:bg-muted"
+                className="min-h-[44px] rounded-xl bg-muted py-2.5 text-xs font-semibold text-foreground hover:bg-muted/80"
               >
-                <X size={16} />
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingName || !nameInput.trim()}
+                className="min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 shadow-sm"
+              >
+                {savingName ? "Menyimpan..." : "Simpan Nama"}
               </button>
             </div>
-            <form onSubmit={handleSaveName} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Nama Lengkap:</label>
-                <input
-                  type="text"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Masukkan nama lengkap"
-                  className="w-full rounded-xl border border-input bg-background p-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowEditNameModal(false)}
-                  className="rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted/80"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingName || !nameInput.trim()}
-                  className="rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 shadow-sm"
-                >
-                  {savingName ? "Menyimpan..." : "Simpan Nama"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
+          </form>
+        </div>
+      </BottomSheet>
 
       {/* MODAL GANTI PASSWORD */}
-      {showChangePasswordModal && typeof document !== "undefined" && createPortal(
+      <BottomSheet
+        open={showChangePasswordModal}
+        onClose={() => setShowChangePasswordModal(false)}
+        ariaLabel="Ubah Kata Sandi"
+        panelClassName="max-w-sm max-h-[88dvh] flex flex-col"
+      >
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in"
-          onClick={() => setShowChangePasswordModal(false)}
+          className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-6 space-y-4"
+          style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
         >
-          <div
-            className="bg-card w-full max-w-sm rounded-2xl p-5 sm:p-6 border border-border shadow-lg space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <KeyRound size={16} className="text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Ubah Kata Sandi</h3>
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div className="flex items-center gap-2">
+              <KeyRound size={16} className="text-primary" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-foreground">Ubah Kata Sandi</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowChangePasswordModal(false)}
+              aria-label="Tutup modal ubah kata sandi"
+              className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <form onSubmit={handleChangePassword} className="space-y-3">
+            <div>
+              <label htmlFor="akun-current-pw" className="text-xs font-semibold text-muted-foreground mb-1 block">Kata Sandi Saat Ini:</label>
+              <div className="relative">
+                <input
+                  id="akun-current-pw"
+                  type={showCurrentPassword ? "text" : "password"}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi lama"
+                  className="w-full rounded-xl border border-input bg-background p-2.5 pr-11 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  aria-label={showCurrentPassword ? "Sembunyikan kata sandi saat ini" : "Tampilkan kata sandi saat ini"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  {showCurrentPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                </button>
               </div>
+            </div>
+            <div>
+              <label htmlFor="akun-new-pw" className="text-xs font-semibold text-muted-foreground mb-1 block">Kata Sandi Baru (min 6 karakter):</label>
+              <div className="relative">
+                <input
+                  id="akun-new-pw"
+                  type={showNewPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi baru"
+                  className="w-full rounded-xl border border-input bg-background p-2.5 pr-11 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  {showNewPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="akun-confirm-pw" className="text-xs font-semibold text-muted-foreground mb-1 block">Konfirmasi Kata Sandi Baru:</label>
+              <div className="relative">
+                <input
+                  id="akun-confirm-pw"
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Ulangi kata sandi baru"
+                  className="w-full rounded-xl border border-input bg-background p-2.5 pr-11 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? "Sembunyikan konfirmasi kata sandi" : "Tampilkan konfirmasi kata sandi"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  {showConfirmPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setShowChangePasswordModal(false)}
-                className="p-1 rounded-full text-muted-foreground hover:bg-muted"
+                className="min-h-[44px] rounded-xl bg-muted py-2.5 text-xs font-semibold text-foreground hover:bg-muted/80"
               >
-                <X size={16} />
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingPassword || !currentPassword || !newPassword}
+                className="min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 shadow-sm"
+              >
+                {savingPassword ? "Memproses..." : "Ganti Kata Sandi"}
               </button>
             </div>
-            <form onSubmit={handleChangePassword} className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Kata Sandi Saat Ini:</label>
-                <div className="relative">
-                  <input
-                    type={showCurrentPassword ? "text" : "password"}
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Masukkan kata sandi lama"
-                    className="w-full rounded-xl border border-input bg-background p-2.5 pr-9 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showCurrentPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Kata Sandi Baru (min 6 karakter):</label>
-                <div className="relative">
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Masukkan kata sandi baru"
-                    className="w-full rounded-xl border border-input bg-background p-2.5 pr-9 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showNewPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Konfirmasi Kata Sandi Baru:</label>
-                <div className="relative">
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Ulangi kata sandi baru"
-                    className="w-full rounded-xl border border-input bg-background p-2.5 pr-9 text-xs focus:outline-none focus:ring-2 focus:ring-ring shadow-xs"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showConfirmPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowChangePasswordModal(false)}
-                  className="rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted/80"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingPassword || !currentPassword || !newPassword}
-                  className="rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 shadow-sm"
-                >
-                  {savingPassword ? "Memproses..." : "Ganti Kata Sandi"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
+          </form>
+        </div>
+      </BottomSheet>
 
       {/* DIALOG KONFIRMASI LOGOUT */}
       <ConfirmDialog

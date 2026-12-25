@@ -16,6 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { BottomSheet } from "@/components/BottomSheet";
 import { Skeleton } from "@/components/Skeleton";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { getNotificationPermissionState, requestNotificationPermission } from "@/lib/onesignal";
@@ -1238,17 +1239,23 @@ const GodMode = () => {
           </div>
 
           {/* Search Box */}
-          <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2">
-            <Search size={14} className="text-muted-foreground shrink-0" />
+          <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
+            <Search size={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Cari di koleksi ${activeCollection}...`}
+              aria-label={`Cari di koleksi ${activeCollection}`}
               className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery("")} className="text-muted-foreground hover:text-foreground">
-                <X size={13} />
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Hapus pencarian"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X size={14} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -1635,22 +1642,36 @@ const GodMode = () => {
       </div>
 
       {/* EDIT MODAL */}
-      {editModalOpen && editingRecord && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/40 backdrop-blur-xs p-4" onClick={() => setEditModalOpen(false)}>
-          <div className="bg-card w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <BottomSheet
+        open={Boolean(editModalOpen && editingRecord)}
+        onClose={() => setEditModalOpen(false)}
+        ariaLabel="Edit Dokumen Firestore"
+        panelClassName="max-w-lg max-h-[85dvh] flex flex-col"
+      >
+        {editingRecord && (
+          <div
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-5 space-y-4"
+            style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
+          >
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-primary">Edit Dokumen Firestore</h3>
                 <p className="text-xs text-muted-foreground font-mono truncate">ID: {editingRecord.id}</p>
               </div>
-              <button onClick={() => setEditModalOpen(false)} className="p-1 rounded-full hover:bg-muted">
-                <X size={18} />
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(false)}
+                aria-label="Tutup modal edit dokumen"
+                className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1 block">JSON Data Fields:</label>
+              <label htmlFor="godmode-edit-json" className="text-xs font-semibold text-muted-foreground mb-1 block">JSON Data Fields:</label>
               <textarea
+                id="godmode-edit-json"
                 value={editJsonString}
                 onChange={(e) => setEditJsonString(e.target.value)}
                 rows={10}
@@ -1662,7 +1683,7 @@ const GodMode = () => {
               <button
                 type="button"
                 onClick={() => setEditModalOpen(false)}
-                className="rounded-lg bg-muted py-2 text-xs font-semibold text-muted-foreground"
+                className="min-h-[44px] rounded-lg bg-muted py-2 text-xs font-semibold text-foreground"
               >
                 Batal
               </button>
@@ -1670,61 +1691,71 @@ const GodMode = () => {
                 type="button"
                 onClick={handleSaveEdit}
                 disabled={savingEdit}
-                className="rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                className="min-h-[44px] rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
               </button>
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        )}
+      </BottomSheet>
 
       {/* CREATE MODAL */}
-      {createModalOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/40 backdrop-blur-xs p-4" onClick={() => setCreateModalOpen(false)}>
-          <div className="bg-card w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-primary">Tambah Dokumen Baru</h3>
-                <p className="text-xs text-muted-foreground">Koleksi: {activeCollection}</p>
-              </div>
-              <button onClick={() => setCreateModalOpen(false)} className="p-1 rounded-full hover:bg-muted">
-                <X size={18} />
-              </button>
-            </div>
-
+      <BottomSheet
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        ariaLabel="Tambah Dokumen Baru"
+        panelClassName="max-w-lg max-h-[85dvh] flex flex-col"
+      >
+        <div
+          className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-5 space-y-4"
+          style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
+        >
+          <div className="flex items-center justify-between">
             <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1 block">JSON Payload:</label>
-              <textarea
-                value={createJsonString}
-                onChange={(e) => setCreateJsonString(e.target.value)}
-                rows={10}
-                className="w-full rounded-lg border border-input bg-background p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-              />
+              <h3 className="text-sm font-bold text-primary">Tambah Dokumen Baru</h3>
+              <p className="text-xs text-muted-foreground">Koleksi: {activeCollection}</p>
             </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(false)}
-                className="rounded-lg bg-muted py-2 text-xs font-semibold text-muted-foreground"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveCreate}
-                disabled={savingCreate}
-                className="rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {savingCreate ? "Membuat..." : "Buat Dokumen"}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              aria-label="Tutup modal tambah dokumen"
+              className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
           </div>
-        </div>,
-        document.body
-      )}
+
+          <div>
+            <label htmlFor="godmode-create-json" className="text-xs font-semibold text-muted-foreground mb-1 block">JSON Payload:</label>
+            <textarea
+              id="godmode-create-json"
+              value={createJsonString}
+              onChange={(e) => setCreateJsonString(e.target.value)}
+              rows={10}
+              className="w-full rounded-lg border border-input bg-background p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(false)}
+              className="min-h-[44px] rounded-lg bg-muted py-2 text-xs font-semibold text-foreground"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveCreate}
+              disabled={savingCreate}
+              className="min-h-[44px] rounded-lg bg-primary py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {savingCreate ? "Membuat..." : "Buat Dokumen"}
+            </button>
+          </div>
+        </div>
+      </BottomSheet>
 
       {/* CONFIRM DELETE DIALOG */}
       <ConfirmDialog

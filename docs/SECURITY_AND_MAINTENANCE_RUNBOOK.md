@@ -118,10 +118,11 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 | `checkpoint/tahap-6-fondasi-v3.22.2` | `v3.22.2` | Fondasi UI & Motion: Dark Mode circular wipe 780ms ease-in-out bebas replay/refresh, `React.lazy` code splitting + vendor chunks, bersih warning build & kode legacy. |
 | `checkpoint/tahap-7-v3.22.3` | `v3.22.3` | Tahap 7: Perbaikan 4 titik sisa Dark Mode (`Akun`, `StockProductCard`, `AutoUpdateBanner`, `WhatsAppSettingsModal`) + penggantian 65 `transition-all` ke utilitas transisi spesifik (`transition-ui`). |
 | `checkpoint/antislop-w1-v3.23.0` | `v3.23.0` | Audit Anti-Slop Gelombang 1 (`#1-#8, #19 Web App, #20`): rombak `AppUpdateAnnouncementModal` bottom-sheet 1 scroll, bingkai gelap redup halus `StockProductCard`, `Tools.tsx` Dark Mode, fix `ConfirmDialog` & `${waSentToGroup}` `CetakInvoice`, hapus data dummy produksi, perbaikan kontras/klaim/emoji. |
+| `checkpoint/antislop-w2-v3.23.1` | `v3.23.1` | Audit Anti-Slop Gelombang 2 (`#9-#13, #21-#26`) + GPU `BottomSheet`: animasi slide-up/down ala iOS di 15 popup HP, buka zoom HP, base `cursor: pointer` + `:focus-visible`, `Escape` semua modal, keyboard `HoldToConfirmButton`, hapus `backdrop-blur` berlebih, halaman 404 ID. |
 
 > **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
 > ```bash
-> git checkout -b rollback/dari-tahap-X checkpoint/tahap-7-v3.22.3
+> git checkout -b rollback/dari-tahap-X checkpoint/antislop-w1-v3.23.0
 > ```
 > Untuk rollback khusus `firestore.rules`, salinan cadangan rules sebelum Tahap 2 tersimpan secara lokal di folder scratch sesi hardening (dan versi saat ini selalu terlacak di Git file `firestore.rules`).
 
@@ -131,7 +132,7 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 
 - [x] **Tahap 7 (`v3.22.3`)**: 4 titik sisa Dark Mode & ganti 65 `transition-all` ke `transition-ui`.
 - [x] **Audit Anti-Slop Gelombang 1 (`v3.23.0`, `#1-#8, #19 Web App, #20`)**: Pop-up pembaruan bottom sheet, bingkai gelap redup halus kartu stok, `Tools.tsx` Dark Mode, fix kontras `ConfirmDialog` & `${waSentToGroup}`, hapus data dummy produksi `Beranda`/`Riwayat`, fix sisa kontras & klaim.
-- [ ] **Audit Anti-Slop Gelombang 2 (Pending, `#9-#13, #21-#26`)**: Aksesibilitas global (`index.html` zoom, base `cursor: pointer`, `:focus-visible`, `prefers-reduced-motion`), tombol `Escape` 17 modal Web App, keyboard `HoldToConfirmButton`, target tap HP >= 44px, `<img>` width/height, rapikan `backdrop-blur`/nested boxes/404 ID + integrasi Tahap 8 motion.
+- [x] **Audit Anti-Slop Gelombang 2 (`v3.23.1`, `#9-#13, #21-#26` + Silky GPU `BottomSheet`)**: Komponen `BottomSheet` slide-up/down mulus (`380ms/240ms cubic-bezier(0.32, 0.72, 0, 1)`) di 15 popup HP, aksesibilitas global (`index.html` zoom, base `cursor: pointer`, `:focus-visible`, `prefers-reduced-motion`), tombol `Escape` 17 modal Web App, keyboard `HoldToConfirmButton`, hapus `backdrop-blur` berlebih, 404 Bahasa Indonesia.
 - [ ] **Audit Anti-Slop Gelombang 3 (Pending, `#14-#18, #19 Studio, #27-#28`)**: Seluruh temuan Tanabrew Studio (`StudioShell` sticky/scroll, `SearchExpand` area klik, kontras & keyboard `StudioMotion`, error state & filter Dashboard, kalender mobile/tablet, form labels, media dimensions, komentar JSDoc).
-- [ ] **Tahap 9 & 10 (Pending)**: Pecah file besar `Beranda.tsx` (2.572 baris), `Riwayat.tsx` (2.229 baris), dan `UpdateStok.tsx` (1.674 baris) menjadi sub-komponen & modal terpisah.
+- [ ] **Tahap 8b / 9 & 10 (Pending)**: Integrasi `PillTabs`/`ExpandableSearch`/`ButtonToProgress` tambahan di Web App utama + pecah file besar `Beranda.tsx`, `Riwayat.tsx`, dan `UpdateStok.tsx` menjadi sub-komponen & modal terpisah.
 - *Catatan Desain Tanabrew Studio*: Rencana redesign Studio ke gaya "Soft Crisp-Line pastel" **ditunda/dibatalkan** agar panggung thumbnail tetap lega; Tanabrew Studio tetap menggunakan tema **Neobrutalism Editorial** (`#0B4F19` + `#F6F3EB`).

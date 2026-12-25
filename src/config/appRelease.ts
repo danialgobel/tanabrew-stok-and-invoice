@@ -15,27 +15,27 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.23.0",
-  versionLabel: "v3.23.0",
+  version: "3.23.1",
+  versionLabel: "v3.23.1",
   releaseDate: "26 Desember 2026",
-  title: "Rombak Pop-up Pembaruan, Bingkai Gelap Kartu Stok & Perbaikan Kritis Audit Anti-Slop (Gelombang 1)",
-  subtitle: "Menyederhanakan pop-up pembaruan menjadi bottom sheet 1 scroll di HP, meredupkan foto produk stok dengan bingkai gelap halus, menyelaraskan halaman Tools ke Dark Mode, serta memperbaiki bug kontras kritis dan data contoh produksi",
+  title: "Animasi Bottom Sheet Halus di HP, Aksesibilitas Global & Audit Anti-Slop (Gelombang 2)",
+  subtitle: "Menyatukan 15 popup bawah layar HP dengan animasi naik-turun GPU ala iOS, membuka izin zoom HP, menambah dukungan Escape & keyboard di seluruh modal, serta merapikan blur dan target sentuh Web App",
   highlights: [
     {
-      title: "Pop-up Pembaruan Bebas Macet di HP & Tanpa Elemen AI Slop",
-      desc: "Dirombak menjadi bottom sheet di layar HP dengan satu area scroll tunggal, mendukung tombol Escape, judul poin tampil utuh tanpa terpotong, serta menghapus glow kedip, ikon Sparkles berputar, dan kartu bersarang.",
+      title: "Animasi Bottom Sheet Naik-Turun Halus Berbasis GPU di HP",
+      desc: "Seluruh popup yang menyambung ke bagian bawah HP (Total Produk, Stok, Omzet, Transaksi, Terjual, Profil, Riwayat, Update Stok, Akun, Konfirmasi, dan Pembaruan) kini meluncur mulus dari bawah ke atas dan turun kembali memakai kurva drawer 380ms/240ms tanpa blur berat.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Kartu Produk Stok Bingkai Gelap Redup Halus & Halaman Tools Dark Mode",
-      desc: "Foto produk berlatar putih kini dibingkai gelap tipis dengan kecerahan lebih lembut saat mode gelap aktif, badge Tipis diperjelas agar lolos kontras AA, dan halaman Tools kini menyatu rapi di mode terang maupun gelap.",
+      title: "Aksesibilitas Global, Dukungan Keyboard & Escape di Semua Modal",
+      desc: "Mengaktifkan kembali pinch-to-zoom di HP, menambah fokus keyboard terlihat dan base cursor pointer, menambahkan kontrol keyboard Enter/Space pada tombol tahan-hapus, tombol Escape di 17 modal Web App, serta efek toggle squash di halaman Akun.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
     {
-      title: "Perbaikan Bug Kritis Kontras, Kasir & Kejujuran Data Produksi",
-      desc: "Memperbaiki tombol konfirmasi yang sebelumnya hilang di Dark Mode, memperbaiki teks grup WhatsApp di Cetak Invoice, menghapus data contoh fiktif saat Firestore gagal memuat di Beranda dan Riwayat, serta menyelaraskan teks status dan kontras AA di Web App.",
+      title: "Kebersihan Navigasi, Target Tap HP & Halaman 404 Bahasa Indonesia",
+      desc: "Menghapus backdrop-blur berlebih di bottom nav/sidebar/modal, menambahkan penanda nonaktif sementara pada menu Obrolan, melengkapi ukuran dimensi gambar, merapikan banner impersonasi, dan menerjemahkan halaman 404 ke Bahasa Indonesia.",
       badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
@@ -43,6 +43,33 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.23.0",
+    versionLabel: "v3.23.0",
+    releaseDate: "26 Desember 2026",
+    title: "Rombak Pop-up Pembaruan, Bingkai Gelap Kartu Stok & Perbaikan Kritis Audit Anti-Slop (Gelombang 1)",
+    subtitle: "Menyederhanakan pop-up pembaruan menjadi bottom sheet 1 scroll di HP, meredupkan foto produk stok dengan bingkai gelap halus, menyelaraskan halaman Tools ke Dark Mode, serta memperbaiki bug kontras kritis dan data contoh produksi",
+    highlights: [
+      {
+        title: "Pop-up Pembaruan Bebas Macet di HP & Tanpa Elemen AI Slop",
+        desc: "Dirombak menjadi bottom sheet di layar HP dengan satu area scroll tunggal, mendukung tombol Escape, judul poin tampil utuh tanpa terpotong, serta menghapus glow kedip, ikon Sparkles berputar, dan kartu bersarang.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Kartu Produk Stok Bingkai Gelap Redup Halus & Halaman Tools Dark Mode",
+        desc: "Foto produk berlatar putih kini dibingkai gelap tipis dengan kecerahan lebih lembut saat mode gelap aktif, badge Tipis diperjelas agar lolos kontras AA, dan halaman Tools kini menyatu rapi di mode terang maupun gelap.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Perbaikan Bug Kritis Kontras, Kasir & Kejujuran Data Produksi",
+        desc: "Memperbaiki tombol konfirmasi yang sebelumnya hilang di Dark Mode, memperbaiki teks grup WhatsApp di Cetak Invoice, menghapus data contoh fiktif saat Firestore gagal memuat di Beranda dan Riwayat, serta menyelaraskan teks status dan kontras AA di Web App.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.22.3",
     versionLabel: "v3.22.3",

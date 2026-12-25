@@ -1,8 +1,7 @@
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
 import { triggerHaptic } from "@/lib/haptics";
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import { HoldToConfirmButton } from "@/components/motion/HoldToConfirmButton";
+import { BottomSheet } from "@/components/BottomSheet";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -29,43 +28,25 @@ const ConfirmDialog = ({
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) => {
-  useEffect(() => {
-    if (!open || loading) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        triggerHaptic(10);
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, loading, onCancel]);
+  const handleClose = () => {
+    if (!loading) {
+      triggerHaptic(10);
+      onCancel();
+    }
+  };
 
-  if (!open) return null;
-
-  const content = (
-    <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 transition-opacity duration-200 animate-in fade-in"
-      onClick={() => {
-        if (!loading) {
-          triggerHaptic(10);
-          onCancel();
-        }
-      }}
+  return (
+    <BottomSheet
+      open={open}
+      onClose={handleClose}
+      disableClose={loading}
+      ariaLabelledBy="confirm-dialog-title"
+      panelClassName="max-w-sm"
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
-        style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-        onClick={(e) => e.stopPropagation()}
+        className="px-5 pt-3 sm:pt-5 space-y-4"
+        style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
       >
-        {/* Grab handle for mobile */}
-        <div className="flex justify-center sm:hidden pb-1" aria-hidden="true">
-          <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-        </div>
-
         <div className="flex items-start gap-3.5">
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
@@ -88,12 +69,9 @@ const ConfirmDialog = ({
         <div className="grid grid-cols-2 gap-2.5 pt-2">
           <button
             type="button"
-            onClick={() => {
-              triggerHaptic(10);
-              onCancel();
-            }}
+            onClick={handleClose}
             disabled={loading}
-            className="tanabrew-press min-h-[44px] rounded-xl border border-border bg-muted/60 py-3 text-xs font-bold text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
+            className="tanabrew-press min-h-[44px] rounded-xl border border-border bg-muted/60 py-3 text-xs font-bold text-foreground hover:bg-muted transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -117,7 +95,7 @@ const ConfirmDialog = ({
                 onConfirm();
               }}
               disabled={loading}
-              className={`tanabrew-press min-h-[44px] rounded-xl py-3 text-xs font-bold shadow-sm disabled:opacity-50 cursor-pointer ${
+              className={`tanabrew-press min-h-[44px] rounded-xl py-3 text-xs font-bold shadow-sm disabled:opacity-50 ${
                 danger
                   ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   : "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -128,10 +106,8 @@ const ConfirmDialog = ({
           )}
         </div>
       </div>
-    </div>
+    </BottomSheet>
   );
-
-  return typeof document !== "undefined" ? createPortal(content, document.body) : null;
 };
 
 export default ConfirmDialog;

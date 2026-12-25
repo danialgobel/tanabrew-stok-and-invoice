@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   collection,
@@ -23,6 +22,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import AnimatedNotification from "@/components/AnimatedNotification";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PullToRefresh from "@/components/PullToRefresh";
+import { BottomSheet } from "@/components/BottomSheet";
 import { CardSkeleton } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
@@ -1931,12 +1931,13 @@ const Riwayat = () => {
               </div>
 
               <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2.5">
-                  <Search size={16} className="text-muted-foreground" />
+                <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2.5 focus-within:ring-2 focus-within:ring-ring">
+                  <Search size={16} className="text-muted-foreground" aria-hidden="true" />
                   <input
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Cari no invoice atau customer"
+                    aria-label="Cari nomor invoice atau customer"
                     className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                   />
                 </div>
@@ -2153,21 +2154,19 @@ const Riwayat = () => {
       )}
 
       {/* Document Preview Modal Portal (Desktop & Mobile) */}
-      {mobileModalInvoice && typeof document !== "undefined" && createPortal(
+      <BottomSheet
+        open={Boolean(mobileModalInvoice)}
+        onClose={() => setMobileModalInvoice(null)}
+        ariaLabel="Pratinjau Dokumen Invoice"
+        panelClassName="max-w-2xl max-h-[88dvh] flex flex-col"
+      >
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
-          onClick={() => setMobileModalInvoice(null)}
+          className="overflow-y-auto overscroll-contain p-5 pt-2 sm:pt-5 select-text"
+          style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
         >
-          <div
-            className="relative bg-card w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-lg border-t sm:border border-border text-foreground animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 select-text"
-            style={{ paddingBottom: "calc(3rem + env(safe-area-inset-bottom))" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {renderInvoiceDocumentCard(mobileModalInvoice, true)}
-          </div>
-        </div>,
-        document.body
-      )}
+          {mobileModalInvoice && renderInvoiceDocumentCard(mobileModalInvoice, true)}
+        </div>
+      </BottomSheet>
 
 
       {activeTab === "stok" && (
@@ -2279,21 +2278,22 @@ const Riwayat = () => {
       />
 
       {/* MODAL SHARE WHATSAPP INVOICE */}
-      {waShareInvoice && typeof document !== "undefined" && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
-          onClick={() => setWaShareInvoice(null)}
-        >
+      <BottomSheet
+        open={Boolean(waShareInvoice)}
+        onClose={() => setWaShareInvoice(null)}
+        ariaLabel="Kirim Invoice ke WhatsApp"
+        panelClassName="max-w-md max-h-[88dvh] flex flex-col"
+      >
+        {waShareInvoice && (
           <div
-            className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-border shadow-lg space-y-4 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-6 space-y-4 text-foreground"
             style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-            onClick={(e) => e.stopPropagation()}
           >
             {/* Header Modal */}
             <div className="flex items-center justify-between border-b border-border/80 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                  <Smartphone size={20} />
+                  <Smartphone size={20} aria-hidden="true" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-foreground">Kirim Invoice ke WhatsApp</h3>
@@ -2303,9 +2303,10 @@ const Riwayat = () => {
               <button
                 type="button"
                 onClick={() => setWaShareInvoice(null)}
-                className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                aria-label="Tutup modal WhatsApp"
+                className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
@@ -2383,16 +2384,15 @@ const Riwayat = () => {
                 <button
                   type="button"
                   onClick={() => setWaShareInvoice(null)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/60 hover:bg-muted py-2 px-3 text-xs font-semibold text-muted-foreground transition-ui cursor-pointer"
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/60 hover:bg-muted py-2 px-3 text-xs font-semibold text-foreground transition-ui"
                 >
                   <span>Tutup</span>
                 </button>
               </div>
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        )}
+      </BottomSheet>
     </div>
     </>
   );

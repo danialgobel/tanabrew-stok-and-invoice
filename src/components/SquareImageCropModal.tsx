@@ -181,16 +181,36 @@ export default function SquareImageCropModal({
     naturalSize != null &&
     Math.abs(naturalSize.w - naturalSize.h) <= Math.max(2, naturalSize.w * 0.01);
 
-  if (!file || !imageUrl) return null;
-
   const busy = cropping || isUploading;
 
+  useEffect(() => {
+    if (!file || !imageUrl || busy) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [file, imageUrl, busy, onCancel]);
+
+  if (!file || !imageUrl) return null;
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 animate-in fade-in duration-150"
+      onClick={() => {
+        if (!busy) onCancel();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sesuaikan Foto 1:1"
+        className="w-full max-w-md rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
               <Crop size={15} />
             </div>
             <div>
@@ -206,10 +226,10 @@ export default function SquareImageCropModal({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted disabled:opacity-50"
             aria-label="Tutup"
           >
-            <X size={16} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -268,10 +288,10 @@ export default function SquareImageCropModal({
                 type="button"
                 disabled={busy || zoom <= MIN_ZOOM}
                 onClick={() => handleZoomChange(zoom - 0.15)}
-                className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-40"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted disabled:opacity-40"
                 aria-label="Perkecil"
               >
-                <ZoomOut size={14} />
+                <ZoomOut size={15} aria-hidden="true" />
               </button>
               <input
                 type="range"
@@ -288,10 +308,10 @@ export default function SquareImageCropModal({
                 type="button"
                 disabled={busy || zoom >= MAX_ZOOM}
                 onClick={() => handleZoomChange(zoom + 0.15)}
-                className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-40"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted disabled:opacity-40"
                 aria-label="Perbesar"
               >
-                <ZoomIn size={14} />
+                <ZoomIn size={15} aria-hidden="true" />
               </button>
             </div>
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">

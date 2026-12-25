@@ -92,7 +92,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
 
   const navItems = [
     { path: "/", label: "Beranda", icon: Home, desc: "Dashboard & Aksi Cepat" },
-    { path: "/obrolan", label: "Obrolan Tim", icon: MessageSquare, badge: hasUnreadChat, desc: "Pesan & Koordinasi" },
+    { path: "/obrolan", label: "Obrolan Tim", icon: MessageSquare, badge: hasUnreadChat, desc: "Nonaktif sementara" },
     { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid, desc: "Laporan & Log" },
     { path: "/tools", label: "Tools", icon: LayoutGrid, desc: "Finance & Tanabrew Studio" },
     { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, badge: hasNewWebOrder, desc: "Order masuk dari web" },
@@ -116,38 +116,36 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
 
   return (
     <aside
-      className={`hidden lg:flex fixed top-0 bottom-0 left-0 z-40 flex-col bg-card/90 dark:bg-[#0E0E10] backdrop-blur-xl dark:backdrop-blur-none border-r border-border shadow-xl select-none transition-[width] duration-300 ${
+      className={`hidden lg:flex fixed top-0 bottom-0 left-0 z-40 flex-col bg-card dark:bg-[#0E0E10] border-r border-border shadow-xl select-none transition-[width] duration-300 ${
         collapsed ? "w-20" : "w-64"
       }`}
     >
       {/* Brand Header */}
       <div className={`p-4 border-b border-border/80 flex items-center justify-between gap-2 ${collapsed ? "justify-center" : ""}`}>
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            onClick={handleLogoClick}
-            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 shadow-sm cursor-pointer hover:scale-105 active:scale-95 transition-transform overflow-hidden group"
-            title="Klik 5x untuk menu rahasia Price List"
-          >
+        <button
+          type="button"
+          onClick={handleLogoClick}
+          className="flex items-center gap-3 min-w-0 text-left group"
+          title="Klik 5x untuk menu Price List"
+        >
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 shadow-sm group-hover:scale-105 active:scale-95 transition-transform overflow-hidden">
             <img
               src="/tanabrew-logo.png"
-              alt="Tanabrew"
+              alt="Logo Tanabrew"
+              width={40}
+              height={40}
               className="h-full w-full object-cover"
             />
-          </div>
+          </span>
           {!collapsed && (
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1
-                  onClick={handleLogoClick}
-                  className="font-black text-base tracking-tight text-primary cursor-pointer hover:opacity-90 transition-opacity truncate"
-                >
-                  Tanabrew
-                </h1>
-              </div>
-              <p className="text-[11px] font-medium text-muted-foreground truncate">Trademark</p>
-            </div>
+            <span className="min-w-0 block">
+              <span className="block font-black text-base tracking-tight text-primary group-hover:opacity-90 transition-opacity truncate">
+                Tanabrew
+              </span>
+              <span className="block text-[11px] font-medium text-muted-foreground truncate">Trademark</span>
+            </span>
           )}
-        </div>
+        </button>
 
         {/* Collapse Toggle Button */}
         <button
@@ -156,12 +154,14 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
             triggerHaptic(8);
             setCollapsed(!collapsed);
           }}
-          className={`p-1.5 rounded-xl border border-border/60 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer ${
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Mekarkan Sidebar" : "Ciutkan Sidebar"}
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border/60 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ${
             collapsed ? "absolute -right-3.5 top-6 bg-card shadow-md z-50 border-primary/30 text-primary" : ""
           }`}
           title={collapsed ? "Mekarkan Sidebar" : "Ciutkan Sidebar"}
         >
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          {collapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}
         </button>
       </div>
 
@@ -192,21 +192,29 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
       {/* User Footer Profile & Changelog Trigger */}
       <div className="p-2.5 border-t border-border/80 space-y-2 bg-muted/20">
         <div
-          onClick={() => {
-            triggerHaptic(10);
-            navigate("/akun");
-          }}
-          className={`flex items-center gap-2.5 rounded-xl border border-border/60 bg-card p-2 hover:border-primary/40 active:scale-[0.98] transition-ui cursor-pointer group ${
+          className={`flex items-center gap-1.5 rounded-xl border border-border/60 bg-card p-1.5 hover:border-primary/40 transition-ui ${
             collapsed ? "justify-center" : "justify-between"
           }`}
-          title={collapsed ? `${displayName} (${roleLabel})` : undefined}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(10);
+              navigate("/akun");
+            }}
+            aria-label={`Buka akun ${displayName}`}
+            title={collapsed ? `${displayName} (${roleLabel})` : undefined}
+            className={`flex items-center gap-2.5 min-w-0 flex-1 rounded-lg p-1 text-left group ${
+              collapsed ? "justify-center" : ""
+            }`}
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs shrink-0 overflow-hidden border border-primary/20">
               {userProfile?.photo_url ? (
                 <img
                   src={userProfile.photo_url}
                   alt={displayName}
+                  width={32}
+                  height={32}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -221,18 +229,16 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase">{roleLabel}</p>
               </div>
             )}
-          </div>
+          </button>
           {!collapsed && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                void handleLogout();
-              }}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              onClick={() => void handleLogout()}
+              aria-label="Keluar dari akun"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
               title="Logout Akun"
             >
-              <LogOut size={14} />
+              <LogOut size={14} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -351,6 +357,8 @@ const SidebarNavItems = ({
               itemRefs.current[idx] = el;
             }}
             type="button"
+            aria-current={active ? "page" : undefined}
+            aria-label={collapsed ? item.label : undefined}
             onClick={() => onNavigate(item.path, active)}
             title={collapsed ? `${item.label} (${item.desc})` : undefined}
             className={`group relative z-10 flex w-full items-center rounded-xl text-left transition-colors duration-200 cursor-pointer ${

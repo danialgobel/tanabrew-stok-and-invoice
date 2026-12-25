@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { collection, addDoc, doc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -15,6 +14,7 @@ import { printStockReport } from "@/lib/reportPrint";
 import { Skeleton } from "@/components/Skeleton";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PullToRefresh from "@/components/PullToRefresh";
+import { BottomSheet } from "@/components/BottomSheet";
 import SquareImageCropModal from "@/components/SquareImageCropModal";
 import StockProductCard from "@/components/StockProductCard";
 import { printPricelist, type PricelistCategory, type PricelistItem } from "@/lib/pricelistPrint";
@@ -1277,12 +1277,13 @@ const UpdateStok = () => {
       </div>
 
       <div className="mb-4 rounded-xl border border-border bg-card p-4 space-y-3">
-        <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2.5">
-          <Search size={16} className="text-muted-foreground" />
+        <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2.5 focus-within:ring-2 focus-within:ring-ring">
+          <Search size={16} className="text-muted-foreground" aria-hidden="true" />
           <input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Cari nama barang..."
+            aria-label="Cari nama barang"
             className="min-w-0 flex-1 bg-transparent text-sm outline-none"
           />
         </div>
@@ -1399,37 +1400,40 @@ const UpdateStok = () => {
         onConfirm={() => pendingDelete && void handleDelete(pendingDelete)}
       />
 
-      {showPricelistModal && typeof document !== "undefined" && createPortal(
+      <BottomSheet
+        open={showPricelistModal}
+        onClose={() => setShowPricelistModal(false)}
+        ariaLabel="Konfigurasi Price List"
+        panelClassName="max-w-lg max-h-[85dvh] flex flex-col"
+      >
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
-          onClick={() => setShowPricelistModal(false)}
+          className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-6 flex flex-col"
+          style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
         >
-          <div 
-            className="bg-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 pb-8 sm:pb-6 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 flex flex-col shadow-lg border border-border" 
-            style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center sm:hidden pb-1 mb-2">
-              <div className="h-1.5 w-12 rounded-full bg-muted-foreground/30" />
-            </div>
-            <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
-              <h3 className="text-lg font-bold text-primary flex items-center gap-2">
-                {pricelistStep === 2 && (
-                  <button 
-                    type="button" 
-                    onClick={() => setPricelistStep(1)} 
-                    className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground"
-                    title="Kembali"
-                  >
-                    <ArrowLeft size={18} />
-                  </button>
-                )}
-                Konfigurasi Price List {pricelistMode === "b2b" && <span className="text-xs font-bold bg-blue-600 text-white px-2 py-0.5 rounded-full">B2B</span>}
-              </h3>
-              <button onClick={() => setShowPricelistModal(false)} className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground" aria-label="Tutup modal">
-                <X size={20} />
-              </button>
-            </div>
+          <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
+            <h3 className="text-lg font-bold text-primary flex items-center gap-2">
+              {pricelistStep === 2 && (
+                <button
+                  type="button"
+                  onClick={() => setPricelistStep(1)}
+                  aria-label="Kembali ke pilih lokasi"
+                  className="inline-flex h-10 w-10 -ml-1.5 items-center justify-center rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground"
+                  title="Kembali"
+                >
+                  <ArrowLeft size={18} aria-hidden="true" />
+                </button>
+              )}
+              Konfigurasi Price List {pricelistMode === "b2b" && <span className="text-xs font-bold bg-blue-600 text-white px-2 py-0.5 rounded-full">B2B</span>}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowPricelistModal(false)}
+              className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground"
+              aria-label="Tutup modal"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
 
             {pricelistStep === 1 ? (
               <div className="space-y-4 py-2">
@@ -1494,10 +1498,11 @@ const UpdateStok = () => {
                         <button
                           type="button"
                           onClick={() => removePricelistCategory(cat.id)}
-                          className="p-1 text-destructive hover:bg-destructive/10 rounded"
+                          aria-label={`Hapus kategori ${cat.name || ""}`}
+                          className="inline-flex h-9 w-9 items-center justify-center text-destructive hover:bg-destructive/10 rounded-lg"
                           title="Hapus Kategori"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={15} aria-hidden="true" />
                         </button>
                       </div>
 
@@ -1509,16 +1514,18 @@ const UpdateStok = () => {
                                 type="text"
                                 value={item.nama_barang}
                                 onChange={(e) => updateItemField(cat.id, item.id!, "nama_barang", e.target.value)}
-                                className="flex-1 bg-background px-2 py-1 rounded border border-input focus:outline-none"
+                                aria-label="Nama Barang"
+                                className="flex-1 bg-background px-2 py-1.5 rounded border border-input focus:outline-none focus:ring-2 focus:ring-ring"
                                 placeholder="Nama Barang"
                               />
                               <button
                                 type="button"
                                 onClick={() => removeProductFromCategory(cat.id, item.id!)}
-                                className="text-muted-foreground hover:text-destructive p-1"
+                                aria-label={`Hapus ${item.nama_barang || "barang"}`}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                 title="Hapus Barang"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={14} aria-hidden="true" />
                               </button>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
@@ -1528,7 +1535,7 @@ const UpdateStok = () => {
                                   type="text"
                                   value={item.harga}
                                   onChange={(e) => updateItemField(cat.id, item.id!, "harga", e.target.value)}
-                                  className="w-full bg-background px-2 py-1 rounded border border-input focus:outline-none text-right"
+                                  className="w-full bg-background px-2 py-1.5 rounded border border-input focus:outline-none focus:ring-2 focus:ring-ring text-right"
                                   placeholder="Harga Normal"
                                 />
                               </div>
@@ -1538,7 +1545,7 @@ const UpdateStok = () => {
                                   type="text"
                                   value={item.harga_b2b ?? ""}
                                   onChange={(e) => updateItemField(cat.id, item.id!, "harga_b2b", e.target.value)}
-                                  className="w-full bg-background px-2 py-1 rounded border border-blue-200 dark:border-blue-500/30 focus:outline-none focus:ring-1 focus:ring-blue-400 text-right text-blue-700 dark:text-blue-400"
+                                  className="w-full bg-background px-2 py-1.5 rounded border border-blue-200 dark:border-blue-500/30 focus:outline-none focus:ring-2 focus:ring-ring text-right text-blue-700 dark:text-blue-400"
                                   placeholder="Harga B2B"
                                 />
                               </div>
@@ -1547,7 +1554,8 @@ const UpdateStok = () => {
                               type="text"
                               value={item.deskripsi || ""}
                               onChange={(e) => updateItemField(cat.id, item.id!, "deskripsi", e.target.value)}
-                              className="w-full bg-background px-2 py-1 rounded border border-input focus:outline-none"
+                              aria-label="Deskripsi produk"
+                              className="w-full bg-background px-2 py-1.5 rounded border border-input focus:outline-none focus:ring-2 focus:ring-ring"
                               placeholder="Deskripsi, contoh: Situbondo, Dried Raisin..."
                             />
                           </div>
@@ -1565,7 +1573,8 @@ const UpdateStok = () => {
                         <select
                           value=""
                           onChange={(e) => addProductToCategory(cat.id, e.target.value)}
-                          className="flex-1 bg-background rounded-lg border border-input px-2 py-1.5 text-xs text-muted-foreground focus:outline-none"
+                          aria-label="Pilih produk dari database"
+                          className="flex-1 bg-background rounded-lg border border-input px-2 py-2 text-xs text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                           <option value="">+ Pilih Produk dari Database...</option>
                           {availableProductsForPricelist
@@ -1625,43 +1634,39 @@ const UpdateStok = () => {
                 </div>
               </div>
             )}
-          </div>
-        </div>,
-        document.body
-      )}
+        </div>
+      </BottomSheet>
 
       {/* MODAL TRANSFER STOK ANTAR GUDANG */}
-      {showTransferModal && typeof document !== "undefined" && createPortal(
+      <BottomSheet
+        open={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        ariaLabel="Transfer Stok Gudang"
+        panelClassName="max-w-md max-h-[88dvh] flex flex-col"
+      >
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
-          onClick={() => setShowTransferModal(false)}
+          className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-6 space-y-4"
+          style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
         >
-          <div
-            className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border border-border shadow-lg space-y-4 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
-            style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center sm:hidden pb-1">
-              <div className="h-1.5 w-12 rounded-full bg-muted-foreground/30" />
-            </div>
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                  <ArrowRightLeft size={18} />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">Transfer Stok Gudang</h3>
-                  <p className="text-[11px] text-muted-foreground">Pindahkan stok antara Jogja dan Lombok</p>
-                </div>
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary" aria-hidden="true">
+                <ArrowRightLeft size={18} />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowTransferModal(false)}
-                className="p-1 rounded-full text-muted-foreground hover:bg-muted"
-              >
-                <X size={18} />
-              </button>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Transfer Stok Gudang</h3>
+                <p className="text-[11px] text-muted-foreground">Pindahkan stok antara Jogja dan Lombok</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowTransferModal(false)}
+              aria-label="Tutup modal transfer stok"
+              className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
 
             <form onSubmit={handleExecuteTransfer} className="space-y-4">
               <div>
@@ -1752,16 +1757,14 @@ const UpdateStok = () => {
                 <button
                   type="submit"
                   disabled={transferring || !transferForm.productId}
-                  className="rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   {transferring ? "Memproses..." : "Konfirmasi Transfer"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>,
-        document.body
-      )}
+        </div>
+      </BottomSheet>
 
       <SquareImageCropModal
         file={pendingCropFile}

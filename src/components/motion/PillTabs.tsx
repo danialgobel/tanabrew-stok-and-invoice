@@ -17,8 +17,7 @@ interface PillTabsProps<T extends string = string> {
 }
 
 /**
- * Segmented tab bar dengan animasi pill meluncur (leading edge lebih cepat dari trailing edge)
- * menggunakan GPU transform sehingga ringan di perangkat mobile maupun desktop.
+ * Segmented tab bar dengan animasi pill meluncur serta navigasi keyboard panah kiri/kanan.
  */
 export function PillTabs<T extends string = string>({
   options,
@@ -51,12 +50,16 @@ export function PillTabs<T extends string = string>({
     (instant = false) => {
       const target = buttonRefs.current[activeIndex];
       if (!target) return;
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       const movingRight = activeIndex > prevIndexRef.current;
-      const transition = instant
-        ? "none"
-        : movingRight
-          ? "width 280ms cubic-bezier(0.22, 1, 0.36, 1), left 380ms cubic-bezier(0.22, 1, 0.36, 1) 45ms"
-          : "left 280ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1) 45ms";
+      const transition =
+        instant || prefersReduced
+          ? "none"
+          : movingRight
+            ? "width 280ms cubic-bezier(0.22, 1, 0.36, 1), left 380ms cubic-bezier(0.22, 1, 0.36, 1) 45ms"
+            : "left 280ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1) 45ms";
 
       setPillStyle({
         left: target.offsetLeft,
@@ -78,6 +81,20 @@ export function PillTabs<T extends string = string>({
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [measure]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const dir = e.key === "ArrowRight" ? 1 : -1;
+    for (let step = 1; step <= options.length; step++) {
+      const nextIdx = (idx + dir * step + options.length) % options.length;
+      if (!options[nextIdx]?.disabled) {
+        onChange(options[nextIdx].value);
+        buttonRefs.current[nextIdx]?.focus();
+        break;
+      }
+    }
+  };
 
   return (
     <div
@@ -113,11 +130,13 @@ export function PillTabs<T extends string = string>({
             type="button"
             role="tab"
             aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
             disabled={opt.disabled}
             onClick={() => onChange(opt.value)}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
               "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 tanabrew-press",
-              size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm",
+              size === "sm" ? "min-h-[38px] px-3 py-1.5 text-xs" : "min-h-[44px] px-4 py-2 text-sm",
               isActive
                 ? "text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",

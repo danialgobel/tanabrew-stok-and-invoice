@@ -13,7 +13,7 @@ interface ExpandableSearchProps {
 
 /**
  * Tombol kaca pembesar yang memanjang halus menjadi search bar saat diklik,
- * dengan dukungan shortcut keyboard dan auto-collapse saat kosong.
+ * dengan dukungan keyboard dan auto-collapse saat kosong.
  */
 export function ExpandableSearch({
   value,
@@ -47,46 +47,57 @@ export function ExpandableSearch({
     inputRef.current?.focus();
   };
 
+  if (!expanded) {
+    return (
+      <button
+        type="button"
+        onClick={open}
+        aria-expanded={false}
+        aria-label={placeholder}
+        className={cn(
+          "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-input bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground tanabrew-press",
+          className,
+        )}
+      >
+        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+    );
+  }
+
   return (
     <div
-      onClick={!expanded ? open : undefined}
       className={cn(
-        "inline-flex h-9 items-center overflow-hidden rounded-lg border bg-background transition-[width,border-color,box-shadow] duration-300 ease-tb-out",
-        expanded
-          ? cn(expandedWidthClass, "border-primary/60 px-2.5 ring-1 ring-primary/20")
-          : "w-9 cursor-pointer justify-center border-input px-0 hover:border-primary/40 tanabrew-press",
+        "inline-flex h-11 items-center overflow-hidden rounded-xl border border-primary/60 bg-background px-3 focus-within:ring-2 focus-within:ring-ring transition-[width,border-color,box-shadow] duration-300 ease-tb-out",
+        expandedWidthClass,
         className,
       )}
     >
-      <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-      {expanded && (
-        <>
-          <input
-            ref={inputRef}
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onBlur={handleBlur}
-            placeholder={placeholder}
-            className="ml-2 w-full min-w-0 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-          />
-          {value ? (
-            <button
-              type="button"
-              onClick={handleClear}
-              aria-label="Hapus pencarian"
-              className="ml-1 rounded p-0.5 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            shortcutLabel && (
-              <kbd className="ml-1.5 hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block">
-                {shortcutLabel}
-              </kbd>
-            )
-          )}
-        </>
+      <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <input
+        ref={inputRef}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={handleBlur}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="ml-2 w-full min-w-0 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={handleClear}
+          aria-label="Hapus pencarian"
+          className="ml-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : (
+        shortcutLabel && (
+          <kbd className="ml-1.5 hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block">
+            {shortcutLabel}
+          </kbd>
+        )
       )}
     </div>
   );

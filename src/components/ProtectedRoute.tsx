@@ -25,9 +25,9 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => {
           <button
             type="button"
             onClick={() => navigate("/login", { replace: true })}
-            className="mt-4 text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80 transition-opacity"
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-primary hover:bg-muted transition-colors"
           >
-            Lanjut ke Halaman Login &rarr;
+            Lanjut ke Halaman Login
           </button>
         )}
       </div>

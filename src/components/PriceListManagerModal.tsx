@@ -177,19 +177,14 @@ export default function PriceListManagerModal({
 
               <div className="relative rounded-2xl border-2 border-dashed border-border p-3 bg-muted/20 flex flex-col items-center justify-center gap-3">
                 {newImagePreview ? (
-                  <div className="relative group w-full max-h-64 rounded-xl overflow-hidden bg-black/5 flex items-center justify-center">
+                  <div className="relative w-full max-h-64 rounded-xl overflow-hidden bg-black/5 flex items-center justify-center">
                     <img
                       src={newImagePreview}
                       alt="Preview Price List"
+                      width={320}
+                      height={256}
                       className="max-h-64 w-auto object-contain rounded-lg shadow-sm"
                     />
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer text-white font-bold text-xs gap-2"
-                    >
-                      <Upload size={16} />
-                      Pilih Gambar Lain
-                    </div>
                   </div>
                 ) : (
                   <div className="text-center py-6 text-muted-foreground text-xs space-y-1">

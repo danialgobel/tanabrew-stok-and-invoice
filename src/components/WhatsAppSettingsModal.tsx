@@ -352,6 +352,8 @@ export default function WhatsAppSettingsModal({
                       <img
                         src={statusData.qrCode}
                         alt="WhatsApp QR Code"
+                        width={192}
+                        height={192}
                         className="w-48 h-48 object-contain rounded-lg"
                       />
                       <p className="text-[11px] text-slate-600 mt-2 font-medium flex items-center gap-1">

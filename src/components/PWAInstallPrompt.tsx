@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { triggerHaptic } from "@/lib/haptics";
 import { Download, Share, PlusSquare, X, Smartphone } from "lucide-react";
+import { BottomSheet } from "@/components/BottomSheet";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -96,53 +97,45 @@ export const PWAInstallPrompt = () => {
     setShowPrompt(false);
   };
 
-  if (!showPrompt) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pwa-install-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
-      onClick={handleDismiss}
+    <BottomSheet
+      open={showPrompt}
+      onClose={handleDismiss}
+      ariaLabelledBy="pwa-install-title"
+      zIndexClass="z-50"
+      panelClassName="max-w-md"
     >
       <div
-        className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border border-border shadow-2xl space-y-4 animate-in slide-in-from-bottom-6 duration-200"
-        style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-        onClick={(e) => e.stopPropagation()}
+        className="px-5 pt-2 sm:pt-5 space-y-4"
+        style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
       >
-        {/* Grab Handle */}
-        <div className="flex justify-center pb-1">
-          <div className="h-1.5 w-12 rounded-full bg-muted-foreground/30" />
-        </div>
-
         {/* Header with App Logo */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
               src="/tanabrew-logo.png"
               alt="Tanabrew Logo"
-              className="h-14 w-14 rounded-2xl border border-primary/20 shadow-md object-contain bg-background p-1"
+              width={48}
+              height={48}
+              className="h-12 w-12 rounded-xl border border-primary/20 shadow-sm object-contain bg-background p-1"
             />
             <div>
-              <div className="flex items-center gap-1.5">
-                <h3 id="pwa-install-title" className="text-base font-bold text-foreground">Pasang Tanabrew</h3>
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary border border-primary/20 uppercase">
-                  Web App
-                </span>
-              </div>
+              <h3 id="pwa-install-title" className="text-base font-bold text-foreground">
+                Pasang Tanabrew
+              </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Akses cepat, hemat data & praktis di HP Anda
+                Akses cepat, hemat data &amp; praktis di HP Anda
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={handleDismiss}
             aria-label="Tutup dialog pasang aplikasi"
-            className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="inline-flex h-11 w-11 -mr-2 -mt-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -222,6 +215,6 @@ export const PWAInstallPrompt = () => {
           )}
         </div>
       </div>
-    </div>
+    </BottomSheet>
   );
 };

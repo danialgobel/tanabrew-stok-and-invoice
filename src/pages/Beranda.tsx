@@ -1,7 +1,6 @@
 import { useProducts } from "@/hooks/useProducts";
 import { useNewWebOrdersBadge } from "@/hooks/useNavBadges";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Plus, Printer, Globe } from "lucide-react";
@@ -14,6 +13,7 @@ import PriceListManagerModal from "@/components/PriceListManagerModal";
 import { CardSkeleton, Skeleton } from "@/components/Skeleton";
 import { PillTabs } from "@/components/motion/PillTabs";
 import PullToRefresh from "@/components/PullToRefresh";
+import { BottomSheet } from "@/components/BottomSheet";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { addActivityLog } from "@/lib/activityLog";
 import { triggerHaptic } from "@/lib/haptics";
@@ -1187,18 +1187,21 @@ const Beranda = () => {
       <div className={`px-4 sm:px-6 lg:px-8 pb-28 sm:pb-32 pt-4 lg:pt-8 max-w-lg lg:max-w-7xl mx-auto ${homeIntroReady ? "tanabrew-page-enter" : "opacity-0"}`}>
         {/* Mobile Header Logo & Brand (Hidden on Desktop) */}
         <div className="lg:hidden tanabrew-waterfall-1 flex flex-col items-center mb-6">
-          <img
-            src="/tanabrew-logo.png"
-            alt="Tanabrew Logo"
+          <button
+            type="button"
             onClick={handleLogoClick}
-            className="w-24 h-24 rounded-full object-cover border-2 border-primary bg-primary dark:border-white/20 dark:bg-card cursor-pointer select-none active:scale-95 transition-transform shadow-md"
-          />
-          <h1 
-            onClick={handleLogoClick}
-            className="text-xl font-bold text-primary mt-3 cursor-pointer select-none active:opacity-80"
+            className="flex flex-col items-center select-none active:scale-95 transition-transform"
+            aria-label="Logo Tanabrew"
           >
-            Tanabrew
-          </h1>
+            <img
+              src="/tanabrew-logo.png"
+              alt="Tanabrew Logo"
+              width={96}
+              height={96}
+              className="w-24 h-24 rounded-full object-cover border-2 border-primary bg-primary dark:border-white/20 dark:bg-card shadow-md"
+            />
+            <p className="text-xl font-bold text-primary mt-3">Tanabrew</p>
+          </button>
           <p className="text-sm text-muted-foreground">Trademark</p>
         </div>
 
@@ -1206,7 +1209,7 @@ const Beranda = () => {
         {renderNotificationBanner(true)}
 
         {/* Desktop Welcome Banner */}
-        <div className="hidden lg:flex items-center justify-between gap-4 mb-6 bg-card/70 backdrop-blur-md rounded-2xl border border-border/80 p-5 shadow-sm">
+        <div className="hidden lg:flex items-center justify-between gap-4 mb-6 bg-card rounded-2xl border border-border/80 p-5 shadow-sm">
           <div>
             <h1 className="text-xl font-extrabold text-foreground tracking-tight">
               Selamat Datang, {displayName}!
@@ -1456,9 +1459,18 @@ const Beranda = () => {
           <div className="contents lg:block lg:col-span-4 lg:space-y-5">
             {/* Header Profil Pengguna */}
             <div 
+              role="button"
+              tabIndex={0}
               onClick={() => {
                 triggerHaptic(10);
                 setProfileModalOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  triggerHaptic(10);
+                  setProfileModalOpen(true);
+                }
               }}
               className="tanabrew-waterfall-1 tanabrew-glass-card rounded-2xl border border-border/80 p-4 flex items-center justify-between gap-3 shadow-sm cursor-pointer hover:border-primary/40 active:scale-[0.99] transition-ui order-1 lg:order-none"
             >
@@ -1468,6 +1480,8 @@ const Beranda = () => {
                     <img
                       src={userProfile.photo_url}
                       alt={displayName}
+                      width={44}
+                      height={44}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -1619,9 +1633,18 @@ const Beranda = () => {
             {/* Ringkasan Cepat Hari Ini & Bulanan */}
             <div className="tanabrew-waterfall-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-2.5 order-4 lg:order-none">
               <div 
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   triggerHaptic(10);
                   setOverviewModal("omzet");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    triggerHaptic(10);
+                    setOverviewModal("omzet");
+                  }
                 }}
                 className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
@@ -1637,9 +1660,18 @@ const Beranda = () => {
               </div>
 
               <div 
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   triggerHaptic(10);
                   setOverviewModal("transaksi");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    triggerHaptic(10);
+                    setOverviewModal("transaksi");
+                  }
                 }}
                 className="rounded-2xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
@@ -1654,9 +1686,18 @@ const Beranda = () => {
               </div>
 
               <div 
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   triggerHaptic(10);
                   setOverviewModal("terjual");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    triggerHaptic(10);
+                    setOverviewModal("terjual");
+                  }
                 }}
                 className="rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
@@ -1672,9 +1713,18 @@ const Beranda = () => {
 
               {/* Card 4: Total Produk Terjual Bulanan (dengan pemilih bulan) */}
               <div 
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   triggerHaptic(10);
                   setOverviewModal("terjual_bulan");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    triggerHaptic(10);
+                    setOverviewModal("terjual_bulan");
+                  }
                 }}
                 className="rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
@@ -1854,99 +1904,113 @@ const Beranda = () => {
       </div>
 
         {/* MODAL DETAIL PROFIL PENGGUNA */}
-        {profileModalOpen && typeof document !== "undefined" && createPortal(
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setProfileModalOpen(false)}>
-            <div 
-              className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-10 sm:pb-5 max-h-[85vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300"
-              style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
-                <h3 className="text-lg font-bold text-primary flex items-center gap-2">
-                  <UserIcon size={18} />
-                  Profil Pengguna
-                </h3>
-                <button onClick={() => setProfileModalOpen(false)} className="p-1 rounded-full hover:bg-muted" aria-label="Tutup">
-                  <X size={20} />
-                </button>
-              </div>
+        <BottomSheet
+          open={profileModalOpen}
+          onClose={() => setProfileModalOpen(false)}
+          ariaLabel="Profil Pengguna"
+          panelClassName="max-w-lg max-h-[85dvh] flex flex-col"
+        >
+          <div
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:pt-5"
+            style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
+          >
+            <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
+              <h3 className="text-lg font-bold text-primary flex items-center gap-2">
+                <UserIcon size={18} aria-hidden="true" />
+                Profil Pengguna
+              </h3>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                aria-label="Tutup"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
 
-              <div className="flex flex-col items-center text-center p-4 bg-muted/30 rounded-2xl border border-border mb-4">
-                <div className="h-20 w-20 rounded-full border-2 border-primary/30 p-0.5 mb-3 overflow-hidden bg-primary/10 flex items-center justify-center text-primary text-2xl font-bold shadow-sm">
-                  {userProfile?.photo_url ? (
-                    <img src={userProfile.photo_url} alt={displayName} className="h-full w-full object-cover rounded-full" />
-                  ) : (
-                    displayName.slice(0, 2).toUpperCase()
-                  )}
-                </div>
-                <h4 className="text-base font-bold text-foreground">{displayName}</h4>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase mt-1">
-                  {roleLabel}
-                </div>
-                {currentUser?.email && (
-                  <p className="text-xs text-muted-foreground mt-2">{currentUser.email}</p>
+            <div className="flex flex-col items-center text-center p-4 bg-muted/30 rounded-2xl border border-border mb-4">
+              <div className="h-20 w-20 rounded-full border-2 border-primary/30 p-0.5 mb-3 overflow-hidden bg-primary/10 flex items-center justify-center text-primary text-2xl font-bold shadow-sm">
+                {userProfile?.photo_url ? (
+                  <img src={userProfile.photo_url} alt={displayName} width={80} height={80} className="h-full w-full object-cover rounded-full" />
+                ) : (
+                  displayName.slice(0, 2).toUpperCase()
                 )}
               </div>
-
-              <div className="divide-y divide-border border-y border-border mb-4 text-xs">
-                <div className="flex justify-between items-center py-3">
-                  <span className="text-muted-foreground font-medium">Status Notifikasi</span>
-                  <span className={`font-semibold ${
-                    notificationStatus === "granted" ? "text-primary" : "text-amber-700 dark:text-amber-400"
-                  }`}>
-                    {notificationStatus === "granted" ? "Aktif" : "Belum Aktif"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-3">
-                  <span className="text-muted-foreground font-medium">ID Pengguna</span>
-                  <span className="font-mono text-[11px] text-foreground/80 truncate max-w-[180px]">{currentUser?.uid || "-"}</span>
-                </div>
+              <h4 className="text-base font-bold text-foreground">{displayName}</h4>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase mt-1">
+                {roleLabel}
               </div>
+              {currentUser?.email && (
+                <p className="text-xs text-muted-foreground mt-2">{currentUser.email}</p>
+              )}
+            </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileModalOpen(false);
-                    navigate("/akun");
-                  }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground py-2.5 px-3 text-xs font-bold hover:opacity-90 transition-opacity"
-                >
-                  <UserIcon size={14} />
-                  Buka Akun
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProfileModalOpen(false)}
-                  className="rounded-xl border border-border bg-muted py-2.5 px-3 text-xs font-bold text-muted-foreground hover:bg-muted/80 transition-colors"
-                >
-                  Tutup
-                </button>
+            <div className="divide-y divide-border border-y border-border mb-4 text-xs">
+              <div className="flex justify-between items-center py-3">
+                <span className="text-muted-foreground font-medium">Status Notifikasi</span>
+                <span className={`font-semibold ${
+                  notificationStatus === "granted" ? "text-primary" : "text-amber-700 dark:text-amber-400"
+                }`}>
+                  {notificationStatus === "granted" ? "Aktif" : "Belum Aktif"}
+                </span>
+              </div>
+              <div className="flex justify-between items-center py-3">
+                <span className="text-muted-foreground font-medium">ID Pengguna</span>
+                <span className="font-mono text-[11px] text-foreground/80 truncate max-w-[180px]">{currentUser?.uid || "-"}</span>
               </div>
             </div>
-          </div>,
-          document.body
-        )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileModalOpen(false);
+                  navigate("/akun");
+                }}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground py-2.5 px-3 text-xs font-bold hover:opacity-90 transition-opacity"
+              >
+                <UserIcon size={14} aria-hidden="true" />
+                Buka Akun
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="min-h-[44px] rounded-xl border border-border bg-muted py-2.5 px-3 text-xs font-bold text-foreground hover:bg-muted/80 transition-colors"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </BottomSheet>
 
         {/* MODAL RINCIAN HARI INI (OMZET / TRANSAKSI / TERJUAL) */}
-        {overviewModal && typeof document !== "undefined" && createPortal(
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setOverviewModal(null)}>
-            <div 
-              className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-10 sm:pb-5 max-h-[85vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300"
-              style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
-                <h3 className="text-lg font-bold text-primary flex items-center gap-2">
-                  {overviewModal === "omzet" && <><DollarSign size={18} /> Rincian Omzet Hari Ini</>}
-                  {overviewModal === "transaksi" && <><TrendingUp size={18} /> Daftar Transaksi Hari Ini</>}
-                  {overviewModal === "terjual" && <><ShoppingBag size={18} /> Produk Terjual Hari Ini</>}
-                  {overviewModal === "terjual_bulan" && <><Package size={18} /> Produk Terjual Bulanan</>}
-                </h3>
-                <button onClick={() => setOverviewModal(null)} className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Tutup">
-                  <X size={20} />
-                </button>
-              </div>
+        <BottomSheet
+          open={Boolean(overviewModal)}
+          onClose={() => setOverviewModal(null)}
+          ariaLabel="Rincian Ringkasan Penjualan"
+          panelClassName="max-w-lg max-h-[85dvh] flex flex-col"
+        >
+          <div
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:pt-5"
+            style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
+          >
+            <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
+              <h3 className="text-lg font-bold text-primary flex items-center gap-2">
+                {overviewModal === "omzet" && <><DollarSign size={18} aria-hidden="true" /> Rincian Omzet Hari Ini</>}
+                {overviewModal === "transaksi" && <><TrendingUp size={18} aria-hidden="true" /> Daftar Transaksi Hari Ini</>}
+                {overviewModal === "terjual" && <><ShoppingBag size={18} aria-hidden="true" /> Produk Terjual Hari Ini</>}
+                {overviewModal === "terjual_bulan" && <><Package size={18} aria-hidden="true" /> Produk Terjual Bulanan</>}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setOverviewModal(null)}
+                className="h-10 w-10 -mr-1.5 inline-flex items-center justify-center rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Tutup"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
 
               {/* Konten Omzet */}
               {overviewModal === "omzet" && (
@@ -2311,74 +2375,86 @@ const Beranda = () => {
                   </div>
                 );
               })()}
-            </div>
-          </div>,
-          document.body
-        )}
+          </div>
+        </BottomSheet>
 
         {/* MODAL RINCIAN STOK INVENTARIS */}
-        {modal && typeof document !== "undefined" && createPortal(
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setModal(null)}>
-            <div 
-              className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-12 sm:pb-5 max-h-[75vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300" 
-              style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
-                <h3 className="text-lg font-bold text-primary flex items-center gap-2">
-                  <Package size={18} />
-                  {modal === "total_produk" && `Total Produk (${totalProduk})`}
-                  {modal === "total_stok" && `Total Semua Stok (${totalStok} Pcs)`}
-                  {modal === "jogja" && `Stok Cabang Jogja (${stokJogja} Pcs)`}
-                  {modal === "lombok" && `Stok Cabang Lombok (${stokLombok} Pcs)`}
-                </h3>
-                <button onClick={() => setModal(null)} className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Tutup">
-                  <X size={20} />
-                </button>
-              </div>
-              <div className="divide-y divide-border">
-                {products.map((p) => (
-                  <div key={p.id} className="flex justify-between items-center py-3">
-                    <div className="min-w-0 flex-1 pr-3">
-                      <span className="text-xs font-semibold text-foreground block truncate">{p.nama_barang}</span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums">Rp {fmt(p.harga || 0)}</span>
-                    </div>
-                    <span className="text-xs font-bold text-primary tabular-nums shrink-0">
-                      {modal === "total_produk" && `Rp ${fmt(p.harga || 0)}`}
-                      {modal === "total_stok" && `${p.total_stok || 0} Pcs`}
-                      {modal === "jogja" && `${p.stok_jogja || 0} Pcs`}
-                      {modal === "lombok" && `${p.stok_lombok || 0} Pcs`}
-                    </span>
-                  </div>
-                ))}
-                {products.length === 0 && (
-                  <p className="text-center text-muted-foreground text-sm py-4">Belum ada data produk.</p>
-                )}
-              </div>
+        <BottomSheet
+          open={Boolean(modal)}
+          onClose={() => setModal(null)}
+          ariaLabel="Rincian Stok Inventaris"
+          panelClassName="max-w-lg max-h-[80dvh] flex flex-col"
+        >
+          <div
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:pt-5"
+            style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
+          >
+            <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
+              <h3 className="text-lg font-bold text-primary flex items-center gap-2">
+                <Package size={18} aria-hidden="true" />
+                {modal === "total_produk" && `Total Produk (${totalProduk})`}
+                {modal === "total_stok" && `Total Semua Stok (${totalStok} Pcs)`}
+                {modal === "jogja" && `Stok Cabang Jogja (${stokJogja} Pcs)`}
+                {modal === "lombok" && `Stok Cabang Lombok (${stokLombok} Pcs)`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="h-10 w-10 -mr-1.5 inline-flex items-center justify-center rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Tutup"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
             </div>
-          </div>,
-          document.body
-        )}
+            <div className="divide-y divide-border">
+              {products.map((p) => (
+                <div key={p.id} className="flex justify-between items-center py-3">
+                  <div className="min-w-0 flex-1 pr-3">
+                    <span className="text-xs font-semibold text-foreground block truncate">{p.nama_barang}</span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">Rp {fmt(p.harga || 0)}</span>
+                  </div>
+                  <span className="text-xs font-bold text-primary tabular-nums shrink-0">
+                    {modal === "total_produk" && `Rp ${fmt(p.harga || 0)}`}
+                    {modal === "total_stok" && `${p.total_stok || 0} Pcs`}
+                    {modal === "jogja" && `${p.stok_jogja || 0} Pcs`}
+                    {modal === "lombok" && `${p.stok_lombok || 0} Pcs`}
+                  </span>
+                </div>
+              ))}
+              {products.length === 0 && (
+                <p className="text-center text-muted-foreground text-sm py-4">Belum ada data produk.</p>
+              )}
+            </div>
+          </div>
+        </BottomSheet>
 
-        {summaryModal && typeof document !== "undefined" && createPortal(
-          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-foreground/40 backdrop-blur-xs" onClick={() => setSummaryModal(null)}>
-            <div 
-              className="bg-card w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 pb-12 sm:pb-5 max-h-[80vh] overflow-y-auto tanabrew-card-enter animate-in fade-in slide-in-from-bottom-4 duration-300" 
-              style={{ paddingBottom: "calc(3.5rem + env(safe-area-inset-bottom))" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
-                <h3 className="text-lg font-bold text-primary">
-                  {summaryModal === "lunas" && "Invoice Lunas"}
-                  {summaryModal === "belum_lunas" && "Invoice Belum Lunas"}
-                  {summaryModal === "stok_aman" && "Stok Aman"}
-                  {summaryModal === "stok_menipis" && "Stok Menipis"}
-                  {summaryModal === "stok_habis" && "Stok Habis"}
-                </h3>
-                <button onClick={() => setSummaryModal(null)} className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Tutup modal">
-                  <X size={20} />
-                </button>
-              </div>
+        <BottomSheet
+          open={Boolean(summaryModal)}
+          onClose={() => setSummaryModal(null)}
+          ariaLabel="Ringkasan Status Invoice dan Stok"
+          panelClassName="max-w-lg max-h-[82dvh] flex flex-col"
+        >
+          <div
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:pt-5"
+            style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom))" }}
+          >
+            <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
+              <h3 className="text-lg font-bold text-primary">
+                {summaryModal === "lunas" && "Invoice Lunas"}
+                {summaryModal === "belum_lunas" && "Invoice Belum Lunas"}
+                {summaryModal === "stok_aman" && "Stok Aman"}
+                {summaryModal === "stok_menipis" && "Stok Menipis"}
+                {summaryModal === "stok_habis" && "Stok Habis"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSummaryModal(null)}
+                className="h-10 w-10 -mr-1.5 inline-flex items-center justify-center rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Tutup modal"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
 
               <div className="divide-y divide-border">
                 {/* Render Invoices */}
@@ -2470,23 +2546,22 @@ const Beranda = () => {
                   ));
                 })()}
               </div>
-            </div>
-          </div>,
-          document.body
-        )}
+          </div>
+        </BottomSheet>
 
         {/* MODAL DETAIL TOP BEST SELLER */}
-        {selectedBestSeller && typeof document !== "undefined" && createPortal((() => {
-          const matchedProduct = products.find((p) => p.nama_barang.toLowerCase() === selectedBestSeller.name.toLowerCase());
-          return (
-            <div
-              className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in"
-              onClick={() => setSelectedBestSeller(null)}
-            >
+        <BottomSheet
+          open={Boolean(selectedBestSeller)}
+          onClose={() => setSelectedBestSeller(null)}
+          ariaLabel="Detail Produk Terlaris"
+          panelClassName="max-w-sm max-h-[85dvh] flex flex-col"
+        >
+          {selectedBestSeller && (() => {
+            const matchedProduct = products.find((p) => p.nama_barang.toLowerCase() === selectedBestSeller.name.toLowerCase());
+            return (
               <div
-                className="bg-card w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-border shadow-lg space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 text-foreground"
+                className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-6 space-y-4 text-foreground"
                 style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-                onClick={(e) => e.stopPropagation()}
               >
                 {/* Header Modal */}
                 <div className="flex items-center justify-between border-b border-border/80 pb-3">
@@ -2504,10 +2579,10 @@ const Beranda = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedBestSeller(null)}
-                    className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
+                    className="h-10 w-10 -mr-1.5 inline-flex items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
                     aria-label="Tutup"
                   >
-                    <X size={18} />
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -2567,9 +2642,9 @@ const Beranda = () => {
                       setSelectedBestSeller(null);
                       navigate("/cetak-invoice");
                     }}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-3 text-xs font-bold shadow-sm transition-ui active:scale-95 cursor-pointer"
+                    className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-3 text-xs font-bold shadow-sm transition-ui active:scale-95"
                   >
-                    <Plus size={14} />
+                    <Plus size={14} aria-hidden="true" />
                     <span>Buat Invoice</span>
                   </button>
                   <button
@@ -2578,51 +2653,53 @@ const Beranda = () => {
                       setSelectedBestSeller(null);
                       navigate("/update-stok");
                     }}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted py-2.5 px-3 text-xs font-bold text-foreground transition-ui active:scale-95 cursor-pointer"
+                    className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted py-2.5 px-3 text-xs font-bold text-foreground transition-ui active:scale-95"
                   >
-                    <Package size={14} />
+                    <Package size={14} aria-hidden="true" />
                     <span>Cek Stok</span>
                   </button>
                 </div>
               </div>
-            </div>
-          );
-        })(), document.body)}
+            );
+          })()}
+        </BottomSheet>
 
         {/* MODAL PANDUAN IZIN NOTIFIKASI */}
-        {showNotificationHelpModal && typeof document !== "undefined" && createPortal(
+        <BottomSheet
+          open={showNotificationHelpModal}
+          onClose={() => setShowNotificationHelpModal(false)}
+          ariaLabel="Panduan Izin Notifikasi"
+          panelClassName="max-w-md max-h-[85dvh] flex flex-col"
+        >
           <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
-            onClick={() => setShowNotificationHelpModal(false)}
+            className="overflow-y-auto overscroll-contain p-5 pt-2 sm:p-6 space-y-4"
+            style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
           >
-            <div
-              className="bg-card w-full max-w-md rounded-2xl border border-border p-5 sm:p-6 shadow-xl tanabrew-card-enter space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-border pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold">
-                    <Bell size={18} />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground">
-                      {notificationStatus === "denied"
-                        ? "Buka Blokir Izin Notifikasi"
-                        : notificationStatus === "unsupported"
-                        ? "Panduan Web Push iOS"
-                        : "Panduan Izin Notifikasi"}
-                    </h3>
-                    <p className="text-[11px] text-muted-foreground">Ikuti petunjuk di bawah untuk mengaktifkan</p>
-                  </div>
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold" aria-hidden="true">
+                  <Bell size={18} />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">
+                    {notificationStatus === "denied"
+                      ? "Buka Blokir Izin Notifikasi"
+                      : notificationStatus === "unsupported"
+                      ? "Panduan Web Push iOS"
+                      : "Panduan Izin Notifikasi"}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">Ikuti petunjuk di bawah untuk mengaktifkan</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowNotificationHelpModal(false)}
-                  className="rounded-full p-1 text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowNotificationHelpModal(false)}
+                aria-label="Tutup panduan notifikasi"
+                className="inline-flex h-10 w-10 -mr-1.5 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
 
               {notificationStatus === "denied" ? (
                 <div className="space-y-3 text-xs text-foreground/90">
@@ -2709,17 +2786,15 @@ const Beranda = () => {
                     <button
                       type="button"
                       onClick={() => setShowNotificationHelpModal(false)}
-                      className="w-full inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground py-2.5 text-xs font-bold shadow-sm hover:bg-primary/90 transition-ui cursor-pointer active:scale-95"
+                      className="w-full min-h-[44px] inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground py-2.5 text-xs font-bold shadow-sm hover:bg-primary/90 transition-ui active:scale-95"
                     >
                       Saya Mengerti
                     </button>
                   </div>
                 </div>
               )}
-            </div>
-          </div>,
-          document.body
-        )}
+          </div>
+        </BottomSheet>
 
         {/* MODAL PENGATURAN PRICE LIST RAHASIA (5-TAP LOGO) */}
         <PriceListManagerModal
