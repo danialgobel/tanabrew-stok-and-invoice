@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, Plus, Trash2 } from "lucide-react";
+import { Archive, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type {
   CampaignStatus,
   ContentPillar,
@@ -7,11 +7,14 @@ import type {
   StudioContent,
   StudioSettings,
 } from "@/types/studio";
+import type { MetaLiveState } from "./StudioMetaLiveCard";
 
 interface StudioSettingsProps {
   settings: StudioSettings;
   campaigns: StudioCampaign[];
   contents: StudioContent[];
+  metaLive: MetaLiveState;
+  onRefreshMeta: () => void;
   onSavePillars: (pillars: ContentPillar[]) => Promise<void>;
   onCreateCampaign: (data: Omit<StudioCampaign, "id" | "createdAt" | "updatedAt">) => Promise<void>;
   onDeleteCampaign: (campaign: StudioCampaign) => Promise<void>;
@@ -25,6 +28,8 @@ export const StudioSettings = ({
   settings,
   campaigns,
   contents,
+  metaLive,
+  onRefreshMeta,
   onSavePillars,
   onCreateCampaign,
   onDeleteCampaign,
@@ -250,17 +255,42 @@ export const StudioSettings = ({
         )}
       </section>
 
-      {/* Status Integrasi Media Sosial (Placeholder Jujur) */}
-      <section className="ts-card p-5 space-y-2 bg-[#FBF9F4]">
+      {/* Status Integrasi Media Sosial (Live dari /api/meta-sync) */}
+      <section className="ts-card p-5 space-y-2.5 bg-[#FBF9F4]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-[#161614]">Integrasi Media Sosial</h2>
-          <span className="ts-tag bg-[#E2DFD7]">Belum Terhubung</span>
+          <h2 className="text-lg font-black text-[#161614]">Integrasi Instagram (Meta API)</h2>
+          <div className="flex items-center gap-2">
+            <span
+              className="ts-tag"
+              style={{ backgroundColor: metaLive.connected ? "#C8E6C3" : "#E2DFD7" }}
+            >
+              {metaLive.connected
+                ? `Terhubung (@${metaLive.account?.username || "instagram"})`
+                : "Belum Terhubung"}
+            </span>
+            <button
+              type="button"
+              onClick={onRefreshMeta}
+              className="ts-btn h-8 px-2.5 bg-[#FFFFFF] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw size={12} className={metaLive.loading ? "animate-spin" : ""} aria-hidden="true" />
+              <span>Cek</span>
+            </button>
+          </div>
         </div>
-        <p className="text-xs text-[#42423D] leading-relaxed">
-          Koneksi otomatis ke Instagram, Threads, TikTok, dan Facebook belum diaktifkan pada tahap ini.
-          Struktur data sudah disiapkan untuk tahap integrasi berikutnya. Saat ini seluruh angka performa
-          dicatat manual di menu Performa.
-        </p>
+        {metaLive.connected && metaLive.account ? (
+          <p className="text-xs text-[#42423D] leading-relaxed">
+            Akun <strong>@{metaLive.account.username}</strong> aktif melalui endpoint <code>/api/meta-sync</code>{" "}
+            ({metaLive.account.followersCount.toLocaleString("id-ID")} pengikut, {metaLive.account.mediaCount} postingan).
+            Untuk mengganti akun ke Instagram resmi Tanabrew nanti, cukup perbarui <code>META_IG_ACCESS_TOKEN</code> dan{" "}
+            <code>META_IG_USER_ID</code> di Vercel Environment Variables.
+          </p>
+        ) : (
+          <p className="text-xs text-[#42423D] leading-relaxed">
+            Atur <code>META_IG_ACCESS_TOKEN</code> dan <code>META_IG_USER_ID</code> di Vercel Environment Variables
+            untuk menarik profil, thumbnail asli, dan metrik Instagram secara otomatis.
+          </p>
+        )}
       </section>
     </div>
   );

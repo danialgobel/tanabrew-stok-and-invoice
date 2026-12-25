@@ -55,6 +55,7 @@ import { StudioPerformance } from "@/components/studio/StudioPerformance";
 import { StudioPerformanceModal } from "@/components/studio/StudioPerformanceModal";
 import { StudioSettings } from "@/components/studio/StudioSettings";
 import { StudioAiModal, type GeneratedIdeaResult } from "@/components/studio/StudioAiModal";
+import type { MetaLivePost, MetaLiveState } from "@/components/studio/StudioMetaLiveCard";
 
 const DEFAULT_SETTINGS: StudioSettingsType = {
   id: "workspace",
@@ -113,6 +114,48 @@ const ContentPlanner = () => {
     editing: ContentPerformance | null;
   }>({ open: false, editing: null });
 
+  const [metaLive, setMetaLive] = useState<MetaLiveState>({
+    loading: true,
+    connected: false,
+    account: null,
+    insightsAvailable: false,
+    posts: [],
+  });
+
+  const fetchMetaLive = useCallback(async () => {
+    setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
+    try {
+      const res = await fetch("/api/meta-sync?limit=12");
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.connected) {
+        setMetaLive({
+          loading: false,
+          connected: true,
+          account: data.account || null,
+          insightsAvailable: Boolean(data.insightsAvailable),
+          posts: Array.isArray(data.posts) ? data.posts : [],
+        });
+      } else {
+        setMetaLive({
+          loading: false,
+          connected: false,
+          error: data?.error || data?.message,
+          account: null,
+          insightsAvailable: false,
+          posts: [],
+        });
+      }
+    } catch {
+      setMetaLive({
+        loading: false,
+        connected: false,
+        account: null,
+        insightsAvailable: false,
+        posts: [],
+      });
+    }
+  }, []);
+
   const notify = useCallback(
     (title: string, description?: string) => {
       toast({ title, description });
@@ -154,7 +197,8 @@ const ContentPlanner = () => {
 
   useEffect(() => {
     void fetchAll();
-  }, [fetchAll]);
+    void fetchMetaLive();
+  }, [fetchAll, fetchMetaLive]);
 
   const refreshLogs = async () => {
     const nextLogs = await loadStudioLogs().catch(() => logs);
@@ -466,6 +510,36 @@ const ContentPlanner = () => {
     }
   };
 
+  const handleSaveMetaPost = async (post: MetaLivePost) => {
+    const existing = performance.find(
+      (r) => r.publishedUrl === post.permalink || r.variantId === `ig-${post.id}`
+    );
+    await handleSavePerformance(
+      {
+        variantId: existing?.variantId || `ig-${post.id}`,
+        contentId: existing?.contentId || "meta-ig",
+        contentTitle: post.title,
+        platform: "instagram",
+        format: post.format,
+        pillarId: existing?.pillarId || "",
+        pillarName: existing?.pillarName || "",
+        campaignId: existing?.campaignId || "",
+        campaignName: existing?.campaignName || "",
+        views: post.views || existing?.views || 0,
+        reach: post.reach || existing?.reach || 0,
+        likes: post.likes,
+        comments: post.comments,
+        shares: post.shares || existing?.shares || 0,
+        saves: post.saves || existing?.saves || 0,
+        publishedUrl: post.permalink,
+        recordedAt: post.recordedAt,
+        createdBy: existing?.createdBy || actor.name,
+        updatedBy: actor.name,
+      },
+      existing?.id
+    );
+  };
+
   const openContent = (id: string) => {
     setSelectedContentId(id);
     setSection("workspace");
@@ -552,6 +626,9 @@ const ContentPlanner = () => {
               variants={variants}
               records={performance}
               logs={logs}
+              metaLive={metaLive}
+              onRefreshMeta={() => void fetchMetaLive()}
+              onSaveMetaPost={handleSaveMetaPost}
               onOpenContent={openContent}
               onNavigate={setSection}
               onCreateContent={() => {
@@ -654,6 +731,8 @@ const ContentPlanner = () => {
               settings={settings}
               campaigns={campaigns}
               contents={contents}
+              metaLive={metaLive}
+              onRefreshMeta={() => void fetchMetaLive()}
               onSavePillars={handleSavePillars}
               onCreateCampaign={handleCreateCampaign}
               onDeleteCampaign={handleDeleteCampaign}

@@ -43,13 +43,13 @@ Aturan ini wajib dipatuhi oleh setiap AI Coding Agent dan Developer sebelum meny
 
 ---
 
-## 3. Batas Serverless Vercel Hobby (Maksimal 12 File `api/`)
+## 3. Batas Serverless Vercel Hobby (Maksimal 12 File `api/` — PENUH 12/12!)
 
-1. Saat ini folder `api/` sudah terisi **11 dari 12** slot fungsi Vercel Hobby.
-2. **Dilarang membuat file baru di `api/`** untuk fitur-fitur kecil Tanabrew Studio.
-   - Tambahkan semua action baru (AI ide, brief, caption, scan insight, oEmbed publik, dll.) ke dalam endpoint terpadu `api/studio-ai.ts` lewat routing parameter `action`.
-   - Env var Gemini khusus Studio di Vercel adalah **`GEMINI_API_KEY_CONTENT_PLANNER`** (jangan pernah expose ke frontend `VITE_*`).
-3. **Sisakan 1 slot terakhir** (`api/meta-sync.ts`) khusus untuk integrasi resmi Meta Developer / Instagram Graph API di tahap berikutnya.
+1. Saat ini folder `api/` sudah terisi **12 dari 12** slot fungsi Vercel Hobby (penuh!).
+2. **DILARANG KERAS membuat file baru di `api/`**.
+   - Semua fitur AI & oEmbed Studio masuk ke `api/studio-ai.ts` (env var: `GEMINI_API_KEY_CONTENT_PLANNER`).
+   - Semua fitur sinkronisasi Meta / Instagram / Threads masuk ke `api/meta-sync.ts` (env var: `META_IG_ACCESS_TOKEN`, `META_IG_USER_ID`).
+   - Jangan pernah expose token atau API key ke frontend (`VITE_*`).
 
 ---
 

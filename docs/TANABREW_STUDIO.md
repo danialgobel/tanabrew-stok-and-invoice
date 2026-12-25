@@ -45,9 +45,8 @@
 
 ---
 
-## 3. Peta Integrasi Meta Developer API (Tahap Berikutnya)
+## 3. Integrasi Meta Developer API (`/api/meta-sync.ts`)
 
-- **Slot Vercel tersisa**: 1 slot terakhir di `api/` disiapkan untuk `api/meta-sync.ts`.
-- Saat akses **Instagram Graph API** aktif:
-  - Endpoint `api/meta-sync.ts` mengambil daftar media (`id`, `caption`, `permalink`, `media_url`, `thumbnail_url`, `timestamp`) dan insight (`views`, `reach`, `likes`, `comments`, `shares`, `saved`) lalu menyimpannya ke koleksi `content_performance` menggunakan struktur field yang sama.
-  - `StudioPostPreview.tsx` dapat memprioritaskan `thumbnail_url` resmi jika tersedia, dengan fallback ke embed `iframe` resmi.
+- Endpoint `api/meta-sync.ts` (slot ke-12/12 Vercel Hobby) sudah aktif dan mengambil data profil + media Instagram secara aman di server memakai `META_IG_ACCESS_TOKEN` dan `META_IG_USER_ID` (cache CDN 2 menit).
+- Untuk memindahkan akun dari akun testing ke akun Instagram resmi Tanabrew (`@tanabrew.tm`), cukup perbarui `META_IG_ACCESS_TOKEN` dan `META_IG_USER_ID` di Vercel Environment Variables lalu redeploy.
+- Jika izin `instagram_manage_insights` sudah ditambahkan ke token Meta, angka `views`, `reach`, `saves`, dan `shares` akan otomatis ikut terisi tanpa perlu ubah kode.

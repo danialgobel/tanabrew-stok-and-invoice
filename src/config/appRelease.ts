@@ -15,28 +15,43 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.16.2",
-  versionLabel: "v3.16.2",
+  version: "3.17.0",
+  versionLabel: "v3.17.0",
   releaseDate: "25 Desember 2026",
-  title: "Tampilan Ringkas & Proporsional Tanabrew Studio",
-  subtitle: "Memperkecil ukuran kartu Sorotan Postingan (2 kolom di HP, 4 kolom di desktop), merapikan preview embed IG/TikTok, serta memadatkan seluruh kartu Dashboard dan Performa",
+  title: "Integrasi Instagram Live (Meta Graph API) di Tanabrew Studio",
+  subtitle: "Menghubungkan Tanabrew Studio langsung ke Meta Graph API melalui /api/meta-sync untuk menampilkan profil live, thumbnail asli, likes, dan komentar Instagram otomatis",
   highlights: [
     {
-      title: "Kartu Sorotan Postingan Lebih Ringkas (2–4 Kolom)",
-      desc: "Preview embed Instagram kini otomatis mengikuti lebar kartu secara proporsional di tinggi ringkas, tampil 2 kolom di HP dan hingga 4 kolom di desktop (Top Views, Top Likes, Top ER, Terbaru).",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      title: "Feed Instagram Live di Dashboard Tanabrew Studio",
+      desc: "Menampilkan profil Instagram terhubung (followers & jumlah postingan) serta grid postingan terbaru/likes terbanyak lengkap dengan thumbnail asli dari Meta dan tombol Simpan 1-klik ke Performa.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Pemadatan Kartu Dashboard & Performa",
-      desc: "Ringkasan status konten menjadi 3x2 di HP dan 6x1 di desktop, rekap platform menjadi 2x2 di HP, serta padding header dan panel dirampingkan agar seluruh isi layar langsung terbaca.",
-      badge: "Peningkatan",
+      title: "Endpoint Serverless /api/meta-sync (Slot 12/12 Vercel)",
+      desc: "Mengambil data profil, media, dan insights Instagram secara aman di sisi server menggunakan META_IG_ACCESS_TOKEN dan META_IG_USER_ID dengan cache CDN 2 menit.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.16.2",
+    versionLabel: "v3.16.2",
+    releaseDate: "25 Desember 2026",
+    title: "Tampilan Ringkas & Proporsional Tanabrew Studio",
+    subtitle: "Memperkecil ukuran kartu Sorotan Postingan (2 kolom di HP, 4 kolom di desktop), merapikan preview embed IG/TikTok, serta memadatkan seluruh kartu Dashboard dan Performa",
+    highlights: [
+      {
+        title: "Kartu Sorotan Postingan Lebih Ringkas (2–4 Kolom)",
+        desc: "Preview embed Instagram kini otomatis mengikuti lebar kartu secara proporsional di tinggi ringkas, tampil 2 kolom di HP dan hingga 4 kolom di desktop (Top Views, Top Likes, Top ER, Terbaru).",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.16.1",
     versionLabel: "v3.16.1",

@@ -10,6 +10,11 @@ import {
 import { formatStudioShortDate, formatTimestampLabel } from "@/lib/studioService";
 import { PlatformTag, StatusTag, contentStatusColor } from "./StudioBadges";
 import { StudioPostPreview } from "./StudioPostPreview";
+import {
+  StudioMetaLiveCard,
+  type MetaLivePost,
+  type MetaLiveState,
+} from "./StudioMetaLiveCard";
 
 interface StudioDashboardProps {
   currentUid: string;
@@ -17,6 +22,9 @@ interface StudioDashboardProps {
   variants: ContentVariant[];
   records: ContentPerformance[];
   logs: ContentActivityLog[];
+  metaLive: MetaLiveState;
+  onRefreshMeta: () => void;
+  onSaveMetaPost: (post: MetaLivePost) => Promise<void>;
   onOpenContent: (contentId: string) => void;
   onNavigate: (section: StudioSection) => void;
   onCreateContent: () => void;
@@ -33,6 +41,9 @@ export const StudioDashboard = ({
   variants,
   records,
   logs,
+  metaLive,
+  onRefreshMeta,
+  onSaveMetaPost,
   onOpenContent,
   onNavigate,
   onCreateContent,
@@ -149,8 +160,18 @@ export const StudioDashboard = ({
     record: ContentPerformance;
   }[];
 
+  const savedUrls = new Set(records.map((r) => r.publishedUrl).filter(Boolean));
+
   return (
     <div className="space-y-4">
+      {/* Instagram Live Feed (otomatis dari Meta Graph API bila terhubung) */}
+      <StudioMetaLiveCard
+        meta={metaLive}
+        savedUrls={savedUrls}
+        onRefresh={onRefreshMeta}
+        onSavePost={onSaveMetaPost}
+      />
+
       {/* Sorotan Postingan Terbaik (Compact 2-col Mobile / 4-col Desktop) */}
       <section className="space-y-2.5" aria-label="Sorotan postingan terbaik">
         <div className="flex flex-wrap items-center justify-between gap-2">
