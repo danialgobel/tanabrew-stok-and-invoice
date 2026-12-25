@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -44,6 +44,7 @@ const ProtectedPage = ({ children }: { children: ReactNode }) => (
 const AppRoutes = () => {
   const { currentUser, userProfile, loading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const previousOneSignalUid = useRef<string | null>(null);
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
   const isPublicMenu = location.pathname === "/pricelist" || location.pathname === "/menu";
@@ -56,6 +57,17 @@ const AppRoutes = () => {
   useEffect(() => {
     initTheme();
   }, []);
+
+  // Tangkap callback OAuth TikTok pada root URL (/?code=...&state=tanabrew_tiktok_auth)
+  useEffect(() => {
+    if (location.pathname !== "/" || !location.search) return;
+    const params = new URLSearchParams(location.search);
+    const code = params.get("code");
+    const state = params.get("state");
+    if (code && state === "tanabrew_tiktok_auth") {
+      navigate(`/content-planner?tiktok_code=${encodeURIComponent(code)}`, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
     const handleSidebarChange = (e: CustomEvent<{ collapsed: boolean }>) => {

@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.20.0",
-  versionLabel: "v3.20.0",
+  version: "3.21.0",
+  versionLabel: "v3.21.0",
   releaseDate: "25 Desember 2026",
-  title: "Tanabrew Studio Multi-Platform (IG + Threads Live + TikTok) & Reveal Mode Malam",
-  subtitle: "Menghubungkan Threads API (@tanabrew.tm) langsung di samping Instagram, desain cover khas Threads, switcher multi-platform di Dashboard/Kalender/Performa/Arsip, dan animasi Mode Malam real-time 560ms bebas lag",
+  title: "TikTok Live API (@tanabrew.tm) & 7 Upgrade Audit Tanabrew Studio",
+  subtitle: "Menyatukan data live TikTok Display API v2 bersama Instagram & Threads, sinkron real-time Dashboard–Performa, ER berbasis Views, navigasi status interaktif, dan layout mobile yang lebih padat",
   highlights: [
     {
-      title: "Integrasi Live Threads API (@tanabrew.tm) + Cover Khas Threads",
-      desc: "Menarik profil, daftar utas (teks/foto/carousel), views harian, likes, replies, reposts, dan quotes Threads langsung lewat /api/meta-sync dengan desain kartu kutipan khas Threads berwarna lavender.",
+      title: "Integrasi Resmi TikTok Live API (@tanabrew.tm) dengan Auto-Refresh",
+      desc: "Menarik profil, followers, total likes, daftar video, views, likes, komentar, shares, durasi, dan thumbnail cover TikTok ke Dashboard, Kalender, Performa, Arsip, dan Pengaturan dengan tombol 1-klik Hubungkan TikTok.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Switcher Multi-Platform (Semua · Instagram · Threads · TikTok)",
-      desc: "Dashboard, Kalender Konten, Performa, Arsip, dan Pengaturan kini menampilkan Instagram, Threads, dan TikTok secara jelas, rapi, dan tersinkron tanpa duplikat (ig_* & th_*).",
-      badge: "Fitur",
+      title: "Sinkronisasi Live Dashboard & Performa + Rumus ER Berbasis Views",
+      desc: "Menu Performa kini otomatis menggabungkan data live Instagram, Threads, dan TikTok secara real-time tanpa perlu sinkron manual dulu, serta menghitung Engagement Rate menggunakan Views saat Reach kosong.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Animasi Mode Malam Real-Time Circular Wipe (560ms Smooth Bezier)",
-      desc: "Setiap kartu, teks, grafik, dan sidebar kini berubah langsung mengikuti garis lingkaran yang membesar dari tombol pojok kanan atas dengan durasi santai 560ms dan rem anti-lag backdrop-filter.",
-      badge: "Peningkatan",
+      title: "Kartu Status & Perlu Perhatian Interaktif + UI Mobile Lebih Padat",
+      desc: "Seluruh 6 kartu Status Produksi dan 3 kartu Perlu Perhatian di Dashboard kini bisa diklik langsung ke filter terkait, Arsip memakai SearchExpand + TabPillGlide, dan tombol header mobile dirapikan.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.20.0",
+    versionLabel: "v3.20.0",
+    releaseDate: "25 Desember 2026",
+    title: "Tanabrew Studio Multi-Platform (IG + Threads Live + TikTok) & Reveal Mode Malam",
+    subtitle: "Menghubungkan Threads API (@tanabrew.tm) langsung di samping Instagram, desain cover khas Threads, switcher multi-platform di Dashboard/Kalender/Performa/Arsip, dan animasi Mode Malam real-time 560ms bebas lag",
+    highlights: [
+      {
+        title: "Integrasi Live Threads API (@tanabrew.tm) + Cover Khas Threads",
+        desc: "Menarik profil, daftar utas (teks/foto/carousel), views harian, likes, replies, reposts, dan quotes Threads langsung lewat /api/meta-sync dengan desain kartu kutipan khas Threads berwarna lavender.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Switcher Multi-Platform (Semua · Instagram · Threads · TikTok)",
+        desc: "Dashboard, Kalender Konten, Performa, Arsip, dan Pengaturan kini menampilkan Instagram, Threads, dan TikTok secara jelas, rapi, dan tersinkron tanpa duplikat (ig_* & th_*).",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Animasi Mode Malam Real-Time Circular Wipe (560ms Smooth Bezier)",
+        desc: "Setiap kartu, teks, grafik, dan sidebar kini berubah langsung mengikuti garis lingkaran yang membesar dari tombol pojok kanan atas dengan durasi santai 560ms dan rem anti-lag backdrop-filter.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.19.1",
     versionLabel: "v3.19.1",

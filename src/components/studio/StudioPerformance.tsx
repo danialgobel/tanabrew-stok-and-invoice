@@ -16,9 +16,9 @@ import {
   type ContentPerformance,
   type StudioPlatform,
 } from "@/types/studio";
-import { calculateEngagementRate } from "@/lib/studioService";
+import { calculateEngagementRate, normalizePerformanceUrl } from "@/lib/studioService";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
-import { ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
+import { ThreadsPostCover, formatDurationSec, type MetaLivePost } from "./StudioMetaLiveCard";
 import {
   ButtonToProgress,
   HoldToConfirmButton,
@@ -30,8 +30,10 @@ interface StudioPerformanceProps {
   records: ContentPerformance[];
   metaPosts: MetaLivePost[];
   threadsPosts: MetaLivePost[];
+  tiktokPosts: MetaLivePost[];
   metaConnected: boolean;
   threadsConnected: boolean;
+  tiktokConnected: boolean;
   syncProgress: number | null;
   onSyncAllMeta: () => Promise<void>;
   onCleanupDuplicates: () => Promise<void>;
@@ -41,14 +43,21 @@ interface StudioPerformanceProps {
   onDeleteRecord: (record: ContentPerformance) => Promise<void>;
 }
 
+interface UnifiedPerformanceRow extends ContentPerformance {
+  isLiveOnly?: boolean;
+  livePost?: MetaLivePost;
+}
+
 const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
 export const StudioPerformance = ({
   records,
   metaPosts,
   threadsPosts,
+  tiktokPosts,
   metaConnected,
   threadsConnected,
+  tiktokConnected,
   syncProgress,
   onSyncAllMeta,
   onCleanupDuplicates,
@@ -62,31 +71,34 @@ export const StudioPerformance = ({
   const [sortBy, setSortBy] = useState<"latest" | "views" | "likes">("views");
   const [cleaning, setCleaning] = useState(false);
 
-  const normalizeUrlKey = (url?: string) =>
-    (url || "").trim().split("?")[0].replace(/\/+$/, "").toLowerCase();
+  const allLivePosts = useMemo<MetaLivePost[]>(
+    () => [
+      ...metaPosts.map((p) => ({ ...p, platform: "instagram" as const })),
+      ...threadsPosts.map((p) => ({ ...p, platform: "threads" as const })),
+      ...tiktokPosts.map((p) => ({ ...p, platform: "tiktok" as const })),
+    ],
+    [metaPosts, threadsPosts, tiktokPosts]
+  );
 
-  const metaByUrl = useMemo(() => {
+  const liveByKey = useMemo(() => {
     const map = new Map<string, MetaLivePost>();
-    for (const p of metaPosts) {
-      const k = normalizeUrlKey(p.permalink);
-      if (k) map.set(k, { ...p, platform: "instagram" });
-    }
-    for (const p of threadsPosts) {
-      const k = normalizeUrlKey(p.permalink);
-      if (k) map.set(k, { ...p, platform: "threads" });
+    for (const p of allLivePosts) {
+      const plat = p.platform || "instagram";
+      const prefix = plat === "threads" ? "th" : plat === "tiktok" ? "tt" : "ig";
+      map.set(`${prefix}_${p.id}`, p);
+      map.set(`${prefix}-${p.id}`, p);
+      const urlKey = normalizePerformanceUrl(p.permalink);
+      if (urlKey) map.set(urlKey, p);
     }
     return map;
-  }, [metaPosts, threadsPosts]);
+  }, [allLivePosts]);
 
-  const totalLiveSyncCount = metaPosts.length + threadsPosts.length;
-  const anyLiveConnected = (metaConnected && metaPosts.length > 0) || (threadsConnected && threadsPosts.length > 0);
-
-  // Deteksi jumlah duplikat yang tersisa di Firestore (dari sinkronisasi lama)
+  // Deteksi jumlah duplikat di Firestore (dari sinkronisasi lama)
   const duplicateCount = useMemo(() => {
     const seen = new Set<string>();
     let dups = 0;
     for (const r of records) {
-      const key = normalizeUrlKey(r.publishedUrl) || r.variantId;
+      const key = normalizePerformanceUrl(r.publishedUrl) || (r.variantId || "").trim().toLowerCase();
       if (!key) continue;
       if (seen.has(key)) dups += 1;
       else seen.add(key);
@@ -94,15 +106,112 @@ export const StudioPerformance = ({
     return dups;
   }, [records]);
 
+  /**
+   * Gabungkan data Live API (IG + Threads + TikTok) dengan catatan Firestore secara real-time
+   * agar angka di Dashboard & Performa selalu 100% sinkron meskipun user belum menekan Simpan Live.
+   */
+  const unifiedRecords = useMemo<UnifiedPerformanceRow[]>(() => {
+    const matchedLiveIds = new Set<string>();
+    const merged: UnifiedPerformanceRow[] = records.map((r) => {
+      const urlKey = normalizePerformanceUrl(r.publishedUrl);
+      const liveMatch =
+        liveByKey.get(r.id) ||
+        liveByKey.get(r.variantId) ||
+        (urlKey ? liveByKey.get(urlKey) : undefined);
+
+      if (liveMatch) {
+        matchedLiveIds.add(`${liveMatch.platform || "instagram"}_${liveMatch.id}`);
+        const views = liveMatch.views || r.views;
+        const reach = liveMatch.reach || r.reach;
+        const likes = Math.max(liveMatch.likes, r.likes);
+        const comments = Math.max(liveMatch.comments, r.comments);
+        const shares = Math.max(liveMatch.shares, r.shares);
+        const saves = Math.max(liveMatch.saves, r.saves);
+        return {
+          ...r,
+          contentTitle: liveMatch.title || r.contentTitle,
+          views,
+          reach,
+          likes,
+          comments,
+          shares,
+          saves,
+          engagementRate: calculateEngagementRate({ reach, views, likes, comments, shares, saves }),
+          livePost: liveMatch,
+        };
+      }
+
+      return {
+        ...r,
+        engagementRate: calculateEngagementRate({
+          reach: r.reach,
+          views: r.views,
+          likes: r.likes,
+          comments: r.comments,
+          shares: r.shares,
+          saves: r.saves,
+        }),
+      };
+    });
+
+    // Tambahkan postingan Live (IG / Threads / TikTok) yang belum disimpan ke Firestore
+    for (const p of allLivePosts) {
+      const plat = p.platform || "instagram";
+      const liveKey = `${plat}_${p.id}`;
+      if (matchedLiveIds.has(liveKey)) continue;
+      const prefix = plat === "threads" ? "th" : plat === "tiktok" ? "tt" : "ig";
+      merged.push({
+        id: `live-${liveKey}`,
+        variantId: `${prefix}-${p.id}`,
+        contentId: `meta-${plat}`,
+        contentTitle: p.title,
+        platform: plat,
+        format: p.format,
+        pillarId: "",
+        pillarName: "",
+        campaignId: "",
+        campaignName: "",
+        views: p.views,
+        reach: p.reach,
+        likes: p.likes,
+        comments: p.comments,
+        shares: p.shares,
+        saves: p.saves,
+        engagementRate: calculateEngagementRate({
+          reach: plat === "instagram" ? p.reach : 0,
+          views: p.views,
+          likes: p.likes,
+          comments: p.comments,
+          shares: p.shares,
+          saves: p.saves,
+        }),
+        publishedUrl: p.permalink,
+        recordedAt: p.recordedAt,
+        createdBy: "Live API",
+        updatedBy: "Live API",
+        isLiveOnly: true,
+        livePost: p,
+      });
+    }
+
+    return merged;
+  }, [records, allLivePosts, liveByKey]);
+
+  const totalLiveSyncCount = allLivePosts.length;
+  const anyLiveConnected =
+    (metaConnected && metaPosts.length > 0) ||
+    (threadsConnected && threadsPosts.length > 0) ||
+    (tiktokConnected && tiktokPosts.length > 0);
+
   const filteredRecords = useMemo(() => {
     const base =
       filterPlatform === "all"
-        ? records
-        : records.filter((r) => r.platform === filterPlatform);
+        ? unifiedRecords
+        : unifiedRecords.filter((r) => r.platform === filterPlatform);
     if (sortBy === "views") return [...base].sort((a, b) => b.views - a.views || b.likes - a.likes);
     if (sortBy === "likes") return [...base].sort((a, b) => b.likes - a.likes || b.views - a.views);
-    return base;
-  }, [records, filterPlatform, sortBy]);
+    return [...base].sort((a, b) => (b.recordedAt || "").localeCompare(a.recordedAt || ""));
+  }, [unifiedRecords, filterPlatform, sortBy]);
 
   const avgViews = useMemo(() => {
     if (!filteredRecords.length) return 0;
@@ -118,6 +227,7 @@ export const StudioPerformance = ({
     const tSaves = filteredRecords.reduce((s, r) => s + r.saves, 0);
     const er = calculateEngagementRate({
       reach: tReach,
+      views: tViews,
       likes: tLikes,
       comments: tComments,
       shares: tShares,
@@ -128,12 +238,13 @@ export const StudioPerformance = ({
 
   const byPlatform = useMemo(() => {
     return (["instagram", "tiktok", "threads", "facebook"] as StudioPlatform[]).map((pid) => {
-      const list = records.filter((r) => r.platform === pid);
+      const list = unifiedRecords.filter((r) => r.platform === pid);
       const v = list.reduce((s, r) => s + r.views, 0);
       const l = list.reduce((s, r) => s + r.likes, 0);
       const rc = list.reduce((s, r) => s + r.reach, 0);
       const er = calculateEngagementRate({
-        reach: rc,
+        reach: pid === "instagram" ? rc : 0,
+        views: v,
         likes: l,
         comments: list.reduce((s, r) => s + r.comments, 0),
         shares: list.reduce((s, r) => s + r.shares, 0),
@@ -141,12 +252,11 @@ export const StudioPerformance = ({
       });
       return { pid, count: list.length, views: v, likes: l, reach: rc, er };
     });
-  }, [records]);
+  }, [unifiedRecords]);
 
-  const openCardDetail = (r: ContentPerformance) => {
-    const liveMatch = r.publishedUrl ? metaByUrl.get(normalizeUrlKey(r.publishedUrl)) : undefined;
-    if (liveMatch) {
-      onSelectMetaPost(liveMatch);
+  const openCardDetail = (r: UnifiedPerformanceRow) => {
+    if (r.livePost) {
+      onSelectMetaPost(r.livePost);
     } else {
       onEditRecord(r);
     }
@@ -154,11 +264,11 @@ export const StudioPerformance = ({
 
   return (
     <div className="space-y-4">
-      {/* Banner Pembersih Duplikat (muncul otomatis jika ada data dobel dari sinkron lama) */}
+      {/* Banner Pembersih Duplikat */}
       {duplicateCount > 0 && (
         <section className="ts-card p-3 bg-[#F6D658] flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-black text-[#161614]">
-            Terdeteksi {duplicateCount} data postingan duplikat. Klik untuk bersihkan otomatis.
+            Terdeteksi {duplicateCount} data postingan duplikat di Firestore. Klik untuk bersihkan otomatis.
           </p>
           <button
             type="button"
@@ -201,7 +311,7 @@ export const StudioPerformance = ({
           >
             <option value="views">Views Tertinggi</option>
             <option value="likes">Likes Terbanyak</option>
-            <option value="latest">Terbaru Dicatat</option>
+            <option value="latest">Terbaru</option>
           </select>
           <TabPillGlide
             ariaLabel="Mode tampilan performa"
@@ -218,7 +328,7 @@ export const StudioPerformance = ({
           {anyLiveConnected && (
             <ButtonToProgress
               progress={syncProgress}
-              label={`Sinkron Live (${totalLiveSyncCount})`}
+              label={`Simpan Live (${totalLiveSyncCount})`}
               icon={<RefreshCw size={13} aria-hidden="true" />}
               onClick={() => void onSyncAllMeta()}
             />
@@ -236,7 +346,7 @@ export const StudioPerformance = ({
       {/* Ringkasan Aktual */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div className="ts-card p-3 bg-[#FFFFFF]">
-          <p className="text-[10px] font-black uppercase text-[#52524C]">Postingan Tercatat</p>
+          <p className="text-[10px] font-black uppercase text-[#52524C]">Total Postingan</p>
           <p className="text-2xl font-black tabular-nums mt-1 text-[#161614]">{filteredRecords.length}</p>
         </div>
         <div className="ts-card p-3 bg-[#A5E8F5]">
@@ -258,34 +368,50 @@ export const StudioPerformance = ({
         </div>
       </section>
 
-      {/* Rekap per Platform */}
+      {/* Rekap per Platform (bisa diklik untuk filter langsung!) */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {byPlatform.map((item) => (
-          <div key={item.pid} className="ts-card-flat p-2.5 space-y-1" style={{ backgroundColor: PLATFORM_META[item.pid].soft }}>
-            <PlatformTag platform={item.pid} compact />
-            <p className="text-sm sm:text-base font-black tabular-nums text-[#161614]">{fmt(item.views)} views</p>
-            <p className="text-[11px] font-bold text-[#42423D] tabular-nums">
-              Likes: {fmt(item.likes)} · ER: {item.er === null ? "-" : `${item.er}%`}
-            </p>
-          </div>
-        ))}
+        {byPlatform.map((item) => {
+          const isSelected = filterPlatform === item.pid;
+          return (
+            <button
+              key={item.pid}
+              type="button"
+              onClick={() => setFilterPlatform(isSelected ? "all" : item.pid)}
+              className={`ts-card-flat p-2.5 space-y-1 text-left cursor-pointer transition-transform active:scale-[0.98] ${
+                isSelected ? "ring-2 ring-[#0B4F19]" : ""
+              }`}
+              style={{ backgroundColor: PLATFORM_META[item.pid].soft }}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <PlatformTag platform={item.pid} compact />
+                <span className="text-[10px] font-black text-[#42423D] tabular-nums">
+                  {item.count} post
+                </span>
+              </div>
+              <p className="text-sm sm:text-base font-black tabular-nums text-[#161614]">
+                {fmt(item.views)} views
+              </p>
+              <p className="text-[11px] font-bold text-[#42423D] tabular-nums">
+                Likes: {fmt(item.likes)} · ER: {item.er === null ? "-" : `${item.er}%`}
+              </p>
+            </button>
+          );
+        })}
       </section>
 
       {/* Daftar Rekaman: Default Grid Kartu 2-3 col HP / 5-6 col Desktop, atau Tabel */}
       {filteredRecords.length === 0 ? (
         <div className="ts-card p-6 text-center bg-[#FBF9F4] space-y-2">
-          <p className="text-sm font-black text-[#161614]">Belum ada catatan performa tersimpan</p>
+          <p className="text-sm font-black text-[#161614]">Belum ada catatan performa di platform ini</p>
           <p className="text-xs text-[#52524C]">
-            {metaConnected && metaPosts.length > 0
-              ? "Tekan Sinkron IG di atas untuk menyalin semua postingan IG otomatis, atau Catat Manual untuk TikTok/Threads."
-              : "Tekan Catat Manual untuk memasukkan angka postingan."}
+            Tekan Catat Manual untuk memasukkan angka postingan, atau pilih platform lain di atas.
           </p>
         </div>
       ) : viewMode === "cards" ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
           {filteredRecords.map((r, idx) => {
-            const livePost = r.publishedUrl ? metaByUrl.get(normalizeUrlKey(r.publishedUrl)) : undefined;
-            const thumb = livePost?.thumbnailUrl;
+            const thumb = r.livePost?.thumbnailUrl;
+            const dur = r.platform === "tiktok" ? formatDurationSec(r.livePost?.duration) : "";
             const ratio = avgViews > 0 && r.views > 0 ? r.views / avgViews : 0;
             const multiplier = ratio >= 1.2 ? `${ratio.toFixed(1).replace(".", ",")}×` : null;
 
@@ -303,7 +429,7 @@ export const StudioPerformance = ({
                   <div className="relative aspect-[4/5] max-h-[150px] w-full bg-[#E6E1D6] border-b-2 border-[#161614] overflow-hidden">
                     {r.platform === "threads" ? (
                       <ThreadsPostCover
-                        text={livePost?.caption || r.contentTitle}
+                        text={r.livePost?.caption || r.contentTitle}
                         thumbnailUrl={thumb}
                         format={r.format}
                         compact
@@ -340,6 +466,11 @@ export const StudioPerformance = ({
                         {multiplier}
                       </span>
                     )}
+                    {dur && (
+                      <span className="absolute bottom-1.5 right-1.5 px-1 py-0.5 rounded-[2px] bg-[#161614]/85 text-[#F6F3EB] text-[8px] font-black tabular-nums">
+                        {dur}
+                      </span>
+                    )}
                   </div>
 
                   <div className="p-2 space-y-1">
@@ -364,20 +495,32 @@ export const StudioPerformance = ({
                 </button>
 
                 <div className="border-t-2 border-[#161614]/15 bg-[#FBF9F4] p-1.5 flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onEditRecord(r)}
-                    className="ts-btn h-7 flex-1 bg-[#FFFFFF] text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <Edit2 size={10} aria-hidden="true" />
-                    <span>Edit</span>
-                  </button>
-                  <HoldToConfirmButton
-                    compact
-                    label="Hapus"
-                    icon={<Trash2 size={10} aria-hidden="true" />}
-                    onConfirm={() => onDeleteRecord(r)}
-                  />
+                  {r.isLiveOnly ? (
+                    <button
+                      type="button"
+                      onClick={() => openCardDetail(r)}
+                      className="ts-btn h-7 flex-1 bg-[#C8E6C3] text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <span>Detail Live</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onEditRecord(r)}
+                        className="ts-btn h-7 flex-1 bg-[#FFFFFF] text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Edit2 size={10} aria-hidden="true" />
+                        <span>Edit</span>
+                      </button>
+                      <HoldToConfirmButton
+                        compact
+                        label="Hapus"
+                        icon={<Trash2 size={10} aria-hidden="true" />}
+                        onConfirm={() => onDeleteRecord(r)}
+                      />
+                    </>
+                  )}
                 </div>
               </article>
             );
@@ -391,15 +534,15 @@ export const StudioPerformance = ({
                 <th className="p-3 text-left font-black text-[#F6F3EB]">Postingan</th>
                 <th className="p-3 text-left font-black text-[#F6F3EB]">Platform</th>
                 <th className="p-3 text-right font-black text-[#F6F3EB]">Views</th>
-                <th className="p-3 text-right font-black text-[#F6F3EB]">Reach</th>
                 <th className="p-3 text-right font-black text-[#F6F3EB]">Likes</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Komen</th>
                 <th className="p-3 text-right font-black text-[#F6F3EB]">ER</th>
                 <th className="p-3 text-right font-black text-[#F6F3EB]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#161614]/15 bg-[#FFFFFF]">
               {filteredRecords.map((r) => {
-                const thumb = r.publishedUrl ? metaByUrl.get(normalizeUrlKey(r.publishedUrl))?.thumbnailUrl : undefined;
+                const thumb = r.livePost?.thumbnailUrl;
                 return (
                   <tr key={r.id}>
                     <td className="p-2.5 font-extrabold text-[#161614]">
@@ -435,35 +578,46 @@ export const StudioPerformance = ({
                           </div>
                           <p className="text-[10px] font-semibold text-[#52524C]">
                             {r.format} · {r.recordedAt || "-"}
+                            {r.isLiveOnly ? " · Live" : ""}
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="p-2.5"><PlatformTag platform={r.platform} compact /></td>
                     <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.views)}</td>
-                    <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.reach)}</td>
                     <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.likes)}</td>
+                    <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.comments)}</td>
                     <td className="p-2.5 text-right font-black tabular-nums text-[#161614]">
                       {r.engagementRate === null ? "-" : `${r.engagementRate}%`}
                     </td>
                     <td className="p-2.5 text-right">
-                      <div className="inline-flex items-center gap-1">
+                      {r.isLiveOnly ? (
                         <button
                           type="button"
-                          onClick={() => onEditRecord(r)}
-                          aria-label={`Edit ${r.contentTitle}`}
-                          className="ts-btn h-7 w-7 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
+                          onClick={() => openCardDetail(r)}
+                          className="ts-btn h-7 px-2 bg-[#C8E6C3] text-[10px] cursor-pointer"
                         >
-                          <Edit2 size={11} aria-hidden="true" />
+                          Detail
                         </button>
-                        <HoldToConfirmButton
-                          compact
-                          label=""
-                          ariaLabel={`Tahan hapus ${r.contentTitle}`}
-                          icon={<Trash2 size={11} aria-hidden="true" />}
-                          onConfirm={() => onDeleteRecord(r)}
-                        />
-                      </div>
+                      ) : (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onEditRecord(r)}
+                            aria-label={`Edit ${r.contentTitle}`}
+                            className="ts-btn h-7 w-7 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Edit2 size={11} aria-hidden="true" />
+                          </button>
+                          <HoldToConfirmButton
+                            compact
+                            label=""
+                            ariaLabel={`Tahan hapus ${r.contentTitle}`}
+                            icon={<Trash2 size={11} aria-hidden="true" />}
+                            onConfirm={() => onDeleteRecord(r)}
+                          />
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

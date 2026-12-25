@@ -16,6 +16,21 @@ type ApiResponse = {
 
 const GRAPH_BASE = "https://graph.facebook.com/v22.0";
 const THREADS_BASE = "https://graph.threads.net/v1.0";
+const TIKTOK_BASE = "https://open.tiktokapis.com/v2";
+const TIKTOK_REDIRECT_URI = "https://tanabrew-stok-and-invoice.vercel.app/";
+const TIKTOK_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list";
+
+const buildTikTokAuthUrl = (clientKey: string): string => {
+  if (!clientKey) return "";
+  const params = new URLSearchParams({
+    client_key: clientKey,
+    response_type: "code",
+    scope: TIKTOK_SCOPES,
+    redirect_uri: TIKTOK_REDIRECT_URI,
+    state: "tanabrew_tiktok_auth",
+  });
+  return `https://www.tiktok.com/v2/auth/authorize/?${params.toString()}`;
+};
 
 const ALLOWED_ORIGINS = new Set([
   "https://tanabrew-stok-and-invoice.vercel.app",
@@ -438,6 +453,306 @@ async function fetchThreadsLiveData(limit: number) {
   }
 }
 
+interface StoredTikTokToken {
+  accessToken: string;
+  refreshToken: string;
+  openId: string;
+  scope: string;
+  expiresAt: number; // ms epoch
+  refreshExpiresAt: number; // ms epoch
+  updatedAt: number;
+}
+
+const getFirestoreAdmin = async () => {
+  const { getFirestore } = await import("firebase-admin/firestore");
+  return getFirestore(await getAdminApp());
+};
+
+const loadStoredTikTokToken = async (): Promise<StoredTikTokToken | null> => {
+  try {
+    const fs = await getFirestoreAdmin();
+    const snap = await fs.collection("studio_private_tokens").doc("tiktok").get();
+    if (!snap.exists) return null;
+    const d = snap.data() as Partial<StoredTikTokToken>;
+    if (!d?.refreshToken && !d?.accessToken) return null;
+    return {
+      accessToken: String(d.accessToken || ""),
+      refreshToken: String(d.refreshToken || ""),
+      openId: String(d.openId || ""),
+      scope: String(d.scope || ""),
+      expiresAt: Number(d.expiresAt || 0),
+      refreshExpiresAt: Number(d.refreshExpiresAt || 0),
+      updatedAt: Number(d.updatedAt || 0),
+    };
+  } catch (err: any) {
+    console.error("[meta-sync:tiktok] Gagal baca token Firestore:", err?.message || err);
+    return null;
+  }
+};
+
+const saveStoredTikTokToken = async (token: StoredTikTokToken) => {
+  const fs = await getFirestoreAdmin();
+  await fs.collection("studio_private_tokens").doc("tiktok").set(token, { merge: true });
+};
+
+async function exchangeTikTokCode(
+  code: string,
+  redirectUri: string
+): Promise<{ ok: boolean; error?: string; openId?: string }> {
+  const clientKey = (process.env.TIKTOK_CLIENT_KEY || "").trim();
+  const clientSecret = (process.env.TIKTOK_CLIENT_SECRET || "").trim();
+  if (!clientKey || !clientSecret) {
+    return { ok: false, error: "TIKTOK_CLIENT_KEY atau TIKTOK_CLIENT_SECRET belum diatur di Vercel." };
+  }
+
+  const body = new URLSearchParams({
+    client_key: clientKey,
+    client_secret: clientSecret,
+    code: code.trim(),
+    grant_type: "authorization_code",
+    redirect_uri: redirectUri || TIKTOK_REDIRECT_URI,
+  });
+
+  const res = await fetch(`${TIKTOK_BASE}/oauth/token/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  });
+  const json: any = await res.json().catch(() => ({}));
+  if (!res.ok || !json?.access_token) {
+    return {
+      ok: false,
+      error: json?.error_description || json?.message || "Gagal menukar kode OAuth TikTok.",
+    };
+  }
+
+  const now = Date.now();
+  await saveStoredTikTokToken({
+    accessToken: String(json.access_token),
+    refreshToken: String(json.refresh_token || ""),
+    openId: String(json.open_id || ""),
+    scope: String(json.scope || ""),
+    expiresAt: now + safeNum(json.expires_in || 7200) * 1000,
+    refreshExpiresAt: now + safeNum(json.refresh_expires_in || 15552000) * 1000,
+    updatedAt: now,
+  });
+
+  return { ok: true, openId: String(json.open_id || "") };
+}
+
+async function getValidTikTokAccessToken(): Promise<string | null> {
+  const clientKey = (process.env.TIKTOK_CLIENT_KEY || "").trim();
+  const clientSecret = (process.env.TIKTOK_CLIENT_SECRET || "").trim();
+  if (!clientKey || !clientSecret) return null;
+
+  const stored = await loadStoredTikTokToken();
+  if (!stored) return null;
+
+  // Jika access_token masih berlaku minimal 5 menit ke depan, langsung pakai
+  if (stored.accessToken && stored.expiresAt > Date.now() + 5 * 60 * 1000) {
+    return stored.accessToken;
+  }
+
+  if (!stored.refreshToken) return null;
+
+  // Auto-refresh token menggunakan rotating refresh_token
+  try {
+    const body = new URLSearchParams({
+      client_key: clientKey,
+      client_secret: clientSecret,
+      grant_type: "refresh_token",
+      refresh_token: stored.refreshToken,
+    });
+    const res = await fetch(`${TIKTOK_BASE}/oauth/token/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.access_token) {
+      return null;
+    }
+    const now = Date.now();
+    const nextToken: StoredTikTokToken = {
+      accessToken: String(json.access_token),
+      refreshToken: String(json.refresh_token || stored.refreshToken),
+      openId: String(json.open_id || stored.openId),
+      scope: String(json.scope || stored.scope),
+      expiresAt: now + safeNum(json.expires_in || 7200) * 1000,
+      refreshExpiresAt: json.refresh_expires_in
+        ? now + safeNum(json.refresh_expires_in) * 1000
+        : stored.refreshExpiresAt,
+      updatedAt: now,
+    };
+    await saveStoredTikTokToken(nextToken);
+    return nextToken.accessToken;
+  } catch (err: any) {
+    console.error("[meta-sync:tiktok] Gagal auto-refresh token:", err?.message || err);
+    return null;
+  }
+}
+
+async function fetchTikTokLiveData(limit: number) {
+  const clientKey = (process.env.TIKTOK_CLIENT_KEY || "").trim();
+  const authUrl = buildTikTokAuthUrl(clientKey);
+
+  if (!clientKey || !(process.env.TIKTOK_CLIENT_SECRET || "").trim()) {
+    return {
+      connected: false,
+      reason: "MISSING_CONFIG",
+      authUrl: "",
+      account: null,
+      insightsAvailable: false,
+      dailyInsights: [] as DailyInsightPoint[],
+      posts: [] as any[],
+    };
+  }
+
+  const accessToken = await getValidTikTokAccessToken();
+  if (!accessToken) {
+    return {
+      connected: false,
+      reason: "NEEDS_AUTH",
+      authUrl,
+      account: null,
+      insightsAvailable: false,
+      dailyInsights: [] as DailyInsightPoint[],
+      posts: [] as any[],
+    };
+  }
+
+  try {
+    const authHeaders = {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    };
+
+    const userFields =
+      "open_id,avatar_url,display_name,username,follower_count,following_count,likes_count,video_count";
+    const videoFields =
+      "id,create_time,cover_image_url,share_url,video_description,duration,title,like_count,comment_count,share_count,view_count";
+
+    const page1Count = Math.min(limit, 20);
+    const [userRes, videoRes1] = await Promise.all([
+      fetch(`${TIKTOK_BASE}/user/info/?fields=${encodeURIComponent(userFields)}`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+      fetch(`${TIKTOK_BASE}/video/list/?fields=${encodeURIComponent(videoFields)}`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ max_count: page1Count }),
+      }),
+    ]);
+
+    if (!userRes.ok) {
+      return {
+        connected: false,
+        reason: "TIKTOK_AUTH_EXPIRED",
+        authUrl,
+        error: "Sesi TikTok perlu dihubungkan ulang.",
+        account: null,
+        insightsAvailable: false,
+        dailyInsights: [] as DailyInsightPoint[],
+        posts: [] as any[],
+      };
+    }
+
+    const userJson: any = await userRes.json().catch(() => ({}));
+    const userObj = userJson?.data?.user || {};
+
+    const vJson1: any = videoRes1.ok ? await videoRes1.json().catch(() => ({})) : {};
+    let rawVideos: any[] = Array.isArray(vJson1?.data?.videos) ? vJson1.data.videos : [];
+
+    // Jika limit > 20 (mis. 24) dan masih ada halaman berikutnya, ambil halaman ke-2
+    if (limit > 20 && vJson1?.data?.has_more && vJson1?.data?.cursor) {
+      const remaining = Math.min(limit - rawVideos.length, 20);
+      if (remaining > 0) {
+        const videoRes2 = await fetch(
+          `${TIKTOK_BASE}/video/list/?fields=${encodeURIComponent(videoFields)}`,
+          {
+            method: "POST",
+            headers: authHeaders,
+            body: JSON.stringify({ max_count: remaining, cursor: vJson1.data.cursor }),
+          }
+        ).catch(() => null);
+        if (videoRes2 && videoRes2.ok) {
+          const vJson2: any = await videoRes2.json().catch(() => ({}));
+          if (Array.isArray(vJson2?.data?.videos)) {
+            rawVideos = [...rawVideos, ...vJson2.data.videos];
+          }
+        }
+      }
+    }
+
+    const posts = rawVideos.slice(0, limit).map((vid) => {
+      const id = String(vid.id || "");
+      const caption = String(vid.video_description || vid.title || "").trim();
+      const titleRaw = String(vid.title || caption || "Video TikTok").trim();
+      const title = titleRaw.length > 72 ? `${titleRaw.slice(0, 69)}...` : titleRaw;
+      const createSec = safeNum(vid.create_time);
+      const isoDate = createSec
+        ? new Date(createSec * 1000).toISOString()
+        : new Date().toISOString();
+      const views = safeNum(vid.view_count);
+      const handle = String(userObj.username || "tanabrew.tm");
+      const permalink =
+        String(vid.share_url || "").trim() ||
+        `https://www.tiktok.com/@${handle}/video/${id}`;
+
+      return {
+        id,
+        platform: "tiktok" as const,
+        title,
+        caption,
+        mediaType: "VIDEO",
+        format: "Video Pendek",
+        thumbnailUrl: String(vid.cover_image_url || ""),
+        permalink,
+        timestamp: isoDate,
+        recordedAt: isoDate.slice(0, 10),
+        likes: safeNum(vid.like_count),
+        comments: safeNum(vid.comment_count),
+        views,
+        reach: views,
+        saves: 0,
+        shares: safeNum(vid.share_count),
+        duration: safeNum(vid.duration),
+      };
+    });
+
+    return {
+      connected: true,
+      authUrl,
+      account: {
+        id: String(userObj.open_id || ""),
+        username: String(userObj.username || "tanabrew.tm"),
+        name: String(userObj.display_name || userObj.username || "TikTok"),
+        followersCount: safeNum(userObj.follower_count),
+        followsCount: safeNum(userObj.following_count),
+        mediaCount: safeNum(userObj.video_count || posts.length),
+        totalLikes: safeNum(userObj.likes_count),
+        profilePictureUrl: String(userObj.avatar_url || ""),
+      },
+      insightsAvailable: true,
+      dailyInsights: [] as DailyInsightPoint[],
+      posts,
+    };
+  } catch (err: any) {
+    console.error("[meta-sync:tiktok] Error:", err?.message || err);
+    return {
+      connected: false,
+      reason: "TIKTOK_INTERNAL_ERROR",
+      authUrl,
+      error: "Gagal terhubung ke TikTok API.",
+      account: null,
+      insightsAvailable: false,
+      dailyInsights: [] as DailyInsightPoint[],
+      posts: [] as any[],
+    };
+  }
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   applyCors(req, res);
 
@@ -458,6 +773,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
+  // Action POST: tukar kode OAuth TikTok ke access_token + refresh_token server-only
+  if (req.method === "POST" && req.body?.action === "tiktok-exchange") {
+    const code = String(req.body?.code || "").trim();
+    const redirectUri = String(req.body?.redirectUri || TIKTOK_REDIRECT_URI).trim();
+    if (!code) {
+      return res.status(400).json({ ok: false, error: "Kode OAuth TikTok kosong." });
+    }
+    const result = await exchangeTikTokCode(code, redirectUri);
+    if (!result.ok) {
+      return res.status(400).json({ ok: false, error: result.error });
+    }
+    return res.status(200).json({ ok: true, connected: true });
+  }
+
   const accessToken = (process.env.META_IG_ACCESS_TOKEN || "").trim();
   const igUserId = (process.env.META_IG_USER_ID || "").trim();
 
@@ -465,9 +794,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.round(rawLimit), 1), 24) : 12;
 
   const threadsPromise = fetchThreadsLiveData(limit);
+  const tiktokPromise = fetchTikTokLiveData(limit);
 
   if (!accessToken || !igUserId) {
-    const threads = await threadsPromise;
+    const [threads, tiktok] = await Promise.all([threadsPromise, tiktokPromise]);
     return res.status(200).json({
       connected: false,
       reason: "MISSING_CONFIG",
@@ -477,6 +807,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       dailyInsights: [],
       posts: [],
       threads,
+      tiktok,
     });
   }
 
@@ -492,11 +823,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       accessToken
     )}`;
 
-    const [profileRes, mediaRes, dailyInsights, threads] = await Promise.all([
+    const [profileRes, mediaRes, dailyInsights, threads, tiktok] = await Promise.all([
       fetch(profileUrl),
       fetch(mediaUrl),
       fetchDailyAccountInsights(igUserId, accessToken, 14),
       threadsPromise,
+      tiktokPromise,
     ]);
 
     if (!profileRes.ok) {
@@ -509,6 +841,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         dailyInsights: [],
         posts: [],
         threads,
+        tiktok,
       });
     }
 
@@ -579,6 +912,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       syncedAt: new Date().toISOString(),
       posts,
       threads,
+      tiktok,
     });
   } catch (error: any) {
     console.error("[meta-sync] Error:", error?.message || error);

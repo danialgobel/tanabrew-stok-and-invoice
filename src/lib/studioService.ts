@@ -52,19 +52,22 @@ export const createDefaultChecklist = (): StudioChecklistItem[] =>
   }));
 
 /**
- * Rumus Engagement Rate konsisten: (Likes + Comments + Shares + Saves) / Reach * 100
- * Mengembalikan null bila reach tidak ada atau 0 agar tidak menampilkan angka menyesatkan.
+ * Rumus Engagement Rate konsisten: (Likes + Comments + Shares + Saves) / Basis * 100
+ * Basis menggunakan Reach jika tersedia, atau fallback ke Views (untuk TikTok/Threads).
+ * Mengembalikan null bila reach dan views sama-sama 0.
  */
 export const calculateEngagementRate = (input: {
   reach: number;
+  views?: number;
   likes: number;
   comments: number;
   shares: number;
   saves: number;
 }): number | null => {
-  if (!input.reach || input.reach <= 0) return null;
+  const denom = input.reach > 0 ? input.reach : input.views || 0;
+  if (!denom || denom <= 0) return null;
   const total = input.likes + input.comments + input.shares + input.saves;
-  return Number(((total / input.reach) * 100).toFixed(2));
+  return Number(((total / denom) * 100).toFixed(2));
 };
 
 export const checklistCompletionPercent = (items: StudioChecklistItem[]): number => {
@@ -694,10 +697,12 @@ export const cleanupDuplicatePerformance = async (
   let removed = 0;
   for (const list of groups.values()) {
     if (list.length <= 1) continue;
-    // Prioritaskan dokumen ber-ID deterministik `ig_*`, lalu yang terbaru
+    // Prioritaskan dokumen ber-ID deterministik `ig_*` / `th_*` / `tt_*`, lalu yang terbaru
+    const isDetId = (id: string) =>
+      id.startsWith("ig_") || id.startsWith("th_") || id.startsWith("tt_");
     const sorted = [...list].sort((a, b) => {
-      const aDet = a.id.startsWith("ig_") ? 1 : 0;
-      const bDet = b.id.startsWith("ig_") ? 1 : 0;
+      const aDet = isDetId(a.id) ? 1 : 0;
+      const bDet = isDetId(b.id) ? 1 : 0;
       if (aDet !== bDet) return bDet - aDet;
       const ta = (a.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
       const tb = (b.updatedAt as { seconds?: number } | undefined)?.seconds || 0;

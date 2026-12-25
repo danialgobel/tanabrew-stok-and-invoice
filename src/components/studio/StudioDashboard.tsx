@@ -3,18 +3,20 @@ import {
   AlertCircle,
   Calendar,
   Clock,
+  ExternalLink,
   Eye,
   Heart,
-  MessageCircle,
   Plus,
   RefreshCw,
   Repeat2,
+  Share2,
   Users,
 } from "lucide-react";
 import {
   PLATFORM_META,
   type ContentActivityLog,
   type ContentPerformance,
+  type ContentStatus,
   type ContentVariant,
   type StudioContent,
   type StudioSection,
@@ -28,6 +30,7 @@ import { PlatformTag, StatusTag, StudioPlatformIcon } from "./StudioBadges";
 import {
   StudioMetaLiveCard,
   ThreadsPostCover,
+  formatDurationSec,
   type MetaDailyInsightPoint,
   type MetaLivePost,
   type MetaLiveState,
@@ -43,12 +46,14 @@ interface StudioDashboardProps {
   logs: ContentActivityLog[];
   metaLive: MetaLiveState;
   threadsLive: MetaLiveState;
+  tiktokLive: MetaLiveState;
   postLimit: 12 | 24;
   onChangePostLimit: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
   onOpenContent: (contentId: string) => void;
   onNavigate: (section: StudioSection) => void;
+  onNavigateWorkspaceStatus: (status: "all" | ContentStatus) => void;
   onCreateContent: () => void;
   onCreateIdea: () => void;
   onOpenQuickLog: () => void;
@@ -67,12 +72,14 @@ export const StudioDashboard = ({
   logs,
   metaLive,
   threadsLive,
+  tiktokLive,
   postLimit,
   onChangePostLimit,
   onRefreshMeta,
   onSelectMetaPost,
   onOpenContent,
   onNavigate,
+  onNavigateWorkspaceStatus,
   onCreateContent,
   onCreateIdea,
   onOpenQuickLog,
@@ -81,29 +88,36 @@ export const StudioDashboard = ({
   const [platformTab, setPlatformTab] = useState<DashboardPlatformTab>("all");
   const todayIso = new Date().toISOString().slice(0, 10);
 
-  const countByStatus = (status: StudioContent["status"]) =>
+  const countByStatus = (status: ContentStatus) =>
     contents.filter((c) => c.status === status).length;
 
-  const overviewCards = [
-    { label: "Total", value: contents.length, bg: "#FFFFFF", text: "#161614" },
-    { label: "Produksi", value: countByStatus("Produksi"), bg: "#F4B6C2", text: "#161614" },
-    { label: "Editing", value: countByStatus("Editing"), bg: "#D4C6FA", text: "#161614" },
-    { label: "Siap", value: countByStatus("Siap Tayang"), bg: "#F6D658", text: "#161614" },
-    { label: "Terjadwal", value: countByStatus("Terjadwal"), bg: "#A5E8F5", text: "#161614" },
-    { label: "Tayang", value: countByStatus("Tayang"), bg: "#0B4F19", text: "#F6F3EB" },
+  const overviewCards: {
+    label: string;
+    filterStatus: "all" | ContentStatus;
+    value: number;
+    bg: string;
+    text: string;
+  }[] = [
+    { label: "Total", filterStatus: "all", value: contents.length, bg: "#FFFFFF", text: "#161614" },
+    { label: "Produksi", filterStatus: "Produksi", value: countByStatus("Produksi"), bg: "#F4B6C2", text: "#161614" },
+    { label: "Editing", filterStatus: "Editing", value: countByStatus("Editing"), bg: "#D4C6FA", text: "#161614" },
+    { label: "Siap", filterStatus: "Siap Tayang", value: countByStatus("Siap Tayang"), bg: "#F6D658", text: "#161614" },
+    { label: "Terjadwal", filterStatus: "Terjadwal", value: countByStatus("Terjadwal"), bg: "#A5E8F5", text: "#161614" },
+    { label: "Tayang", filterStatus: "Tayang", value: countByStatus("Tayang"), bg: "#0B4F19", text: "#F6F3EB" },
   ];
 
-  const tiktokRecords = useMemo(
-    () => records.filter((r) => r.platform === "tiktok"),
-    [records]
-  );
-
-  // Gabungan semua postingan live (IG + Threads)
+  // Gabungan semua postingan live (IG + Threads + TikTok)
   const combinedLivePosts = useMemo<MetaLivePost[]>(() => {
     const ig = metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const }));
     const th = threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const }));
-    return [...ig, ...th];
-  }, [metaLive.posts, threadsLive.posts]);
+    const tt = tiktokLive.posts.map((p) => ({ ...p, platform: "tiktok" as const }));
+    return [...ig, ...th, ...tt];
+  }, [metaLive.posts, threadsLive.posts, tiktokLive.posts]);
+
+  const tiktokManualRecords = useMemo(
+    () => records.filter((r) => r.platform === "tiktok"),
+    [records]
+  );
 
   // Gabungan daily insights (IG + Threads) per tanggal
   const combinedDailyInsights = useMemo<MetaDailyInsightPoint[]>(() => {
@@ -125,33 +139,30 @@ export const StudioDashboard = ({
 
   // Data aktif sesuai tab platform yang dipilih
   const activeLivePosts = useMemo(() => {
-    if (platformTab === "instagram") return metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const }));
-    if (platformTab === "threads") return threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const }));
-    if (platformTab === "all") return combinedLivePosts;
-    return [];
-  }, [platformTab, metaLive.posts, threadsLive.posts, combinedLivePosts]);
+    if (platformTab === "instagram")
+      return metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const }));
+    if (platformTab === "threads")
+      return threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const }));
+    if (platformTab === "tiktok")
+      return tiktokLive.posts.map((p) => ({ ...p, platform: "tiktok" as const }));
+    return combinedLivePosts;
+  }, [platformTab, metaLive.posts, threadsLive.posts, tiktokLive.posts, combinedLivePosts]);
 
   const activeDailyInsights = useMemo(() => {
     if (platformTab === "instagram") return metaLive.dailyInsights;
     if (platformTab === "threads") return threadsLive.dailyInsights;
-    if (platformTab === "all") return combinedDailyInsights;
-    return [];
+    if (platformTab === "tiktok") return []; // TikTok otomatis tampil grafik per video terbaru
+    return combinedDailyInsights;
   }, [platformTab, metaLive.dailyInsights, threadsLive.dailyInsights, combinedDailyInsights]);
 
   // KPI sesuai tab platform aktif
   const kpi = useMemo(() => {
-    if (platformTab === "tiktok") {
-      const views = tiktokRecords.reduce((s, r) => s + r.views, 0);
-      const reach = tiktokRecords.reduce((s, r) => s + r.reach, 0);
-      const likes = tiktokRecords.reduce((s, r) => s + r.likes, 0);
-      const comments = tiktokRecords.reduce((s, r) => s + r.comments, 0);
-      const shares = tiktokRecords.reduce((s, r) => s + r.shares, 0);
-      const saves = tiktokRecords.reduce((s, r) => s + r.saves, 0);
-      const er = calculateEngagementRate({ reach: reach || views, likes, comments, shares, saves });
-      return { views, reach, likes, comments, shares, er, count: tiktokRecords.length };
-    }
     const basePosts = activeLivePosts;
-    const extraTt = platformTab === "all" ? tiktokRecords : [];
+    // Tambahkan catatan manual TikTok hanya bila TikTok Live belum tersambung
+    const extraTt =
+      !tiktokLive.connected && (platformTab === "all" || platformTab === "tiktok")
+        ? tiktokManualRecords
+        : [];
     const views =
       basePosts.reduce((s, p) => s + p.views, 0) + extraTt.reduce((s, r) => s + r.views, 0);
     const reach =
@@ -164,9 +175,9 @@ export const StudioDashboard = ({
       basePosts.reduce((s, p) => s + p.shares, 0) + extraTt.reduce((s, r) => s + r.shares, 0);
     const saves =
       basePosts.reduce((s, p) => s + p.saves, 0) + extraTt.reduce((s, r) => s + r.saves, 0);
-    const er = calculateEngagementRate({ reach: reach || views, likes, comments, shares, saves });
+    const er = calculateEngagementRate({ reach, views, likes, comments, shares, saves });
     return { views, reach, likes, comments, shares, er, count: basePosts.length + extraTt.length };
-  }, [platformTab, activeLivePosts, tiktokRecords]);
+  }, [platformTab, activeLivePosts, tiktokLive.connected, tiktokManualRecords]);
 
   // 4 Kartu Sorotan adaptif per platform
   type HighlightItem = {
@@ -179,69 +190,84 @@ export const StudioDashboard = ({
     caption?: string;
     format?: string;
     thumbnailUrl?: string;
-    views: number;
-    likes: number;
-    reach: number;
+    duration?: number;
     metricText: string;
     multiplier?: string | null;
     onClick: () => void;
   };
 
   const highlights = useMemo<HighlightItem[]>(() => {
-    if (platformTab === "tiktok") {
-      if (tiktokRecords.length === 0) return [];
-      const avg = tiktokRecords.reduce((s, r) => s + r.views, 0) / tiktokRecords.length;
-      const mult = (v: number) =>
-        avg > 0 && v / avg >= 1.15 ? `${(v / avg).toFixed(1).replace(".", ",")}×` : null;
-      const topViews = [...tiktokRecords].sort((a, b) => b.views - a.views)[0];
-      const topLikes = [...tiktokRecords].sort((a, b) => b.likes - a.likes)[0];
-      return [
-        {
-          key: "tt-views",
-          label: "Top Views",
-          badgeBg: "#A5E8F5",
-          icon: Eye,
-          platform: "tiktok",
-          title: topViews.contentTitle,
-          format: topViews.format,
-          views: topViews.views,
-          likes: topViews.likes,
-          reach: topViews.reach,
-          metricText: `${fmtNum(topViews.views)} views`,
-          multiplier: mult(topViews.views),
-          onClick: () => onEditPerformance(topViews),
-        },
-        {
-          key: "tt-likes",
-          label: "Top Likes",
-          badgeBg: "#F4B6C2",
-          icon: Heart,
-          platform: "tiktok",
-          title: topLikes.contentTitle,
-          format: topLikes.format,
-          views: topLikes.views,
-          likes: topLikes.likes,
-          reach: topLikes.reach,
-          metricText: `${fmtNum(topLikes.likes)} likes`,
-          multiplier: mult(topLikes.views),
-          onClick: () => onEditPerformance(topLikes),
-        },
-      ];
+    if (activeLivePosts.length === 0) {
+      if (platformTab === "tiktok" && tiktokManualRecords.length > 0) {
+        const topV = [...tiktokManualRecords].sort((a, b) => b.views - a.views)[0];
+        const topL = [...tiktokManualRecords].sort((a, b) => b.likes - a.likes)[0];
+        return [
+          {
+            key: "ttm-v",
+            label: "Top Views",
+            badgeBg: "#A5E8F5",
+            icon: Eye,
+            platform: "tiktok",
+            title: topV.contentTitle,
+            format: topV.format,
+            metricText: `${fmtNum(topV.views)} views`,
+            onClick: () => onEditPerformance(topV),
+          },
+          {
+            key: "ttm-l",
+            label: "Top Likes",
+            badgeBg: "#F4B6C2",
+            icon: Heart,
+            platform: "tiktok",
+            title: topL.contentTitle,
+            format: topL.format,
+            metricText: `${fmtNum(topL.likes)} likes`,
+            onClick: () => onEditPerformance(topL),
+          },
+        ];
+      }
+      return [];
     }
 
-    if (activeLivePosts.length === 0) return [];
     const avg = activeLivePosts.reduce((s, p) => s + p.views, 0) / activeLivePosts.length;
     const mult = (v: number) =>
       avg > 0 && v / avg >= 1.1 ? `${(v / avg).toFixed(1).replace(".", ",")}×` : null;
 
     const topViews = [...activeLivePosts].sort((a, b) => b.views - a.views || b.likes - a.likes)[0];
     const topLikes = [...activeLivePosts].sort((a, b) => b.likes - a.likes || b.views - a.views)[0];
-    const thirdCard =
-      platformTab === "all" && threadsLive.posts.length > 0
-        ? [...threadsLive.posts].sort((a, b) => b.views - a.views)[0]
-        : platformTab === "threads"
-          ? [...activeLivePosts].sort((a, b) => b.shares - a.shares || b.views - a.views)[0]
-          : [...activeLivePosts].sort((a, b) => b.reach - a.reach || b.views - a.views)[0];
+
+    let thirdCard = [...activeLivePosts].sort((a, b) => b.reach - a.reach || b.views - a.views)[0];
+    let thirdLabel = "Top Reach";
+    let thirdBg = "#F6D658";
+    let thirdIcon = Users;
+    let thirdMetric = `${fmtNum(thirdCard.reach)} reach`;
+
+    if (platformTab === "all" && tiktokLive.posts.length > 0) {
+      thirdCard = [...tiktokLive.posts].sort((a, b) => b.views - a.views)[0];
+      thirdLabel = "Top TikTok";
+      thirdBg = "#A5E8F5";
+      thirdIcon = Eye;
+      thirdMetric = `${fmtNum(thirdCard.views)} views`;
+    } else if (platformTab === "all" && threadsLive.posts.length > 0) {
+      thirdCard = [...threadsLive.posts].sort((a, b) => b.views - a.views)[0];
+      thirdLabel = "Top Threads";
+      thirdBg = "#D4C6FA";
+      thirdIcon = Eye;
+      thirdMetric = `${fmtNum(thirdCard.views)} views`;
+    } else if (platformTab === "threads") {
+      thirdCard = [...activeLivePosts].sort((a, b) => b.shares - a.shares || b.views - a.views)[0];
+      thirdLabel = "Top Repost";
+      thirdBg = "#D4C6FA";
+      thirdIcon = Repeat2;
+      thirdMetric = `${fmtNum(thirdCard.shares)} repost`;
+    } else if (platformTab === "tiktok") {
+      thirdCard = [...activeLivePosts].sort((a, b) => b.shares - a.shares || b.views - a.views)[0];
+      thirdLabel = "Top Share";
+      thirdBg = "#F6D658";
+      thirdIcon = Share2;
+      thirdMetric = `${fmtNum(thirdCard.shares)} share`;
+    }
+
     const latest = [...activeLivePosts].sort((a, b) =>
       (b.timestamp || b.recordedAt).localeCompare(a.timestamp || a.recordedAt)
     )[0];
@@ -257,9 +283,7 @@ export const StudioDashboard = ({
         caption: topViews.caption,
         format: topViews.format,
         thumbnailUrl: topViews.thumbnailUrl,
-        views: topViews.views,
-        likes: topViews.likes,
-        reach: topViews.reach,
+        duration: topViews.duration,
         metricText: topViews.views > 0 ? `${fmtNum(topViews.views)} views` : `${fmtNum(topViews.likes)} likes`,
         multiplier: mult(topViews.views),
         onClick: () => onSelectMetaPost(topViews),
@@ -274,38 +298,23 @@ export const StudioDashboard = ({
         caption: topLikes.caption,
         format: topLikes.format,
         thumbnailUrl: topLikes.thumbnailUrl,
-        views: topLikes.views,
-        likes: topLikes.likes,
-        reach: topLikes.reach,
+        duration: topLikes.duration,
         metricText: `${fmtNum(topLikes.likes)} likes`,
         multiplier: mult(topLikes.views),
         onClick: () => onSelectMetaPost(topLikes),
       },
       {
         key: "third",
-        label:
-          platformTab === "all" && threadsLive.posts.length > 0
-            ? "Top Threads"
-            : platformTab === "threads"
-              ? "Top Repost"
-              : "Top Reach",
-        badgeBg:
-          platformTab === "all" && threadsLive.posts.length > 0 ? "#D4C6FA" : "#F6D658",
-        icon: platformTab === "threads" ? Repeat2 : Users,
+        label: thirdLabel,
+        badgeBg: thirdBg,
+        icon: thirdIcon,
         platform: thirdCard.platform || "instagram",
         title: thirdCard.title,
         caption: thirdCard.caption,
         format: thirdCard.format,
         thumbnailUrl: thirdCard.thumbnailUrl,
-        views: thirdCard.views,
-        likes: thirdCard.likes,
-        reach: thirdCard.reach,
-        metricText:
-          platformTab === "threads"
-            ? `${fmtNum(thirdCard.shares)} repost`
-            : thirdCard.platform === "threads"
-              ? `${fmtNum(thirdCard.views)} views`
-              : `${fmtNum(thirdCard.reach)} reach`,
+        duration: thirdCard.duration,
+        metricText: thirdMetric,
         multiplier: mult(thirdCard.views),
         onClick: () => onSelectMetaPost(thirdCard),
       },
@@ -319,15 +328,13 @@ export const StudioDashboard = ({
         caption: latest.caption,
         format: latest.format,
         thumbnailUrl: latest.thumbnailUrl,
-        views: latest.views,
-        likes: latest.likes,
-        reach: latest.reach,
+        duration: latest.duration,
         metricText: latest.views > 0 ? `${fmtNum(latest.views)} views` : `${fmtNum(latest.likes)} likes`,
         multiplier: mult(latest.views),
         onClick: () => onSelectMetaPost(latest),
       },
     ];
-  }, [platformTab, activeLivePosts, threadsLive.posts, tiktokRecords, onSelectMetaPost, onEditPerformance]);
+  }, [platformTab, activeLivePosts, threadsLive.posts, tiktokLive.posts, tiktokManualRecords, onSelectMetaPost, onEditPerformance]);
 
   const myTasks = contents.filter((c) => {
     if (c.status === "Tayang" || c.status === "Batal") return false;
@@ -362,11 +369,11 @@ export const StudioDashboard = ({
     return !variants.some((v) => v.contentId === c.id && v.publishingDate);
   });
 
-  const isAnyLiveLoading = metaLive.loading || threadsLive.loading;
+  const isAnyLiveLoading = metaLive.loading || threadsLive.loading || tiktokLive.loading;
 
   return (
     <div className="space-y-4">
-      {/* ZONA 0: Switcher Platform Global (Semua | IG | Threads | TikTok) */}
+      {/* ZONA 0: Switcher Platform Global (ramping & lega di HP maupun Desktop) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TabPillGlide
           size="sm"
@@ -375,11 +382,12 @@ export const StudioDashboard = ({
           onChange={(next) => setPlatformTab(next)}
           activeBg="#0B4F19"
           activeText="#F6F3EB"
+          className="flex-1 sm:flex-none"
           options={[
             { id: "all" as const, label: "Semua" },
             {
               id: "instagram" as const,
-              label: "Instagram",
+              label: "IG",
               icon: <StudioPlatformIcon platform="instagram" size={11} />,
             },
             {
@@ -398,16 +406,15 @@ export const StudioDashboard = ({
         <MagneticButton
           disabled={isAnyLiveLoading}
           onClick={onRefreshMeta}
-          className="ts-btn h-9 px-3 bg-[#FFFFFF] text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          className="ts-btn h-9 px-3 bg-[#FFFFFF] text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
         >
           <RefreshCw size={12} className={isAnyLiveLoading ? "animate-spin" : ""} aria-hidden="true" />
-          <span>Sinkron Live</span>
+          <span>Sinkron</span>
         </MagneticButton>
       </div>
 
-      {/* ZONA 1: Strip Akun & KPI Multi-Platform */}
+      {/* ZONA 1: Strip Akun 3 Platform & 4 KPI Adaptif */}
       <section className="ts-card p-3 sm:p-3.5 bg-[#FFFFFF] space-y-2.5" aria-label="Ringkasan akun dan KPI">
-        {/* Strip status akun terhubung */}
         <div className="flex flex-wrap items-center gap-2">
           {(platformTab === "all" || platformTab === "instagram") && metaLive.connected && metaLive.account && (
             <div className="ts-card-flat px-2.5 py-1.5 bg-[#FCE8EC] inline-flex items-center gap-2 min-w-0">
@@ -454,27 +461,49 @@ export const StudioDashboard = ({
           )}
 
           {(platformTab === "all" || platformTab === "tiktok") && (
-            <div className="ts-card-flat px-2.5 py-1.5 bg-[#E6F9FD] inline-flex items-center gap-2">
-              <span className="h-7 w-7 rounded-full border border-[#161614] bg-[#A5E8F5] inline-flex items-center justify-center shrink-0">
-                <StudioPlatformIcon platform="tiktok" size={13} />
-              </span>
-              <div>
-                <p className="text-[11px] font-black text-[#161614] leading-tight">TikTok</p>
-                <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
-                  {tiktokRecords.length} postingan tercatat
-                </p>
+            tiktokLive.connected && tiktokLive.account ? (
+              <div className="ts-card-flat px-2.5 py-1.5 bg-[#E6F9FD] inline-flex items-center gap-2 min-w-0">
+                {tiktokLive.account.profilePictureUrl ? (
+                  <img
+                    src={tiktokLive.account.profilePictureUrl}
+                    alt={tiktokLive.account.username}
+                    className="h-7 w-7 rounded-full border border-[#161614] object-cover shrink-0"
+                  />
+                ) : (
+                  <StudioPlatformIcon platform="tiktok" size={14} />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black text-[#161614] leading-tight truncate">
+                    TikTok · @{tiktokLive.account.username}
+                  </p>
+                  <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
+                    {fmtNum(tiktokLive.account.followersCount)} pengikut · {fmtNum(tiktokLive.account.mediaCount)} video
+                    {tiktokLive.account.totalLikes ? ` · ${fmtNum(tiktokLive.account.totalLikes)} likes` : ""}
+                  </p>
+                </div>
               </div>
-              {platformTab === "tiktok" && (
-                <button
-                  type="button"
-                  onClick={onOpenQuickLog}
-                  className="ts-btn h-7 px-2 bg-[#F6D658] text-[10px] inline-flex items-center gap-1 ml-1 cursor-pointer"
-                >
-                  <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
-                  <span>Catat / Scan AI</span>
-                </button>
-              )}
-            </div>
+            ) : (
+              <div className="ts-card-flat px-2.5 py-1.5 bg-[#E6F9FD] inline-flex items-center gap-2 flex-wrap">
+                <span className="h-7 w-7 rounded-full border border-[#161614] bg-[#A5E8F5] inline-flex items-center justify-center shrink-0">
+                  <StudioPlatformIcon platform="tiktok" size={13} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-black text-[#161614] leading-tight">TikTok</p>
+                  <p className="text-[10px] font-bold text-[#42423D] tabular-nums">
+                    {tiktokLive.loading ? "Mengecek..." : "Belum dihubungkan"}
+                  </p>
+                </div>
+                {tiktokLive.authUrl && !tiktokLive.loading && (
+                  <a
+                    href={tiktokLive.authUrl}
+                    className="ts-btn h-7 px-2.5 bg-[#F6D658] text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Hubungkan TikTok</span>
+                    <ExternalLink size={10} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )
           )}
         </div>
 
@@ -490,6 +519,13 @@ export const StudioDashboard = ({
           {platformTab === "threads" ? (
             <div className="ts-card-flat px-2.5 py-2 bg-[#D4C6FA]">
               <p className="text-[10px] font-black uppercase text-[#161614]">Replies & Repost</p>
+              <p className="text-lg font-black tabular-nums text-[#161614]">
+                {fmtNum(kpi.comments + kpi.shares)}
+              </p>
+            </div>
+          ) : platformTab === "tiktok" ? (
+            <div className="ts-card-flat px-2.5 py-2 bg-[#F6D658]">
+              <p className="text-[10px] font-black uppercase text-[#161614]">Komen & Share</p>
               <p className="text-lg font-black tabular-nums text-[#161614]">
                 {fmtNum(kpi.comments + kpi.shares)}
               </p>
@@ -518,19 +554,20 @@ export const StudioDashboard = ({
         </div>
       </section>
 
-      {/* ZONA 2: Grafik Tren Harian (7 col) + 4 Kartu Sorotan Mini 2x2 (5 col) */}
-      {platformTab !== "tiktok" ? (
-        (activeDailyInsights.length > 0 || highlights.length > 0) && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-            <div className="lg:col-span-7 flex flex-col">
-              <StudioDailyChart
-                dailyInsights={activeDailyInsights}
-                posts={activeLivePosts}
-              />
-            </div>
+      {/* ZONA 2: Grafik Tren / Per Video (7 col) + 4 Kartu Sorotan Mini 2x2 (5 col) */}
+      {(activeDailyInsights.length > 0 || activeLivePosts.length > 0 || highlights.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="lg:col-span-7 flex flex-col">
+            <StudioDailyChart
+              dailyInsights={activeDailyInsights}
+              posts={activeLivePosts}
+            />
+          </div>
 
-            <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
-              {highlights.map((item, idx) => (
+          <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
+            {highlights.map((item, idx) => {
+              const dur = item.platform === "tiktok" ? formatDurationSec(item.duration) : "";
+              return (
                 <button
                   key={item.key}
                   type="button"
@@ -557,7 +594,7 @@ export const StudioDashboard = ({
                     )}
                   </div>
 
-                  <div className="w-full h-[98px] sm:h-[106px] border-2 border-[#161614] rounded-[3px] overflow-hidden bg-[#E6E1D6]">
+                  <div className="relative w-full h-[98px] sm:h-[106px] border-2 border-[#161614] rounded-[3px] overflow-hidden bg-[#E6E1D6]">
                     {item.platform === "threads" ? (
                       <ThreadsPostCover
                         text={item.caption || item.title}
@@ -567,12 +604,19 @@ export const StudioDashboard = ({
                         compact
                       />
                     ) : item.thumbnailUrl ? (
-                      <img
-                        src={item.thumbnailUrl}
-                        alt={item.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                      />
+                      <>
+                        <img
+                          src={item.thumbnailUrl}
+                          alt={item.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                        />
+                        {dur && (
+                          <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded-[2px] bg-[#161614]/85 text-[#F6F3EB] text-[8px] font-black tabular-nums">
+                            {dur}
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <div
                         className="w-full h-full flex items-center justify-center"
@@ -592,108 +636,81 @@ export const StudioDashboard = ({
                     </p>
                   </div>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )
-      ) : (
-        /* Mode Fokus TikTok */
-        <section className="ts-card p-3.5 sm:p-4 bg-[#FFFFFF] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-xs sm:text-sm font-black text-[#161614]">
-                Postingan TikTok Tercatat ({tiktokRecords.length})
-              </h2>
-              <p className="text-[11px] font-semibold text-[#52524C]">
-                Masukkan lewat Catat Manual atau Scan Screenshot AI untuk rekap performa TikTok.
-              </p>
-            </div>
+        </div>
+      )}
+
+      {/* Jika tab TikTok dipilih tapi belum dihubungkan & belum ada video live */}
+      {platformTab === "tiktok" && !tiktokLive.connected && !tiktokLive.loading && (
+        <section className="ts-card p-4 bg-[#E6F9FD] flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-sm font-black text-[#161614]">Hubungkan Akun TikTok @tanabrew.tm</p>
+            <p className="text-xs font-semibold text-[#42423D]">
+              Login 1 kali untuk menarik profil, cover video, views, likes, komentar, dan share otomatis seterusnya.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {tiktokLive.authUrl && (
+              <a
+                href={tiktokLive.authUrl}
+                className="ts-btn ts-btn-primary h-10 px-4 text-xs inline-flex items-center gap-1.5"
+              >
+                <span>Hubungkan TikTok Sekarang</span>
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            )}
             <button
               type="button"
               onClick={onOpenQuickLog}
-              className="ts-btn ts-btn-primary h-9 px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
+              className="ts-btn h-10 px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
-              <span>Catat TikTok</span>
+              <Plus size={13} aria-hidden="true" />
+              <span>Catat Manual</span>
             </button>
           </div>
-
-          {tiktokRecords.length === 0 ? (
-            <div className="ts-card-flat p-6 bg-[#E6F9FD] text-center space-y-2">
-              <p className="text-xs font-black text-[#161614]">Belum ada catatan postingan TikTok</p>
-              <p className="text-[11px] font-semibold text-[#42423D]">
-                Klik Catat TikTok di atas — bisa upload screenshot analitik TikTok supaya AI otomatis isi semua angkanya.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-              {tiktokRecords.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => onEditPerformance(r)}
-                  className="ts-card-flat p-2.5 bg-[#E6F9FD] hover:bg-[#A5E8F5]/50 text-left space-y-1.5 cursor-pointer"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <PlatformTag platform="tiktok" compact />
-                    <span className="text-[10px] font-bold text-[#42423D]">{r.recordedAt}</span>
-                  </div>
-                  <p className="text-xs font-black text-[#161614] line-clamp-2">{r.contentTitle}</p>
-                  <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-extrabold tabular-nums">
-                    <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
-                      <Eye size={10} aria-hidden="true" />
-                      {fmtNum(r.views)}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Heart size={10} className="text-[#B91C1C]" aria-hidden="true" />
-                      {fmtNum(r.likes)}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 text-[#52524C]">
-                      <MessageCircle size={10} aria-hidden="true" />
-                      {fmtNum(r.comments)}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
         </section>
       )}
 
-      {/* ZONA 3: Galeri Postingan Live (IG / Threads / Gabungan) */}
-      {platformTab !== "tiktok" && (
-        <StudioMetaLiveCard
-          posts={activeLivePosts}
-          loading={isAnyLiveLoading}
-          connected={
-            platformTab === "threads"
-              ? threadsLive.connected
-              : platformTab === "instagram"
-                ? metaLive.connected
-                : metaLive.connected || threadsLive.connected
-          }
-          insightsAvailable={
-            platformTab === "threads"
-              ? threadsLive.insightsAvailable
-              : platformTab === "instagram"
-                ? metaLive.insightsAvailable
-                : metaLive.insightsAvailable || threadsLive.insightsAvailable
-          }
-          title={
-            platformTab === "threads"
-              ? "Galeri Utas Threads Live"
-              : platformTab === "instagram"
-                ? "Galeri Instagram Live"
-                : "Galeri Postingan Live (IG & Threads)"
-          }
-          username={threadsLive.account?.username || metaLive.account?.username || "tanabrew.tm"}
-          postLimit={postLimit}
-          onChangeLimit={onChangePostLimit}
-          onSelectPost={onSelectMetaPost}
-        />
-      )}
+      {/* ZONA 3: Galeri Postingan Live (IG / Threads / TikTok / Gabungan) */}
+      <StudioMetaLiveCard
+        posts={activeLivePosts}
+        loading={isAnyLiveLoading}
+        connected={
+          platformTab === "threads"
+            ? threadsLive.connected
+            : platformTab === "instagram"
+              ? metaLive.connected
+              : platformTab === "tiktok"
+                ? tiktokLive.connected
+                : metaLive.connected || threadsLive.connected || tiktokLive.connected
+        }
+        insightsAvailable={
+          platformTab === "threads"
+            ? threadsLive.insightsAvailable
+            : platformTab === "instagram"
+              ? metaLive.insightsAvailable
+              : platformTab === "tiktok"
+                ? tiktokLive.insightsAvailable
+                : metaLive.insightsAvailable || threadsLive.insightsAvailable || tiktokLive.insightsAvailable
+        }
+        title={
+          platformTab === "threads"
+            ? "Galeri Utas Threads Live"
+            : platformTab === "instagram"
+              ? "Galeri Instagram Live"
+              : platformTab === "tiktok"
+                ? "Galeri Video TikTok Live"
+                : "Galeri Postingan Live (IG · Threads · TikTok)"
+        }
+        username={threadsLive.account?.username || metaLive.account?.username || "tanabrew.tm"}
+        postLimit={postLimit}
+        onChangeLimit={onChangePostLimit}
+        onSelectPost={onSelectMetaPost}
+      />
 
-      {/* ZONA 4: Operasional Produksi Ringkas */}
+      {/* ZONA 4: Operasional Produksi Ringkas (semua kartu bisa diklik langsung!) */}
       <section className="space-y-2.5" aria-label="Ringkasan produksi konten">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs sm:text-sm font-black text-[#161614]">Status Produksi Tim</h2>
@@ -719,9 +736,11 @@ export const StudioDashboard = ({
 
         <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
           {overviewCards.map((card) => (
-            <div
+            <button
               key={card.label}
-              className="ts-card p-2.5 flex flex-col justify-between min-h-[60px]"
+              type="button"
+              onClick={() => onNavigateWorkspaceStatus(card.filterStatus)}
+              className="ts-card p-2.5 flex flex-col justify-between min-h-[60px] text-left cursor-pointer hover:opacity-95"
               style={{ backgroundColor: card.bg, color: card.text }}
             >
               <p className="text-[10px] font-black uppercase tracking-wider opacity-90 truncate">
@@ -730,7 +749,7 @@ export const StudioDashboard = ({
               <p className="text-xl font-black tabular-nums leading-none mt-1.5">
                 {card.value}
               </p>
-            </div>
+            </button>
           ))}
         </div>
 
@@ -802,7 +821,7 @@ export const StudioDashboard = ({
             </section>
           </div>
 
-          {/* Kanan: Perlu Perhatian & Aktivitas Tim */}
+          {/* Kanan: Perlu Perhatian (clickable!) & Aktivitas Tim */}
           <div className="space-y-3">
             <section className="ts-card p-3.5 space-y-2">
               <div className="flex items-center gap-1.5">
@@ -810,18 +829,30 @@ export const StudioDashboard = ({
                 <h3 className="text-xs sm:text-sm font-black text-[#161614]">Perlu Perhatian</h3>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="ts-card-flat p-2 bg-[#F3C1C1]">
+                <button
+                  type="button"
+                  onClick={() => onNavigateWorkspaceStatus("all")}
+                  className="ts-card-flat p-2 bg-[#F3C1C1] hover:opacity-90 cursor-pointer"
+                >
                   <p className="text-base font-black tabular-nums">{overdueContents.length}</p>
                   <p className="text-[9px] font-extrabold uppercase">Lewat Batas</p>
-                </div>
-                <div className="ts-card-flat p-2 bg-[#F6D658]">
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateWorkspaceStatus("all")}
+                  className="ts-card-flat p-2 bg-[#F6D658] hover:opacity-90 cursor-pointer"
+                >
                   <p className="text-base font-black tabular-nums">{unassignedContents.length}</p>
                   <p className="text-[9px] font-extrabold uppercase">Belum Ada Petugas</p>
-                </div>
-                <div className="ts-card-flat p-2 bg-[#E6E1D6]">
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate("calendar")}
+                  className="ts-card-flat p-2 bg-[#E6E1D6] hover:opacity-90 cursor-pointer"
+                >
                   <p className="text-base font-black tabular-nums">{unscheduledContents.length}</p>
                   <p className="text-[9px] font-extrabold uppercase">Tanpa Jadwal</p>
-                </div>
+                </button>
               </div>
             </section>
 

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import {
   Bookmark,
   Check,
+  Clock,
   ExternalLink,
   Eye,
   Heart,
@@ -15,9 +16,10 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { PLATFORM_META } from "@/types/studio";
 import { calculateEngagementRate } from "@/lib/studioService";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
-import { ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
+import { formatDurationSec, ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
 
 interface StudioPostDetailModalProps {
   post: MetaLivePost | null;
@@ -47,37 +49,59 @@ export const StudioPostDetailModal = ({
 
   if (!post) return null;
 
-  const isThreads = post.platform === "threads";
+  const plat = post.platform || "instagram";
+  const isThreads = plat === "threads";
+  const isTikTok = plat === "tiktok";
   const er = calculateEngagementRate({
-    reach: isThreads ? post.views : post.reach,
+    reach: isThreads || isTikTok ? 0 : post.reach,
+    views: post.views,
     likes: post.likes,
     comments: post.comments,
     shares: post.shares,
     saves: post.saves,
   });
 
-  const metrics = isThreads
+  const metrics: { label: string; value: string; icon: typeof Eye; bg: string }[] = isThreads
     ? [
-        { label: "Views", value: post.views, icon: Eye, bg: "#A5E8F5" },
-        { label: "Likes", value: post.likes, icon: Heart, bg: "#F4B6C2" },
-        { label: "Replies", value: post.comments, icon: MessageCircle, bg: "#FFFFFF" },
-        { label: "Reposts", value: post.reposts ?? post.shares, icon: Repeat2, bg: "#E9F3E6" },
-        { label: "Quotes", value: post.quotes ?? 0, icon: Quote, bg: "#F0EBFE" },
+        { label: "Views", value: fmt(post.views), icon: Eye, bg: "#A5E8F5" },
+        { label: "Likes", value: fmt(post.likes), icon: Heart, bg: "#F4B6C2" },
+        { label: "Replies", value: fmt(post.comments), icon: MessageCircle, bg: "#FFFFFF" },
+        { label: "Reposts", value: fmt(post.reposts ?? post.shares), icon: Repeat2, bg: "#E9F3E6" },
+        { label: "Quotes", value: fmt(post.quotes ?? 0), icon: Quote, bg: "#F0EBFE" },
         {
           label: "Interaksi",
-          value: post.likes + post.comments + post.shares,
+          value: fmt(post.likes + post.comments + post.shares),
           icon: Users,
           bg: "#F6D658",
         },
       ]
-    : [
-        { label: "Views", value: post.views, icon: Eye, bg: "#A5E8F5" },
-        { label: "Reach", value: post.reach, icon: Users, bg: "#F6D658" },
-        { label: "Likes", value: post.likes, icon: Heart, bg: "#F4B6C2" },
-        { label: "Komentar", value: post.comments, icon: MessageCircle, bg: "#FFFFFF" },
-        { label: "Simpan", value: post.saves, icon: Bookmark, bg: "#E9F3E6" },
-        { label: "Bagikan", value: post.shares, icon: Share2, bg: "#F0EBFE" },
-      ];
+    : isTikTok
+      ? [
+          { label: "Views", value: fmt(post.views), icon: Eye, bg: "#A5E8F5" },
+          { label: "Likes", value: fmt(post.likes), icon: Heart, bg: "#F4B6C2" },
+          { label: "Komentar", value: fmt(post.comments), icon: MessageCircle, bg: "#FFFFFF" },
+          { label: "Shares", value: fmt(post.shares), icon: Share2, bg: "#F0EBFE" },
+          {
+            label: "Durasi",
+            value: formatDurationSec(post.duration) || "-",
+            icon: Clock,
+            bg: "#E9F3E6",
+          },
+          {
+            label: "Interaksi",
+            value: fmt(post.likes + post.comments + post.shares),
+            icon: Users,
+            bg: "#F6D658",
+          },
+        ]
+      : [
+          { label: "Views", value: fmt(post.views), icon: Eye, bg: "#A5E8F5" },
+          { label: "Reach", value: fmt(post.reach), icon: Users, bg: "#F6D658" },
+          { label: "Likes", value: fmt(post.likes), icon: Heart, bg: "#F4B6C2" },
+          { label: "Komentar", value: fmt(post.comments), icon: MessageCircle, bg: "#FFFFFF" },
+          { label: "Simpan", value: fmt(post.saves), icon: Bookmark, bg: "#E9F3E6" },
+          { label: "Bagikan", value: fmt(post.shares), icon: Share2, bg: "#F0EBFE" },
+        ];
 
   return createPortal(
     <div
@@ -94,7 +118,7 @@ export const StudioPostDetailModal = ({
         <div className="flex items-start justify-between gap-2 border-b-2 border-[#161614] pb-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <PlatformTag platform={isThreads ? "threads" : "instagram"} compact />
+              <PlatformTag platform={plat} compact />
               <span className="ts-tag bg-[#FFFFFF] text-[10px]">{post.format}</span>
               <span className="text-[11px] font-bold text-[#52524C]">{post.recordedAt}</span>
             </div>
@@ -112,7 +136,7 @@ export const StudioPostDetailModal = ({
           </button>
         </div>
 
-        {/* Cover Proporsional (IG Foto/Reels vs Threads Editorial Cover) */}
+        {/* Cover Proporsional */}
         <div className="border-2 border-[#161614] rounded-[4px] bg-[#161614] overflow-hidden flex items-center justify-center max-h-[280px]">
           {post.thumbnailUrl ? (
             <img
@@ -125,8 +149,11 @@ export const StudioPostDetailModal = ({
               <ThreadsPostCover text={post.caption || post.title} format={post.format} />
             </div>
           ) : (
-            <div className="h-44 w-full flex items-center justify-center bg-[#FCE8EC] text-[#161614]">
-              <StudioPlatformIcon platform="instagram" size={32} />
+            <div
+              className="h-44 w-full flex items-center justify-center text-[#161614]"
+              style={{ backgroundColor: PLATFORM_META[plat].soft }}
+            >
+              <StudioPlatformIcon platform={plat} size={32} />
             </div>
           )}
         </div>
@@ -144,7 +171,7 @@ export const StudioPostDetailModal = ({
                 <span>{m.label}</span>
               </p>
               <p className="text-base font-black tabular-nums text-[#161614] mt-0.5">
-                {fmt(m.value)}
+                {m.value}
               </p>
             </div>
           ))}
@@ -206,7 +233,9 @@ export const StudioPostDetailModal = ({
             rel="noopener noreferrer"
             className="ts-btn ts-btn-primary min-h-[42px] px-3 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <span>{isThreads ? "Buka di Threads" : "Buka di Instagram"}</span>
+            <span>
+              {isThreads ? "Buka di Threads" : isTikTok ? "Buka di TikTok" : "Buka di Instagram"}
+            </span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>

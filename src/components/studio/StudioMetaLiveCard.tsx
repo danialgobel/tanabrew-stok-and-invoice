@@ -7,6 +7,7 @@ import {
   Loader2,
   MessageCircle,
   Repeat2,
+  Share2,
 } from "lucide-react";
 import { PLATFORM_META } from "@/types/studio";
 import { StudioPlatformIcon } from "./StudioBadges";
@@ -18,6 +19,7 @@ export interface MetaLiveAccount {
   followersCount: number;
   followsCount: number;
   mediaCount: number;
+  totalLikes?: number;
   profilePictureUrl: string;
 }
 
@@ -30,7 +32,7 @@ export interface MetaDailyInsightPoint {
 
 export interface MetaLivePost {
   id: string;
-  platform?: "instagram" | "threads";
+  platform?: "instagram" | "threads" | "tiktok";
   title: string;
   caption: string;
   mediaType: string;
@@ -47,12 +49,14 @@ export interface MetaLivePost {
   shares: number;
   reposts?: number;
   quotes?: number;
+  duration?: number;
 }
 
 export interface MetaLiveState {
   loading: boolean;
   connected: boolean;
   error?: string;
+  authUrl?: string;
   account: MetaLiveAccount | null;
   insightsAvailable: boolean;
   dailyInsights: MetaDailyInsightPoint[];
@@ -60,6 +64,12 @@ export interface MetaLiveState {
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
+export const formatDurationSec = (sec?: number): string => {
+  if (!sec || sec <= 0) return "";
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+};
 
 /**
  * Cover khas Threads (Editorial Thread Card):
@@ -234,10 +244,13 @@ export const StudioMetaLiveCard = ({
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             {displayedPosts.map((post) => {
-              const isThreads = post.platform === "threads";
+              const plat = post.platform || "instagram";
+              const isThreads = plat === "threads";
+              const isTikTok = plat === "tiktok";
+              const durLabel = isTikTok ? formatDurationSec(post.duration) : "";
               return (
                 <button
-                  key={`${post.platform || "ig"}-${post.id}`}
+                  key={`${plat}-${post.id}`}
                   type="button"
                   onClick={() => onSelectPost(post)}
                   className="ts-card-flat group overflow-hidden flex flex-col justify-between bg-[#FBF9F4] text-left hover:bg-[#F6F3EB] cursor-pointer"
@@ -260,17 +273,25 @@ export const StudioMetaLiveCard = ({
                             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[#52524C]">
-                            <StudioPlatformIcon platform="instagram" size={22} />
+                          <div
+                            className="w-full h-full flex items-center justify-center text-[#52524C]"
+                            style={{ backgroundColor: PLATFORM_META[plat].soft }}
+                          >
+                            <StudioPlatformIcon platform={plat} size={22} />
                           </div>
                         )}
                         <span
                           className="absolute top-1.5 left-1.5 ts-tag text-[9px] py-0.5 px-1.5 inline-flex items-center gap-1"
-                          style={{ backgroundColor: PLATFORM_META.instagram.bg }}
+                          style={{ backgroundColor: PLATFORM_META[plat].bg }}
                         >
-                          <StudioPlatformIcon platform="instagram" size={9} />
-                          <span>{post.format}</span>
+                          <StudioPlatformIcon platform={plat} size={9} />
+                          <span>{isTikTok ? "TikTok" : post.format}</span>
                         </span>
+                        {durLabel && (
+                          <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-[2px] bg-[#161614]/90 text-[#F6F3EB] text-[9px] font-black tabular-nums">
+                            {durLabel}
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
@@ -298,6 +319,12 @@ export const StudioMetaLiveCard = ({
                         <span className="inline-flex items-center gap-0.5 text-[#52524C]">
                           <Repeat2 size={10} aria-hidden="true" />
                           {fmt(post.reposts || 0)}
+                        </span>
+                      )}
+                      {isTikTok && post.shares > 0 && (
+                        <span className="inline-flex items-center gap-0.5 text-[#52524C]">
+                          <Share2 size={10} aria-hidden="true" />
+                          {fmt(post.shares)}
                         </span>
                       )}
                     </div>

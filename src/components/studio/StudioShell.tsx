@@ -164,9 +164,9 @@ export const StudioShell = ({
           {headerActions && <div className="flex flex-wrap items-center gap-2 shrink-0">{headerActions}</div>}
         </header>
 
-        {/* Mobile header actions row */}
+        {/* Mobile header actions row (ramping agar KPI langsung terlihat above-the-fold) */}
         {headerActions && (
-          <div className="lg:hidden flex flex-wrap items-center gap-2 px-3 pt-2.5">
+          <div className="lg:hidden grid grid-cols-2 gap-1.5 px-3 pt-2">
             {headerActions}
           </div>
         )}

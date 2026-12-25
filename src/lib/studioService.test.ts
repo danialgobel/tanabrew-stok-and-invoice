@@ -13,10 +13,13 @@ describe("studioService helpers", () => {
     ).toBe(10);
   });
 
-  it("mengembalikan null saat reach 0 atau negatif", () => {
+  it("mengembalikan null saat reach dan views sama-sama 0, namun fallback ke views bila reach 0", () => {
     expect(
       calculateEngagementRate({ reach: 0, likes: 20, comments: 5, shares: 2, saves: 3 })
     ).toBeNull();
+    expect(
+      calculateEngagementRate({ reach: 0, views: 500, likes: 20, comments: 3, shares: 2, saves: 0 })
+    ).toBe(5);
   });
 
   it("menghitung persentase checklist produksi", () => {

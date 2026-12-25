@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -40,6 +40,7 @@ import {
   type ContentActivityLog,
   type ContentPerformance,
   type ContentPillar,
+  type ContentStatus,
   type ContentVariant,
   type StudioCampaign,
   type StudioContent,
@@ -93,6 +94,7 @@ const ContentPlanner = () => {
 
   const [section, setSection] = useState<StudioSection>("dashboard");
   const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
+  const [workspaceStatusFilter, setWorkspaceStatusFilter] = useState<"all" | ContentStatus>("all");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -135,14 +137,25 @@ const ContentPlanner = () => {
     dailyInsights: [],
     posts: [],
   });
+  const [tiktokLive, setTiktokLive] = useState<MetaLiveState>({
+    loading: true,
+    connected: false,
+    authUrl: "",
+    account: null,
+    insightsAvailable: false,
+    dailyInsights: [],
+    posts: [],
+  });
   const [metaPostLimit, setMetaPostLimit] = useState<12 | 24>(12);
   const [selectedMetaPost, setSelectedMetaPost] = useState<MetaLivePost | null>(null);
   const [syncProgress, setSyncProgress] = useState<number | null>(null);
+  const exchangedTikTokCodeRef = useRef<string | null>(null);
 
   const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24) => {
     const targetLimit = limitOverride ?? metaPostLimit;
     setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
     setThreadsLive((prev) => ({ ...prev, loading: true, error: undefined }));
+    setTiktokLive((prev) => ({ ...prev, loading: true, error: undefined }));
     try {
       const res = await studioAuthFetch(`/api/meta-sync?limit=${targetLimit}`);
       const data = await res.json().catch(() => ({}));
@@ -188,6 +201,30 @@ const ContentPlanner = () => {
           posts: [],
         });
       }
+
+      const tt = data?.tiktok;
+      if (res.ok && tt?.connected) {
+        setTiktokLive({
+          loading: false,
+          connected: true,
+          authUrl: typeof tt.authUrl === "string" ? tt.authUrl : "",
+          account: tt.account || null,
+          insightsAvailable: Boolean(tt.insightsAvailable),
+          dailyInsights: Array.isArray(tt.dailyInsights) ? tt.dailyInsights : [],
+          posts: Array.isArray(tt.posts) ? tt.posts : [],
+        });
+      } else {
+        setTiktokLive({
+          loading: false,
+          connected: false,
+          authUrl: typeof tt?.authUrl === "string" ? tt.authUrl : "",
+          error: tt?.error,
+          account: null,
+          insightsAvailable: false,
+          dailyInsights: [],
+          posts: [],
+        });
+      }
     } catch {
       setMetaLive({
         loading: false,
@@ -205,6 +242,15 @@ const ContentPlanner = () => {
         dailyInsights: [],
         posts: [],
       });
+      setTiktokLive((prev) => ({
+        loading: false,
+        connected: false,
+        authUrl: prev.authUrl || "",
+        account: null,
+        insightsAvailable: false,
+        dailyInsights: [],
+        posts: [],
+      }));
     }
   }, [metaPostLimit]);
 
@@ -251,6 +297,44 @@ const ContentPlanner = () => {
     void fetchAll();
     void fetchMetaLive();
   }, [fetchAll, fetchMetaLive]);
+
+  // Tukar kode OAuth TikTok otomatis saat diarahkan kembali ke /content-planner?tiktok_code=...
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("tiktok_code");
+    if (!code || exchangedTikTokCodeRef.current === code) return;
+    exchangedTikTokCodeRef.current = code;
+
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    void (async () => {
+      try {
+        notify("Menghubungkan TikTok...", "Menyimpan token akses secara aman di server.");
+        const res = await studioAuthFetch("/api/meta-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "tiktok-exchange",
+            code,
+            redirectUri: "https://tanabrew-stok-and-invoice.vercel.app/",
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.ok) {
+          notify(
+            "Gagal menghubungkan TikTok",
+            data?.error || "Kode otorisasi mungkin kedaluwarsa. Coba klik Hubungkan TikTok lagi."
+          );
+          return;
+        }
+        notify("TikTok berhasil dihubungkan!", "Data @tanabrew.tm sedang dimuat otomatis.");
+        await fetchMetaLive();
+      } catch {
+        notify("Gagal menghubungkan TikTok", "Periksa koneksi internet lalu coba lagi.");
+      }
+    })();
+  }, [currentUser?.uid, fetchMetaLive, notify]);
 
   const refreshLogs = async () => {
     const nextLogs = await loadStudioLogs().catch(() => logs);
@@ -563,8 +647,10 @@ const ContentPlanner = () => {
   };
 
   const handleSaveMetaPost = async (post: MetaLivePost) => {
-    const isThreads = post.platform === "threads";
-    const prefix = isThreads ? "th" : "ig";
+    const plat = post.platform || "instagram";
+    const prefix = plat === "threads" ? "th" : plat === "tiktok" ? "tt" : "ig";
+    const defaultContentId =
+      plat === "threads" ? "meta-threads" : plat === "tiktok" ? "tiktok-live" : "meta-ig";
     const freshRecords = await loadStudioPerformance().catch(() => performance);
     const targetId = `${prefix}_${post.id}`;
     const postUrlKey = normalizePerformanceUrl(post.permalink);
@@ -579,9 +665,9 @@ const ContentPlanner = () => {
         targetId,
         {
           variantId: `${prefix}-${post.id}`,
-          contentId: existing?.contentId || (isThreads ? "meta-threads" : "meta-ig"),
+          contentId: existing?.contentId || defaultContentId,
           contentTitle: post.title,
-          platform: isThreads ? "threads" : "instagram",
+          platform: plat,
           format: post.format,
           pillarId: existing?.pillarId || "",
           pillarName: existing?.pillarName || "",
@@ -605,7 +691,13 @@ const ContentPlanner = () => {
       const next = await loadStudioPerformance();
       setPerformance(next);
       await refreshLogs();
-      notify(isThreads ? "Data utas Threads tersimpan" : "Data postingan IG tersimpan");
+      notify(
+        plat === "threads"
+          ? "Data utas Threads tersimpan"
+          : plat === "tiktok"
+            ? "Data video TikTok tersimpan"
+            : "Data postingan IG tersimpan"
+      );
     } catch (err) {
       notify("Gagal menyimpan performa", err instanceof Error ? err.message : undefined);
     }
@@ -615,6 +707,7 @@ const ContentPlanner = () => {
     const allLivePosts: MetaLivePost[] = [
       ...metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const })),
       ...threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const })),
+      ...tiktokLive.posts.map((p) => ({ ...p, platform: "tiktok" as const })),
     ];
     if (!allLivePosts.length || syncProgress !== null) return;
     setSyncProgress(5);
@@ -623,8 +716,10 @@ const ContentPlanner = () => {
       const total = allLivePosts.length;
       for (let i = 0; i < total; i++) {
         const post = allLivePosts[i];
-        const isThreads = post.platform === "threads";
-        const prefix = isThreads ? "th" : "ig";
+        const plat = post.platform || "instagram";
+        const prefix = plat === "threads" ? "th" : plat === "tiktok" ? "tt" : "ig";
+        const defaultContentId =
+          plat === "threads" ? "meta-threads" : plat === "tiktok" ? "tiktok-live" : "meta-ig";
         const targetId = `${prefix}_${post.id}`;
         const postUrlKey = normalizePerformanceUrl(post.permalink);
         const existing = freshRecords.find(
@@ -637,9 +732,9 @@ const ContentPlanner = () => {
           targetId,
           {
             variantId: `${prefix}-${post.id}`,
-            contentId: existing?.contentId || (isThreads ? "meta-threads" : "meta-ig"),
+            contentId: existing?.contentId || defaultContentId,
             contentTitle: post.title,
-            platform: isThreads ? "threads" : "instagram",
+            platform: plat,
             format: post.format,
             pillarId: existing?.pillarId || "",
             pillarName: existing?.pillarName || "",
@@ -668,8 +763,8 @@ const ContentPlanner = () => {
       await refreshLogs();
       notify(
         removed > 0
-          ? `${total} postingan IG & Threads tersinkron (${removed} duplikat dibersihkan)`
-          : `${total} postingan IG & Threads tersinkron tanpa duplikat`
+          ? `${total} postingan live tersinkron (${removed} duplikat dibersihkan)`
+          : `${total} postingan live tersinkron tanpa duplikat`
       );
     } catch (err) {
       notify("Gagal menyinkronkan postingan live", err instanceof Error ? err.message : undefined);
@@ -733,6 +828,7 @@ const ContentPlanner = () => {
           type="button"
           onClick={() => {
             setSelectedContentId(null);
+            setWorkspaceStatusFilter("all");
             setSection("workspace");
           }}
           className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
@@ -748,7 +844,10 @@ const ContentPlanner = () => {
       activeSection={section}
       onSelectSection={(sec) => {
         setSection(sec);
-        if (sec !== "workspace") setSelectedContentId(null);
+        if (sec !== "workspace") {
+          setSelectedContentId(null);
+          setWorkspaceStatusFilter("all");
+        }
       }}
       onBackToTools={() => navigate("/tools")}
       title={SECTION_TITLES[section]}
@@ -782,6 +881,7 @@ const ContentPlanner = () => {
               logs={logs}
               metaLive={metaLive}
               threadsLive={threadsLive}
+              tiktokLive={tiktokLive}
               postLimit={metaPostLimit}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
@@ -791,8 +891,14 @@ const ContentPlanner = () => {
               onSelectMetaPost={setSelectedMetaPost}
               onOpenContent={openContent}
               onNavigate={setSection}
+              onNavigateWorkspaceStatus={(status) => {
+                setSelectedContentId(null);
+                setWorkspaceStatusFilter(status);
+                setSection("workspace");
+              }}
               onCreateContent={() => {
                 setSelectedContentId(null);
+                setWorkspaceStatusFilter("all");
                 setSection("workspace");
               }}
               onCreateIdea={() => setSection("ideas")}
@@ -827,6 +933,7 @@ const ContentPlanner = () => {
               members={members}
               currentUser={actor}
               selectedContentId={selectedContentId}
+              initialStatusFilter={workspaceStatusFilter}
               onSelectContent={setSelectedContentId}
               onCreateContent={(title) => handleCreateContent(title)}
               onUpdateContent={handleUpdateContent}
@@ -864,6 +971,7 @@ const ContentPlanner = () => {
               members={members}
               metaPosts={metaLive.posts}
               threadsPosts={threadsLive.posts}
+              tiktokPosts={tiktokLive.posts}
               onOpenContent={openContent}
               onSelectMetaPost={setSelectedMetaPost}
               onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
@@ -878,6 +986,7 @@ const ContentPlanner = () => {
               campaigns={campaigns}
               metaPosts={metaLive.posts}
               threadsPosts={threadsLive.posts}
+              tiktokPosts={tiktokLive.posts}
               onOpenContent={openContent}
               onSelectMetaPost={setSelectedMetaPost}
             />
@@ -888,8 +997,10 @@ const ContentPlanner = () => {
               records={performance}
               metaPosts={metaLive.posts}
               threadsPosts={threadsLive.posts}
+              tiktokPosts={tiktokLive.posts}
               metaConnected={metaLive.connected}
               threadsConnected={threadsLive.connected}
+              tiktokConnected={tiktokLive.connected}
               syncProgress={syncProgress}
               onSyncAllMeta={handleSyncAllMetaPosts}
               onCleanupDuplicates={handleCleanupDuplicates}
@@ -907,6 +1018,7 @@ const ContentPlanner = () => {
               contents={contents}
               metaLive={metaLive}
               threadsLive={threadsLive}
+              tiktokLive={tiktokLive}
               postLimit={metaPostLimit}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
@@ -986,7 +1098,11 @@ const ContentPlanner = () => {
                 normalizePerformanceUrl(r.publishedUrl) ===
                   normalizePerformanceUrl(selectedMetaPost.permalink) ||
                 r.variantId === `ig-${selectedMetaPost.id}` ||
-                r.variantId === `th-${selectedMetaPost.id}`
+                r.variantId === `th-${selectedMetaPost.id}` ||
+                r.variantId === `tt-${selectedMetaPost.id}` ||
+                r.id === `ig_${selectedMetaPost.id}` ||
+                r.id === `th_${selectedMetaPost.id}` ||
+                r.id === `tt_${selectedMetaPost.id}`
             )
         )}
         onClose={() => setSelectedMetaPost(null)}

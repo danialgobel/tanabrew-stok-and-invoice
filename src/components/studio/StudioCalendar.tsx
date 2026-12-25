@@ -22,6 +22,7 @@ interface StudioCalendarProps {
   members: StudioMember[];
   metaPosts: MetaLivePost[];
   threadsPosts: MetaLivePost[];
+  tiktokPosts: MetaLivePost[];
   onOpenContent: (contentId: string) => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
   onCreateContent: (presetDeadline: string) => void;
@@ -34,7 +35,7 @@ interface CalendarEntry {
   title: string;
   date: string;
   time?: string;
-  kind: "deadline" | "publish" | "ig_live" | "threads_live";
+  kind: "deadline" | "publish" | "ig_live" | "threads_live" | "tiktok_live";
   platform?: StudioPlatform;
   status: ContentStatus;
   pillarId: string;
@@ -52,6 +53,7 @@ export const StudioCalendar = ({
   members,
   metaPosts,
   threadsPosts,
+  tiktokPosts,
   onOpenContent,
   onSelectMetaPost,
   onCreateContent,
@@ -148,6 +150,23 @@ export const StudioCalendar = ({
       }
     }
 
+    for (const p of tiktokPosts) {
+      if (p.recordedAt) {
+        list.push({
+          id: `tt-${p.id}`,
+          metaPost: { ...p, platform: "tiktok" },
+          title: p.title,
+          date: p.recordedAt,
+          time: p.timestamp && p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "",
+          kind: "tiktok_live",
+          platform: "tiktok",
+          status: "Tayang",
+          pillarId: "",
+          picUids: [],
+        });
+      }
+    }
+
     return list.filter((e) => {
       if (filterPlatform !== "all" && e.platform !== filterPlatform) return false;
       if (filterStatus !== "all" && e.status !== filterStatus) return false;
@@ -155,7 +174,7 @@ export const StudioCalendar = ({
       if (filterMember !== "all" && !e.picUids.includes(filterMember)) return false;
       return true;
     });
-  }, [contents, variants, metaPosts, threadsPosts, filterPlatform, filterStatus, filterPillar, filterMember]);
+  }, [contents, variants, metaPosts, threadsPosts, tiktokPosts, filterPlatform, filterStatus, filterPillar, filterMember]);
 
   const handleOpenEntry = (en: CalendarEntry) => {
     if (en.metaPost) {
@@ -217,9 +236,9 @@ export const StudioCalendar = ({
 
   const selectedEntries = byDate[selectedIso] || [];
 
-  // Hitung hari unggah terbaik otomatis dari rata-rata views IG + Threads Live per hari
+  // Hitung hari unggah terbaik otomatis dari rata-rata views IG + Threads + TikTok Live per hari
   const bestUploadDay = useMemo(() => {
-    const allLive = [...metaPosts, ...threadsPosts];
+    const allLive = [...metaPosts, ...threadsPosts, ...tiktokPosts];
     if (allLive.length < 2) return null;
     const buckets: { sum: number; count: number }[] = Array.from({ length: 7 }, () => ({
       sum: 0,
@@ -245,7 +264,7 @@ export const StudioCalendar = ({
       }
     });
     return bestIdx >= 0 ? { idx: bestIdx, label: WEEKDAYS_FULL[bestIdx], avg: bestAvg } : null;
-  }, [metaPosts, threadsPosts]);
+  }, [metaPosts, threadsPosts, tiktokPosts]);
 
   const entryBg = (kind: CalendarEntry["kind"]) =>
     kind === "deadline"
@@ -254,7 +273,9 @@ export const StudioCalendar = ({
         ? "#C8E6C3"
         : kind === "threads_live"
           ? "#D4C6FA"
-          : "#F6D658";
+          : kind === "tiktok_live"
+            ? "#A5E8F5"
+            : "#F6D658";
 
   const entryLabel = (en: CalendarEntry) =>
     en.kind === "deadline"
@@ -263,7 +284,9 @@ export const StudioCalendar = ({
         ? "IG Tayang"
         : en.kind === "threads_live"
           ? "Threads Tayang"
-          : "Rencana";
+          : en.kind === "tiktok_live"
+            ? "TikTok Tayang"
+            : "Rencana";
 
   // Konten produksi yang belum punya tanggal produksi maupun jadwal tayang
   const unscheduledContents = useMemo(() => {
@@ -366,6 +389,10 @@ export const StudioCalendar = ({
             <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 border border-[#161614] bg-[#D4C6FA] inline-block" />
               Threads Tayang
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 border border-[#161614] bg-[#A5E8F5] inline-block" />
+              TikTok Tayang
             </span>
           </div>
           {bestUploadDay && (

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +8,6 @@ import {
   Copy,
   ExternalLink,
   Plus,
-  Search,
   Send,
   Sparkles,
   Trash2,
@@ -56,6 +54,7 @@ interface ProductionWorkspaceProps {
   members: StudioMember[];
   currentUser: { uid: string; name: string };
   selectedContentId: string | null;
+  initialStatusFilter?: "all" | ContentStatus;
   onSelectContent: (id: string | null) => void;
   onCreateContent: (title: string) => Promise<void>;
   onUpdateContent: (
@@ -88,6 +87,7 @@ export const ProductionWorkspace = ({
   members,
   currentUser,
   selectedContentId,
+  initialStatusFilter,
   onSelectContent,
   onCreateContent,
   onUpdateContent,
@@ -101,10 +101,18 @@ export const ProductionWorkspace = ({
 }: ProductionWorkspaceProps) => {
   const [newTitle, setNewTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>(
+    initialStatusFilter ?? "all"
+  );
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist">("brief");
   const [showOptionalBrief, setShowOptionalBrief] = useState(false);
+
+  useEffect(() => {
+    if (initialStatusFilter !== undefined) {
+      setFilterStatus(initialStatusFilter);
+    }
+  }, [initialStatusFilter]);
 
   const [assets, setAssets] = useState<ContentAssetLink[]>([]);
   const [comments, setComments] = useState<ContentComment[]>([]);
@@ -121,7 +129,6 @@ export const ProductionWorkspace = ({
   // New variant form
   const [varPlatform, setVarPlatform] = useState<StudioPlatform>("instagram");
   const [varFormat, setVarFormat] = useState(PLATFORM_FORMATS.instagram[0]);
-  const [confirmDelete, setConfirmDelete] = useState<StudioContent | null>(null);
 
   const selected = contents.find((c) => c.id === selectedContentId) || null;
   const contentVariants = selected ? variants.filter((v) => v.contentId === selected.id) : [];
@@ -1077,42 +1084,6 @@ export const ProductionWorkspace = ({
           </div>
         </div>
       )}
-
-      {/* Modal Konfirmasi Hapus Konten */}
-      {confirmDelete &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[160] bg-[#161614]/60 flex items-center justify-center p-4"
-            onClick={() => setConfirmDelete(null)}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Konfirmasi hapus konten"
-          >
-            <div className="ts-card w-full max-w-sm bg-[#F6F3EB] p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-base font-black">Hapus konten ini?</h3>
-              <p className="text-xs text-[#42423D]">
-                Konten &quot;{confirmDelete.title}&quot; akan dihapus dari Ruang Produksi.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setConfirmDelete(null)} className="ts-btn min-h-[42px] bg-[#FFFFFF] text-xs cursor-pointer">
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const target = confirmDelete;
-                    setConfirmDelete(null);
-                    await onDeleteContent(target);
-                  }}
-                  className="ts-btn min-h-[42px] bg-[#F3C1C1] text-xs cursor-pointer"
-                >
-                  Hapus
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
     </div>
   );
 };

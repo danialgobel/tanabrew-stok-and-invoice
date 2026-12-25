@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type {
   CampaignStatus,
   ContentPillar,
@@ -15,6 +15,7 @@ interface StudioSettingsProps {
   contents: StudioContent[];
   metaLive: MetaLiveState;
   threadsLive: MetaLiveState;
+  tiktokLive: MetaLiveState;
   postLimit?: 12 | 24;
   onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
@@ -33,6 +34,7 @@ export const StudioSettings = ({
   contents,
   metaLive,
   threadsLive,
+  tiktokLive,
   postLimit = 12,
   onChangePostLimit,
   onRefreshMeta,
@@ -264,7 +266,7 @@ export const StudioSettings = ({
       {/* Status Integrasi Media Sosial (Live dari /api/meta-sync) */}
       <section className="ts-card p-5 space-y-3.5 bg-[#FBF9F4]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-[#161614]">Integrasi Media Sosial (Meta API)</h2>
+          <h2 className="text-lg font-black text-[#161614]">Integrasi Media Sosial (Live API)</h2>
           <div className="flex flex-wrap items-center gap-2">
             {onChangePostLimit && (
               <button
@@ -282,7 +284,11 @@ export const StudioSettings = ({
             >
               <RefreshCw
                 size={12}
-                className={metaLive.loading || threadsLive.loading ? "animate-spin" : ""}
+                className={
+                  metaLive.loading || threadsLive.loading || tiktokLive.loading
+                    ? "animate-spin"
+                    : ""
+                }
                 aria-hidden="true"
               />
               <span>Cek Semua</span>
@@ -290,7 +296,7 @@ export const StudioSettings = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Instagram */}
           <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -349,6 +355,46 @@ export const StudioSettings = ({
                 ? `${threadsLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${threadsLive.posts.length} utas live tersambung via META_THREADS_ACCESS_TOKEN.`
                 : "Atur META_THREADS_ACCESS_TOKEN dan META_THREADS_USER_ID di Vercel Environment Variables."}
             </p>
+          </div>
+
+          {/* TikTok */}
+          <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2 flex flex-col justify-between">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-sm font-black text-[#161614]">TikTok API</span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="ts-tag"
+                    style={{ backgroundColor: tiktokLive.connected ? "#A5E8F5" : "#E2DFD7" }}
+                  >
+                    {tiktokLive.connected
+                      ? `@${tiktokLive.account?.username || "tiktok"}`
+                      : "Belum Terhubung"}
+                  </span>
+                  {tiktokLive.connected && (
+                    <span className="ts-tag bg-[#C8E6C3]">Auto-Refresh</span>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-[#42423D] leading-relaxed">
+                {tiktokLive.connected && tiktokLive.account
+                  ? `${tiktokLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${tiktokLive.account.mediaCount} video · ${(tiktokLive.account.totalLikes || 0).toLocaleString("id-ID")} likes tersambung langsung via TikTok Display API v2.`
+                  : "Hubungkan akun TikTok @tanabrew.tm dalam 1 klik untuk menarik data video, views, likes, komentar, dan shares secara otomatis."}
+              </p>
+            </div>
+            {tiktokLive.authUrl && (
+              <div className="pt-1">
+                <a
+                  href={tiktokLive.authUrl}
+                  className={`ts-btn h-8 px-3 text-[11px] inline-flex items-center gap-1.5 cursor-pointer ${
+                    tiktokLive.connected ? "bg-[#F6F3EB]" : "bg-[#A5E8F5]"
+                  }`}
+                >
+                  <ExternalLink size={12} aria-hidden="true" />
+                  <span>{tiktokLive.connected ? "Perbarui Koneksi" : "Hubungkan TikTok"}</span>
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ExternalLink, Eye, Grid, Heart, List, Search } from "lucide-react";
+import { ExternalLink, Eye, Grid, Heart, List } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   PLATFORM_META,
@@ -12,7 +12,12 @@ import {
 } from "@/types/studio";
 import { formatStudioDate } from "@/lib/studioService";
 import { PlatformTag, StatusTag, StudioPlatformIcon } from "./StudioBadges";
-import { ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
+import {
+  ThreadsPostCover,
+  formatDurationSec,
+  type MetaLivePost,
+} from "./StudioMetaLiveCard";
+import { SearchExpand, TabPillGlide } from "./StudioMotion";
 
 interface StudioLibraryProps {
   contents: StudioContent[];
@@ -21,6 +26,7 @@ interface StudioLibraryProps {
   campaigns: StudioCampaign[];
   metaPosts: MetaLivePost[];
   threadsPosts: MetaLivePost[];
+  tiktokPosts: MetaLivePost[];
   onOpenContent: (contentId: string) => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
 }
@@ -34,6 +40,7 @@ export const StudioLibrary = ({
   campaigns,
   metaPosts,
   threadsPosts,
+  tiktokPosts,
   onOpenContent,
   onSelectMetaPost,
 }: StudioLibraryProps) => {
@@ -66,6 +73,7 @@ export const StudioLibrary = ({
     const allLive: MetaLivePost[] = [
       ...metaPosts.map((p) => ({ ...p, platform: "instagram" as const })),
       ...threadsPosts.map((p) => ({ ...p, platform: "threads" as const })),
+      ...tiktokPosts.map((p) => ({ ...p, platform: "tiktok" as const })),
     ];
     return allLive
       .filter((p) => {
@@ -74,43 +82,27 @@ export const StudioLibrary = ({
         return true;
       })
       .sort((a, b) => (b.timestamp || b.recordedAt).localeCompare(a.timestamp || a.recordedAt));
-  }, [metaPosts, threadsPosts, search, filterPlatform, filterStatus, filterCampaign, filterPillar]);
+  }, [metaPosts, threadsPosts, tiktokPosts, search, filterPlatform, filterStatus, filterCampaign, filterPillar]);
 
   return (
     <div className="space-y-4">
       <div className="ts-card p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#52524C]" aria-hidden="true" />
-            <input
-              className="ts-input pl-9"
-              placeholder="Cari arsip konten..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="inline-flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setView("grid")}
-              aria-label="Tampilan grid"
-              className={`ts-btn h-11 w-11 inline-flex items-center justify-center cursor-pointer ${
-                view === "grid" ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
-              }`}
-            >
-              <Grid size={16} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              aria-label="Tampilan daftar"
-              className={`ts-btn h-11 w-11 inline-flex items-center justify-center cursor-pointer ${
-                view === "list" ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
-              }`}
-            >
-              <List size={16} aria-hidden="true" />
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SearchExpand
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari arsip konten, judul, atau caption..."
+          />
+          <TabPillGlide
+            size="sm"
+            ariaLabel="Tampilan arsip konten"
+            value={view}
+            onChange={(next) => setView(next)}
+            options={[
+              { id: "grid" as const, label: "Grid", icon: <Grid size={13} aria-hidden="true" /> },
+              { id: "list" as const, label: "Daftar", icon: <List size={13} aria-hidden="true" /> },
+            ]}
+          />
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -148,10 +140,13 @@ export const StudioLibrary = ({
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             {filteredMetaPosts.map((post) => {
-              const isThreads = post.platform === "threads";
+              const plat = post.platform || "instagram";
+              const isThreads = plat === "threads";
+              const isTikTok = plat === "tiktok";
+              const durLabel = isTikTok ? formatDurationSec(post.duration) : "";
               return (
                 <button
-                  key={`${post.platform || "ig"}-${post.id}`}
+                  key={`${plat}-${post.id}`}
                   type="button"
                   onClick={() => onSelectMetaPost(post)}
                   className="ts-card group overflow-hidden flex flex-col justify-between bg-[#FFFFFF] text-left hover:bg-[#FBF9F4] cursor-pointer"
@@ -175,16 +170,21 @@ export const StudioLibrary = ({
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-[#52524C]">
-                            <StudioPlatformIcon platform="instagram" size={22} />
+                            <StudioPlatformIcon platform={plat} size={22} />
                           </div>
                         )}
                         <span
                           className="absolute top-1.5 left-1.5 ts-tag text-[9px] py-0.5 px-1.5 inline-flex items-center gap-1"
-                          style={{ backgroundColor: PLATFORM_META.instagram.bg }}
+                          style={{ backgroundColor: PLATFORM_META[plat].bg }}
                         >
-                          <StudioPlatformIcon platform="instagram" size={9} />
-                          <span>{post.format}</span>
+                          <StudioPlatformIcon platform={plat} size={9} />
+                          <span>{isTikTok ? "TikTok" : post.format}</span>
                         </span>
+                        {durLabel && (
+                          <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-[2px] bg-[#161614]/85 text-[#F6F3EB] text-[9px] font-black tabular-nums">
+                            {durLabel}
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
