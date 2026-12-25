@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.17.1",
-  versionLabel: "v3.17.1",
+  version: "3.18.0",
+  versionLabel: "v3.18.0",
   releaseDate: "25 Desember 2026",
-  title: "Penguatan Keamanan API Tanabrew Studio & Insights Penuh Instagram",
-  subtitle: "Menambahkan verifikasi Firebase Auth ID Token dan pembatasan CORS pada /api/meta-sync dan /api/studio-ai serta mengaktifkan metrik Views, Reach, Saves, dan Shares Instagram",
+  title: "Perombakan Total Dashboard, Grafik Tren Harian & Alur Ringkas Studio",
+  subtitle: "Grafik batang harian Neobrutalism, penyatuan data Instagram Live ke Dashboard/Kalender/Performa/Arsip, pop-up detail postingan, dan penyederhanaan Ruang Produksi menjadi 3 tab",
   highlights: [
     {
-      title: "Proteksi Autentikasi Wajib di Endpoint Serverless Studio",
-      desc: "Endpoint /api/meta-sync dan /api/studio-ai kini memverifikasi Firebase ID Token di sisi server, membatasi origin CORS, dan menyembunyikan detail error mentah agar aman untuk repositori publik.",
-      badge: "Peningkatan",
+      title: "Grafik Batang Tren Harian Neobrutalism (7H / 14H)",
+      desc: "Menarik Reach dan Views harian asli dari Meta Graph API dengan sorotan warna kuning pada hari puncak serta indikator tren naik/turun.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    {
+      title: "Sinkronisasi Otomatis IG Live ke Kalender, Performa & Arsip",
+      desc: "Postingan IG yang sudah tayang otomatis tampil di Kalender (IG Tayang), bisa disinkron 1-klik ke Performa (tampilan kartu ringkas di HP), dan muncul sebagai galeri visual 4:5 di Arsip.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Insights Instagram Penuh (Views, Reach, Saves, Shares)",
-      desc: "Token Meta terbaru dengan izin instagram_manage_insights kini aktif di Vercel sehingga angka Views dan Reach postingan langsung terbaca otomatis.",
-      badge: "Fitur",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Pop-up Detail Postingan & 3 Sub-Tab Ruang Produksi",
+      desc: "Klik kartu postingan membuka modal detail lengkap (Views/Reach/Likes/Comments/Saves/Shares/ER), dan Ruang Produksi dipangkas dari 7 sub-tab menjadi 3 tab ringkas plus tombol 1-klik Lanjut Tahap.",
+      badge: "Peningkatan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.17.1",
+    versionLabel: "v3.17.1",
+    releaseDate: "25 Desember 2026",
+    title: "Penguatan Keamanan API Tanabrew Studio & Insights Penuh Instagram",
+    subtitle: "Menambahkan verifikasi Firebase Auth ID Token dan pembatasan CORS pada /api/meta-sync dan /api/studio-ai serta mengaktifkan metrik Views, Reach, Saves, dan Shares Instagram",
+    highlights: [
+      {
+        title: "Proteksi Autentikasi Wajib di Endpoint Serverless Studio",
+        desc: "Endpoint /api/meta-sync dan /api/studio-ai kini memverifikasi Firebase ID Token di sisi server, membatasi origin CORS, dan menyembunyikan detail error mentah.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.17.0",
     versionLabel: "v3.17.0",

@@ -56,6 +56,7 @@ import { StudioPerformance } from "@/components/studio/StudioPerformance";
 import { StudioPerformanceModal } from "@/components/studio/StudioPerformanceModal";
 import { StudioSettings } from "@/components/studio/StudioSettings";
 import { StudioAiModal, type GeneratedIdeaResult } from "@/components/studio/StudioAiModal";
+import { StudioPostDetailModal } from "@/components/studio/StudioPostDetailModal";
 import type { MetaLivePost, MetaLiveState } from "@/components/studio/StudioMetaLiveCard";
 
 const DEFAULT_SETTINGS: StudioSettingsType = {
@@ -120,8 +121,10 @@ const ContentPlanner = () => {
     connected: false,
     account: null,
     insightsAvailable: false,
+    dailyInsights: [],
     posts: [],
   });
+  const [selectedMetaPost, setSelectedMetaPost] = useState<MetaLivePost | null>(null);
 
   const fetchMetaLive = useCallback(async () => {
     setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
@@ -134,6 +137,7 @@ const ContentPlanner = () => {
           connected: true,
           account: data.account || null,
           insightsAvailable: Boolean(data.insightsAvailable),
+          dailyInsights: Array.isArray(data.dailyInsights) ? data.dailyInsights : [],
           posts: Array.isArray(data.posts) ? data.posts : [],
         });
       } else {
@@ -143,6 +147,7 @@ const ContentPlanner = () => {
           error: data?.error || data?.message,
           account: null,
           insightsAvailable: false,
+          dailyInsights: [],
           posts: [],
         });
       }
@@ -152,6 +157,7 @@ const ContentPlanner = () => {
         connected: false,
         account: null,
         insightsAvailable: false,
+        dailyInsights: [],
         posts: [],
       });
     }
@@ -541,6 +547,48 @@ const ContentPlanner = () => {
     );
   };
 
+  const handleSyncAllMetaPosts = async () => {
+    if (!metaLive.posts.length) return;
+    try {
+      for (const post of metaLive.posts) {
+        const existing = performance.find(
+          (r) => r.publishedUrl === post.permalink || r.variantId === `ig-${post.id}`
+        );
+        await saveStudioPerformance(
+          {
+            variantId: existing?.variantId || `ig-${post.id}`,
+            contentId: existing?.contentId || "meta-ig",
+            contentTitle: post.title,
+            platform: "instagram",
+            format: post.format,
+            pillarId: existing?.pillarId || "",
+            pillarName: existing?.pillarName || "",
+            campaignId: existing?.campaignId || "",
+            campaignName: existing?.campaignName || "",
+            views: post.views || existing?.views || 0,
+            reach: post.reach || existing?.reach || 0,
+            likes: post.likes,
+            comments: post.comments,
+            shares: post.shares || existing?.shares || 0,
+            saves: post.saves || existing?.saves || 0,
+            publishedUrl: post.permalink,
+            recordedAt: post.recordedAt,
+            createdBy: existing?.createdBy || actor.name,
+            updatedBy: actor.name,
+          },
+          actor,
+          existing?.id
+        );
+      }
+      const next = await loadStudioPerformance();
+      setPerformance(next);
+      await refreshLogs();
+      notify(`${metaLive.posts.length} postingan Instagram tersinkron ke Performa`);
+    } catch (err) {
+      notify("Gagal menyinkronkan postingan IG", err instanceof Error ? err.message : undefined);
+    }
+  };
+
   const openContent = (id: string) => {
     setSelectedContentId(id);
     setSection("workspace");
@@ -629,7 +677,7 @@ const ContentPlanner = () => {
               logs={logs}
               metaLive={metaLive}
               onRefreshMeta={() => void fetchMetaLive()}
-              onSaveMetaPost={handleSaveMetaPost}
+              onSelectMetaPost={setSelectedMetaPost}
               onOpenContent={openContent}
               onNavigate={setSection}
               onCreateContent={() => {
@@ -703,7 +751,9 @@ const ContentPlanner = () => {
               variants={variants}
               pillars={settings.contentPillars}
               members={members}
+              metaPosts={metaLive.posts}
               onOpenContent={openContent}
+              onSelectMetaPost={setSelectedMetaPost}
               onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
             />
           )}
@@ -714,13 +764,18 @@ const ContentPlanner = () => {
               variants={variants}
               pillars={settings.contentPillars}
               campaigns={campaigns}
+              metaPosts={metaLive.posts}
               onOpenContent={openContent}
+              onSelectMetaPost={setSelectedMetaPost}
             />
           )}
 
           {section === "performance" && (
             <StudioPerformance
               records={performance}
+              metaPosts={metaLive.posts}
+              metaConnected={metaLive.connected}
+              onSyncAllMeta={handleSyncAllMetaPosts}
               onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
               onEditRecord={(rec) => setPerfModal({ open: true, editing: rec })}
               onDeleteRecord={handleDeletePerformance}
@@ -796,6 +851,20 @@ const ContentPlanner = () => {
         currentUserName={actor.name}
         onClose={() => setPerfModal({ open: false, editing: null })}
         onSave={handleSavePerformance}
+      />
+
+      <StudioPostDetailModal
+        post={selectedMetaPost}
+        alreadySaved={Boolean(
+          selectedMetaPost &&
+            performance.some(
+              (r) =>
+                r.publishedUrl === selectedMetaPost.permalink ||
+                r.variantId === `ig-${selectedMetaPost.id}`
+            )
+        )}
+        onClose={() => setSelectedMetaPost(null)}
+        onSaveToPerformance={handleSaveMetaPost}
       />
     </StudioShell>
   );

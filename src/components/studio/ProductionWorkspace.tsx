@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   ExternalLink,
   Plus,
@@ -98,9 +101,8 @@ export const ProductionWorkspace = ({
   const [newTitle, setNewTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
-  const [activeTab, setActiveTab] = useState<
-    "brief" | "team" | "checklist" | "assets" | "variants" | "comments" | "history"
-  >("brief");
+  const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist">("brief");
+  const [showOptionalBrief, setShowOptionalBrief] = useState(false);
 
   const [assets, setAssets] = useState<ContentAssetLink[]>([]);
   const [comments, setComments] = useState<ContentComment[]>([]);
@@ -470,41 +472,69 @@ export const ProductionWorkspace = ({
   };
 
   const pct = checklistCompletionPercent(selected.checklist);
+  const STAGE_FLOW: ContentStatus[] = [
+    "Ide",
+    "Direncanakan",
+    "Produksi",
+    "Editing",
+    "Siap Tayang",
+    "Terjadwal",
+    "Tayang",
+  ];
+  const currentStageIdx = STAGE_FLOW.indexOf(selected.status);
+  const nextStage =
+    currentStageIdx >= 0 && currentStageIdx < STAGE_FLOW.length - 1
+      ? STAGE_FLOW[currentStageIdx + 1]
+      : null;
+
   const subTabs = [
-    { id: "brief", label: "Brief & Info" },
-    { id: "team", label: "Tim PIC" },
-    { id: "checklist", label: `Checklist (${pct}%)` },
-    { id: "variants", label: `Platform (${contentVariants.length})` },
-    { id: "assets", label: `Link Aset (${assets.length})` },
-    { id: "comments", label: `Komentar (${comments.length})` },
-    { id: "history", label: "Riwayat" },
+    { id: "brief", label: "Brief & PIC" },
+    { id: "platform", label: `Platform & Aset (${contentVariants.length})` },
+    { id: "checklist", label: `Checklist & Diskusi (${pct}%)` },
   ] as const;
 
   return (
     <div className="space-y-4">
       {/* Top Bar Detail */}
-      <div className="ts-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FBF9F4]">
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="ts-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FBF9F4]">
+        <div className="flex items-start gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => onSelectContent(null)}
-            className="ts-btn h-10 px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="ts-btn h-9 px-2.5 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Daftar</span>
           </button>
           <div className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-black text-[#161614] truncate">
+            <h2 className="text-base sm:text-lg font-black text-[#161614] truncate">
               {selected.title}
             </h2>
-            <p className="text-xs font-semibold text-[#52524C]">
-              Dibuat oleh {selected.createdByName || "-"} · Batas produksi:{" "}
-              {formatStudioDate(selected.productionDeadline)}
+            <p className="text-[11px] font-semibold text-[#52524C]">
+              {selected.createdByName || "-"} · Batas: {formatStudioDate(selected.productionDeadline)}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {nextStage && (
+            <button
+              type="button"
+              onClick={() =>
+                void onUpdateContent(
+                  selected.id,
+                  selected.title,
+                  { status: nextStage },
+                  "Status diperbarui",
+                  `Status lanjut dari "${selected.status}" ke "${nextStage}".`
+                )
+              }
+              className="ts-btn ts-btn-primary h-9 px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Lanjut: {nextStage}</span>
+              <ArrowRight size={13} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          )}
           <select
             aria-label="Status konten"
             value={selected.status}
@@ -519,7 +549,7 @@ export const ProductionWorkspace = ({
               );
             }}
             style={{ backgroundColor: contentStatusColor(selected.status) }}
-            className="ts-btn min-h-[40px] px-3 text-xs cursor-pointer"
+            className="ts-btn h-9 px-2.5 text-xs cursor-pointer"
           >
             {CONTENT_STATUS_ORDER.map((s) => (
               <option key={s} value={s} className="bg-white text-black">
@@ -531,21 +561,21 @@ export const ProductionWorkspace = ({
             type="button"
             onClick={() => setConfirmDelete(selected)}
             aria-label="Hapus konten"
-            className="ts-btn h-10 w-10 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+            className="ts-btn h-9 w-9 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
           >
-            <Trash2 size={15} strokeWidth={2.4} aria-hidden="true" />
+            <Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Sub Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      {/* 3 Sub Tabs Ringkas */}
+      <div className="grid grid-cols-3 gap-2">
         {subTabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setActiveTab(t.id)}
-            className={`ts-btn shrink-0 min-h-[40px] px-3.5 text-xs cursor-pointer ${
+            className={`ts-btn min-h-[40px] px-2.5 text-[11px] sm:text-xs truncate cursor-pointer ${
               activeTab === t.id ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
             }`}
           >
@@ -554,218 +584,159 @@ export const ProductionWorkspace = ({
         ))}
       </div>
 
-      {/* Tab Brief & Info */}
+      {/* TAB 1: BRIEF & PIC */}
       {activeTab === "brief" && (
-        <form onSubmit={saveBasicAndBrief} className="ts-card p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-black text-[#161614]">Informasi Dasar & Brief Kreatif</h3>
-            <button
-              type="button"
-              onClick={() => onOpenAiBrief(selected)}
-              className="ts-btn min-h-[38px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" />
-              <span>Bantu Brief AI</span>
-            </button>
-          </div>
+        <div className="space-y-4">
+          <form onSubmit={saveBasicAndBrief} className="ts-card p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm sm:text-base font-black text-[#161614]">Brief Inti</h3>
+              <button
+                type="button"
+                onClick={() => onOpenAiBrief(selected)}
+                className="ts-btn h-9 px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sparkles size={13} strokeWidth={2.4} aria-hidden="true" />
+                <span>Bantu Brief AI</span>
+              </button>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="space-y-1 text-xs font-black">
-              <span>Judul Konten</span>
-              <input className="ts-input" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} required />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Batas Waktu Produksi</span>
-              <input type="date" className="ts-input" value={draftDeadline} onChange={(e) => setDraftDeadline(e.target.value)} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Content Pillar</span>
-              <select className="ts-input" value={draftPillarId} onChange={(e) => setDraftPillarId(e.target.value)}>
-                <option value="">Tanpa pilar</option>
-                {pillars.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Kampanye</span>
-              <select className="ts-input" value={draftCampaignId} onChange={(e) => setDraftCampaignId(e.target.value)}>
-                <option value="">Tanpa kampanye</option>
-                {campaigns.map((cp) => (
-                  <option key={cp.id} value={cp.id}>{cp.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Tujuan</span>
-              <input className="ts-input" value={draftObjective} onChange={(e) => setDraftObjective(e.target.value)} placeholder="Contoh: edukasi pelanggan baru" />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Target Audiens</span>
-              <input className="ts-input" value={draftAudience} onChange={(e) => setDraftAudience(e.target.value)} placeholder="Contoh: penikmat kopi manual brew" />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Prioritas</span>
-              <select className="ts-input" value={draftPriority} onChange={(e) => setDraftPriority(e.target.value as PriorityLevel)}>
-                <option value="Tinggi">Tinggi</option>
-                <option value="Sedang">Sedang</option>
-                <option value="Rendah">Rendah</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Deskripsi Singkat</span>
-              <input className="ts-input" value={draftDesc} onChange={(e) => setDraftDesc(e.target.value)} />
-            </label>
-          </div>
-
-          <hr className="border-t-2 border-[#161614]/15" />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="space-y-1 text-xs font-black">
-              <span>Ide Utama</span>
-              <textarea rows={2} className="ts-input" value={draftBrief.mainIdea} onChange={(e) => setDraftBrief((b) => ({ ...b, mainIdea: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Pesan Utama</span>
-              <textarea rows={2} className="ts-input" value={draftBrief.keyMessage} onChange={(e) => setDraftBrief((b) => ({ ...b, keyMessage: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Sudut Pandang (Angle)</span>
-              <input className="ts-input" value={draftBrief.contentAngle} onChange={(e) => setDraftBrief((b) => ({ ...b, contentAngle: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Hook (3 Detik Pertama)</span>
-              <input className="ts-input" value={draftBrief.hook} onChange={(e) => setDraftBrief((b) => ({ ...b, hook: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black md:col-span-2">
-              <span>Alur Cerita (Storyline)</span>
-              <textarea rows={3} className="ts-input" value={draftBrief.storyline} onChange={(e) => setDraftBrief((b) => ({ ...b, storyline: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Arahan Visual</span>
-              <textarea rows={2} className="ts-input" value={draftBrief.visualDirection} onChange={(e) => setDraftBrief((b) => ({ ...b, visualDirection: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Ajakan (Call To Action)</span>
-              <textarea rows={2} className="ts-input" value={draftBrief.callToAction} onChange={(e) => setDraftBrief((b) => ({ ...b, callToAction: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Link Referensi (satu per baris)</span>
-              <textarea rows={2} className="ts-input" value={draftBrief.referenceLinksText} onChange={(e) => setDraftBrief((b) => ({ ...b, referenceLinksText: e.target.value }))} />
-            </label>
-            <label className="space-y-1 text-xs font-black">
-              <span>Catatan Tambahan</span>
-              <textarea rows={2} className="ts-input" value={draftBrief.notes} onChange={(e) => setDraftBrief((b) => ({ ...b, notes: e.target.value }))} />
-            </label>
-          </div>
-
-          <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-5 text-xs cursor-pointer">
-            Simpan Info & Brief
-          </button>
-        </form>
-      )}
-
-      {/* Tab Tim PIC */}
-      {activeTab === "team" && (
-        <section className="ts-card p-5 space-y-4">
-          <div>
-            <h3 className="text-base font-black text-[#161614]">Penugasan Tim (PIC)</h3>
-            <p className="text-xs font-medium text-[#52524C] mt-0.5">
-              Satu orang boleh memegang lebih dari satu peran. Semua kolom boleh dikosongkan atau diganti kapan saja.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {(
-              [
-                { key: "planner", label: "Planner (Konsep & Jadwal)", value: selected.assignment.plannerUid },
-                { key: "creator", label: "Creator (Ambil Foto / Video)", value: selected.assignment.creatorUid },
-                { key: "editor", label: "Editor (Edit & Revisi)", value: selected.assignment.editorUid },
-                { key: "publisher", label: "Publisher (Caption & Upload)", value: selected.assignment.publisherUid },
-              ] as const
-            ).map((role) => (
-              <label key={role.key} className="ts-card-soft p-3.5 space-y-1.5 text-xs font-black block">
-                <span>{role.label}</span>
-                <select
-                  className="ts-input"
-                  value={role.value}
-                  onChange={(e) => void handleAssign(role.key, e.target.value)}
-                >
-                  <option value="">Belum ditentukan</option>
-                  {members.map((m) => (
-                    <option key={m.uid} value={m.uid}>
-                      {m.name} ({m.role})
-                    </option>
-                  ))}
-                </select>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <label className="space-y-1 text-xs font-black md:col-span-2">
+                <span>Judul Konten</span>
+                <input className="ts-input" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} required />
               </label>
-            ))}
-          </div>
-        </section>
-      )}
+              <label className="space-y-1 text-xs font-black">
+                <span>Batas Produksi</span>
+                <input type="date" className="ts-input" value={draftDeadline} onChange={(e) => setDraftDeadline(e.target.value)} />
+              </label>
+            </div>
 
-      {/* Tab Checklist */}
-      {activeTab === "checklist" && (
-        <section className="ts-card p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-black text-[#161614]">Checklist Produksi</h3>
-            <span className="ts-tag bg-[#C8E6C3] tabular-nums">{pct}% selesai</span>
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <label className="space-y-1 text-xs font-black">
+                <span>Ide Utama</span>
+                <textarea rows={2} className="ts-input" value={draftBrief.mainIdea} onChange={(e) => setDraftBrief((b) => ({ ...b, mainIdea: e.target.value }))} placeholder="Inti konten yang mau disampaikan..." />
+              </label>
+              <label className="space-y-1 text-xs font-black">
+                <span>Hook (3 Detik Pertama)</span>
+                <textarea rows={2} className="ts-input" value={draftBrief.hook} onChange={(e) => setDraftBrief((b) => ({ ...b, hook: e.target.value }))} placeholder="Kalimat/visual pembuka biar orang berhenti scroll..." />
+              </label>
+              <label className="space-y-1 text-xs font-black md:col-span-2">
+                <span>Alur Cerita (Storyline)</span>
+                <textarea rows={2} className="ts-input" value={draftBrief.storyline} onChange={(e) => setDraftBrief((b) => ({ ...b, storyline: e.target.value }))} placeholder="Urutan adegan singkat..." />
+              </label>
+            </div>
 
-          <div className="h-3.5 border-2 border-[#161614] rounded-[3px] bg-[#F6F3EB] overflow-hidden">
-            <div className="h-full bg-[#0B4F19] transition-all duration-300" style={{ width: `${pct}%` }} />
-          </div>
+            {/* Lipatan Detail Tambahan (Opsional) */}
+            <div className="border-t-2 border-[#161614]/15 pt-2.5">
+              <button
+                type="button"
+                onClick={() => setShowOptionalBrief((prev) => !prev)}
+                className="text-xs font-black text-[#0B4F19] inline-flex items-center gap-1 cursor-pointer"
+              >
+                {showOptionalBrief ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                <span>Detail Tambahan (Opsional)</span>
+              </button>
 
-          <form onSubmit={handleAddChecklist} className="flex gap-2">
-            <input
-              className="ts-input flex-1"
-              placeholder="Tambah poin checklist baru..."
-              value={newChecklistLabel}
-              onChange={(e) => setNewChecklistLabel(e.target.value)}
-            />
-            <button type="submit" className="ts-btn ts-btn-primary px-4 text-xs cursor-pointer shrink-0">
-              Tambah
+              {showOptionalBrief && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3">
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Content Pillar</span>
+                    <select className="ts-input" value={draftPillarId} onChange={(e) => setDraftPillarId(e.target.value)}>
+                      <option value="">Tanpa pilar</option>
+                      {pillars.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Kampanye</span>
+                    <select className="ts-input" value={draftCampaignId} onChange={(e) => setDraftCampaignId(e.target.value)}>
+                      <option value="">Tanpa kampanye</option>
+                      {campaigns.map((cp) => (
+                        <option key={cp.id} value={cp.id}>{cp.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Prioritas</span>
+                    <select className="ts-input" value={draftPriority} onChange={(e) => setDraftPriority(e.target.value as PriorityLevel)}>
+                      <option value="Tinggi">Tinggi</option>
+                      <option value="Sedang">Sedang</option>
+                      <option value="Rendah">Rendah</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Tujuan</span>
+                    <input className="ts-input" value={draftObjective} onChange={(e) => setDraftObjective(e.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Target Audiens</span>
+                    <input className="ts-input" value={draftAudience} onChange={(e) => setDraftAudience(e.target.value)} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Pesan Utama</span>
+                    <input className="ts-input" value={draftBrief.keyMessage} onChange={(e) => setDraftBrief((b) => ({ ...b, keyMessage: e.target.value }))} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Arahan Visual</span>
+                    <input className="ts-input" value={draftBrief.visualDirection} onChange={(e) => setDraftBrief((b) => ({ ...b, visualDirection: e.target.value }))} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Ajakan (CTA)</span>
+                    <input className="ts-input" value={draftBrief.callToAction} onChange={(e) => setDraftBrief((b) => ({ ...b, callToAction: e.target.value }))} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Link Referensi (satu per baris)</span>
+                    <textarea rows={2} className="ts-input" value={draftBrief.referenceLinksText} onChange={(e) => setDraftBrief((b) => ({ ...b, referenceLinksText: e.target.value }))} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Catatan Tambahan</span>
+                    <textarea rows={2} className="ts-input" value={draftBrief.notes} onChange={(e) => setDraftBrief((b) => ({ ...b, notes: e.target.value }))} />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            <button type="submit" className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs cursor-pointer">
+              Simpan Brief
             </button>
           </form>
 
-          <div className="space-y-2">
-            {selected.checklist.map((item) => (
-              <div
-                key={item.id}
-                className="ts-card-flat p-3 flex items-center justify-between gap-2"
-                style={{ backgroundColor: item.done ? "#E9F3E6" : "#FFFFFF" }}
-              >
-                <button
-                  type="button"
-                  onClick={() => void handleToggleChecklist(item.id)}
-                  className="flex items-center gap-2.5 flex-1 text-left cursor-pointer"
-                >
-                  <span
-                    className={`h-5 w-5 rounded-[3px] border-2 border-[#161614] inline-flex items-center justify-center shrink-0 ${
-                      item.done ? "bg-[#0B4F19] text-[#F6F3EB]" : "bg-[#FFFFFF]"
-                    }`}
+          {/* Penugasan Tim PIC langsung di bawah Brief */}
+          <section className="ts-card p-4 space-y-3">
+            <h3 className="text-sm sm:text-base font-black text-[#161614]">Penugasan Tim (PIC)</h3>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {(
+                [
+                  { key: "planner", label: "Planner", value: selected.assignment.plannerUid },
+                  { key: "creator", label: "Creator", value: selected.assignment.creatorUid },
+                  { key: "editor", label: "Editor", value: selected.assignment.editorUid },
+                  { key: "publisher", label: "Publisher", value: selected.assignment.publisherUid },
+                ] as const
+              ).map((role) => (
+                <label key={role.key} className="ts-card-soft p-2.5 space-y-1 text-xs font-black block">
+                  <span>{role.label}</span>
+                  <select
+                    className="ts-input"
+                    value={role.value}
+                    onChange={(e) => void handleAssign(role.key, e.target.value)}
                   >
-                    {item.done && <Check size={13} strokeWidth={3} aria-hidden="true" />}
-                  </span>
-                  <span className={`text-sm font-bold ${item.done ? "line-through opacity-70" : ""}`}>
-                    {item.label}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteChecklist(item.id)}
-                  aria-label={`Hapus ${item.label}`}
-                  className="ts-btn h-8 w-8 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
-                >
-                  <Trash2 size={13} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
+                    <option value="">Kosong</option>
+                    {members.map((m) => (
+                      <option key={m.uid} value={m.uid}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </section>
+        </div>
       )}
 
-      {/* Tab Variasi Platform & Caption Studio */}
-      {activeTab === "variants" && (
+      {/* TAB 2: PLATFORM & LINK ASET */}
+      {activeTab === "platform" && (
         <div className="space-y-4">
           <div className="ts-card p-4 flex flex-col sm:flex-row gap-2">
             <select
@@ -813,19 +784,19 @@ export const ProductionWorkspace = ({
               className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
             >
               <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-              <span>Tambah Variasi</span>
+              <span>Tambah Platform</span>
             </button>
           </div>
 
           {contentVariants.length === 0 ? (
-            <div className="ts-card p-8 text-center bg-[#FBF9F4]">
+            <div className="ts-card p-6 text-center bg-[#FBF9F4]">
               <p className="text-sm font-black">Belum ada variasi platform</p>
               <p className="text-xs text-[#52524C] mt-1">
-                Tambahkan Instagram, TikTok, Threads, atau Facebook supaya tiap platform punya jadwal dan caption sendiri.
+                Tambahkan Instagram, TikTok, Threads, atau Facebook di atas.
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {contentVariants.map((variant) => (
                 <VariantEditorCard
                   key={variant.id}
@@ -838,167 +809,218 @@ export const ProductionWorkspace = ({
               ))}
             </div>
           )}
+
+          {/* Link Aset Drive / Canva */}
+          <section className="ts-card p-4 space-y-3.5">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-[#161614]">Link Aset (Drive / Canva / Figma)</h3>
+              <p className="text-xs font-medium text-[#52524C] mt-0.5">
+                Simpan tautan file mentah atau final tanpa membebani kuota Firebase.
+              </p>
+            </div>
+
+            <form onSubmit={handleAddAssetLink} className="ts-card-soft p-3.5 space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  className="ts-input"
+                  placeholder="Nama aset (contoh: Footage Mentah Gayo)"
+                  value={assetLabel}
+                  onChange={(e) => setAssetLabel(e.target.value)}
+                  required
+                />
+                <input
+                  className="ts-input"
+                  placeholder="Link Drive / Canva / Figma (https://...)"
+                  value={assetUrl}
+                  onChange={(e) => setAssetUrl(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <select className="ts-input" value={assetType} onChange={(e) => setAssetType(e.target.value as ContentAssetLink["assetType"])}>
+                  <option value="Video">Video</option>
+                  <option value="Gambar">Gambar</option>
+                  <option value="Canva / Desain">Canva / Desain</option>
+                  <option value="Audio">Audio</option>
+                  <option value="Dokumen">Dokumen</option>
+                </select>
+                <select className="ts-input" value={assetStage} onChange={(e) => setAssetStage(e.target.value as ContentAssetLink["stage"])}>
+                  <option value="Draft">Draft</option>
+                  <option value="Final">Final</option>
+                </select>
+                <input
+                  className="ts-input col-span-2 sm:col-span-1"
+                  placeholder="Catatan (opsional)"
+                  value={assetNote}
+                  onChange={(e) => setAssetNote(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="ts-btn ts-btn-primary h-10 px-4 text-xs cursor-pointer">
+                Simpan Link Aset
+              </button>
+            </form>
+
+            {assets.length > 0 && (
+              <div className="space-y-2">
+                {assets.map((asset) => (
+                  <div key={asset.id} className="ts-card-flat p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                        <span className="ts-tag bg-[#F6F3EB]">{asset.assetType}</span>
+                        <span
+                          className="ts-tag"
+                          style={{ backgroundColor: asset.stage === "Final" ? "#C8E6C3" : "#F6D658" }}
+                        >
+                          {asset.stage}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-black truncate">{asset.label}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <a
+                        href={asset.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ts-btn h-8 px-2.5 bg-[#A5E8F5] text-xs inline-flex items-center gap-1"
+                      >
+                        <span>Buka</span>
+                        <ExternalLink size={11} aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteAsset(asset)}
+                        aria-label={`Hapus aset ${asset.label}`}
+                        className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 size={12} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
-      {/* Tab Link Aset (Google Drive / Canva / Figma) */}
-      {activeTab === "assets" && (
-        <section className="ts-card p-5 space-y-4">
-          <div>
-            <h3 className="text-base font-black text-[#161614]">Link Aset & File</h3>
-            <p className="text-xs font-medium text-[#52524C] mt-0.5">
-              Simpan tautan Google Drive, Canva, atau Figma agar kuota Firebase tetap aman untuk Invoice dan Stok.
-            </p>
-          </div>
-
-          <form onSubmit={handleAddAssetLink} className="ts-card-soft p-4 space-y-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input
-                className="ts-input"
-                placeholder="Nama aset (contoh: Footage Mentah Gayo)"
-                value={assetLabel}
-                onChange={(e) => setAssetLabel(e.target.value)}
-                required
-              />
-              <input
-                className="ts-input"
-                placeholder="Link Drive / Canva / Figma (https://...)"
-                value={assetUrl}
-                onChange={(e) => setAssetUrl(e.target.value)}
-                required
-              />
+      {/* TAB 3: CHECKLIST, KOMENTAR & RIWAYAT */}
+      {activeTab === "checklist" && (
+        <div className="space-y-4">
+          <section className="ts-card p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm sm:text-base font-black text-[#161614]">Checklist Produksi</h3>
+              <span className="ts-tag bg-[#C8E6C3] tabular-nums">{pct}% selesai</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <select className="ts-input" value={assetType} onChange={(e) => setAssetType(e.target.value as ContentAssetLink["assetType"])}>
-                <option value="Video">Video</option>
-                <option value="Gambar">Gambar</option>
-                <option value="Canva / Desain">Canva / Desain</option>
-                <option value="Audio">Audio</option>
-                <option value="Dokumen">Dokumen</option>
-              </select>
-              <select className="ts-input" value={assetStage} onChange={(e) => setAssetStage(e.target.value as ContentAssetLink["stage"])}>
-                <option value="Draft">Draft</option>
-                <option value="Final">Final</option>
-              </select>
-              <input
-                className="ts-input col-span-2 sm:col-span-1"
-                placeholder="Catatan (opsional)"
-                value={assetNote}
-                onChange={(e) => setAssetNote(e.target.value)}
-              />
-            </div>
-            <button type="submit" className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs cursor-pointer">
-              Simpan Link Aset
-            </button>
-          </form>
 
-          {assets.length === 0 ? (
-            <p className="text-xs font-semibold text-[#52524C]">Belum ada link aset.</p>
-          ) : (
-            <div className="space-y-2">
-              {assets.map((asset) => (
-                <div key={asset.id} className="ts-card-flat p-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      <span className="ts-tag bg-[#F6F3EB]">{asset.assetType}</span>
-                      <span
-                        className="ts-tag"
-                        style={{ backgroundColor: asset.stage === "Final" ? "#C8E6C3" : "#F6D658" }}
-                      >
-                        {asset.stage}
-                      </span>
+            <div className="h-3 border-2 border-[#161614] rounded-[3px] bg-[#F6F3EB] overflow-hidden">
+              <div className="h-full bg-[#0B4F19] transition-all duration-300" style={{ width: `${pct}%` }} />
+            </div>
+
+            <form onSubmit={handleAddChecklist} className="flex gap-2">
+              <input
+                className="ts-input flex-1"
+                placeholder="Tambah poin checklist..."
+                value={newChecklistLabel}
+                onChange={(e) => setNewChecklistLabel(e.target.value)}
+              />
+              <button type="submit" className="ts-btn ts-btn-primary px-3.5 text-xs cursor-pointer shrink-0">
+                Tambah
+              </button>
+            </form>
+
+            <div className="space-y-1.5">
+              {selected.checklist.map((item) => (
+                <div
+                  key={item.id}
+                  className="ts-card-flat p-2.5 flex items-center justify-between gap-2"
+                  style={{ backgroundColor: item.done ? "#E9F3E6" : "#FFFFFF" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleChecklist(item.id)}
+                    className="flex items-center gap-2 flex-1 text-left cursor-pointer"
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-[3px] border-2 border-[#161614] inline-flex items-center justify-center shrink-0 ${
+                        item.done ? "bg-[#0B4F19] text-[#F6F3EB]" : "bg-[#FFFFFF]"
+                      }`}
+                    >
+                      {item.done && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                    </span>
+                    <span className={`text-xs sm:text-sm font-bold ${item.done ? "line-through opacity-70" : ""}`}>
+                      {item.label}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteChecklist(item.id)}
+                    aria-label={`Hapus ${item.label}`}
+                    className="ts-btn h-7 w-7 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 size={12} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section className="ts-card p-4 space-y-3">
+              <h3 className="text-sm font-black text-[#161614]">Komentar Tim ({comments.length})</h3>
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                {comments.length === 0 ? (
+                  <p className="text-xs font-semibold text-[#52524C]">Belum ada komentar.</p>
+                ) : (
+                  comments.map((cm) => (
+                    <div key={cm.id} className="ts-card-flat p-2.5 bg-[#FBF9F4]">
+                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className="font-black text-[#0B4F19]">{cm.authorName}</span>
+                        <span className="font-semibold text-[#52524C]">{formatTimestampLabel(cm.createdAt)}</span>
+                      </div>
+                      <p className="text-xs text-[#161614] mt-1 whitespace-pre-line">{cm.body}</p>
                     </div>
-                    <p className="text-sm font-black truncate">{asset.label}</p>
-                    <p className="text-[11px] font-semibold text-[#52524C]">
-                      Oleh {asset.addedByName} · {formatTimestampLabel(asset.createdAt)}
-                      {asset.note ? ` · ${asset.note}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <a
-                      href={asset.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="ts-btn h-9 px-3 bg-[#A5E8F5] text-xs inline-flex items-center gap-1"
-                    >
-                      <span>Buka</span>
-                      <ExternalLink size={12} aria-hidden="true" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteAsset(asset)}
-                      aria-label={`Hapus aset ${asset.label}`}
-                      className="ts-btn h-9 w-9 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+                  ))
+                )}
+              </div>
+              <form onSubmit={handleSendComment} className="flex gap-2">
+                <input
+                  className="ts-input flex-1"
+                  placeholder="Tulis catatan..."
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="ts-btn ts-btn-primary px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Send size={13} aria-hidden="true" />
+                  <span>Kirim</span>
+                </button>
+              </form>
+            </section>
 
-      {/* Tab Komentar */}
-      {activeTab === "comments" && (
-        <section className="ts-card p-5 space-y-4">
-          <h3 className="text-base font-black text-[#161614]">Komentar & Koordinasi Tim</h3>
-          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-            {comments.length === 0 ? (
-              <p className="text-xs font-semibold text-[#52524C]">Belum ada komentar.</p>
-            ) : (
-              comments.map((cm) => (
-                <div key={cm.id} className="ts-card-flat p-3 bg-[#FBF9F4]">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-black text-[#0B4F19]">{cm.authorName}</span>
-                    <span className="font-semibold text-[#52524C]">{formatTimestampLabel(cm.createdAt)}</span>
-                  </div>
-                  <p className="text-sm text-[#161614] mt-1 whitespace-pre-line">{cm.body}</p>
+            <section className="ts-card p-4 space-y-2.5">
+              <h3 className="text-sm font-black text-[#161614]">Riwayat Aktivitas</h3>
+              {contentLogs.length === 0 ? (
+                <p className="text-xs font-semibold text-[#52524C]">Belum ada riwayat.</p>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {contentLogs.map((log) => (
+                    <div key={log.id} className="border-l-2 border-[#0B4F19] pl-2.5 text-xs">
+                      <p className="font-black text-[#161614]">
+                        {log.actorName} <span className="font-semibold text-[#52524C]">({log.action})</span>
+                      </p>
+                      <p className="text-[#42423D] mt-0.5">{log.detail}</p>
+                      <p className="text-[10px] font-bold text-[#52524C]">
+                        {formatTimestampLabel(log.createdAt)}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))
-            )}
+              )}
+            </section>
           </div>
-          <form onSubmit={handleSendComment} className="flex gap-2">
-            <input
-              className="ts-input flex-1"
-              placeholder="Tulis catatan atau revisi..."
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="ts-btn ts-btn-primary px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Send size={14} aria-hidden="true" />
-              <span>Kirim</span>
-            </button>
-          </form>
-        </section>
-      )}
-
-      {/* Tab Riwayat Aktivitas */}
-      {activeTab === "history" && (
-        <section className="ts-card p-5 space-y-3">
-          <h3 className="text-base font-black text-[#161614]">Riwayat Aktivitas Konten</h3>
-          {contentLogs.length === 0 ? (
-            <p className="text-xs font-semibold text-[#52524C]">Belum ada riwayat tercatat.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {contentLogs.map((log) => (
-                <div key={log.id} className="border-l-2 border-[#0B4F19] pl-3 text-xs">
-                  <p className="font-black text-[#161614]">
-                    {log.actorName} <span className="font-semibold text-[#52524C]">({log.action})</span>
-                  </p>
-                  <p className="text-[#42423D] mt-0.5">{log.detail}</p>
-                  <p className="text-[10px] font-bold text-[#52524C] mt-0.5">
-                    {formatTimestampLabel(log.createdAt)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        </div>
       )}
 
       {/* Modal Konfirmasi Hapus Konten */}

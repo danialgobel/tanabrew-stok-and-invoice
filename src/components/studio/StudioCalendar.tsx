@@ -12,23 +12,27 @@ import {
 } from "@/types/studio";
 import { formatStudioDate } from "@/lib/studioService";
 import { PlatformTag, StatusTag } from "./StudioBadges";
+import type { MetaLivePost } from "./StudioMetaLiveCard";
 
 interface StudioCalendarProps {
   contents: StudioContent[];
   variants: ContentVariant[];
   pillars: ContentPillar[];
   members: StudioMember[];
+  metaPosts: MetaLivePost[];
   onOpenContent: (contentId: string) => void;
+  onSelectMetaPost: (post: MetaLivePost) => void;
   onCreateContent: (presetDeadline: string) => void;
 }
 
 interface CalendarEntry {
   id: string;
-  contentId: string;
+  contentId?: string;
+  metaPost?: MetaLivePost;
   title: string;
   date: string;
   time?: string;
-  kind: "deadline" | "publish";
+  kind: "deadline" | "publish" | "ig_live";
   platform?: StudioPlatform;
   status: ContentStatus;
   pillarId: string;
@@ -43,7 +47,9 @@ export const StudioCalendar = ({
   variants,
   pillars,
   members,
+  metaPosts,
   onOpenContent,
+  onSelectMetaPost,
   onCreateContent,
 }: StudioCalendarProps) => {
   const [view, setView] = useState<"month" | "week" | "list">("month");
@@ -104,6 +110,23 @@ export const StudioCalendar = ({
       }
     }
 
+    for (const p of metaPosts) {
+      if (p.recordedAt) {
+        list.push({
+          id: `ig-${p.id}`,
+          metaPost: p,
+          title: p.title,
+          date: p.recordedAt,
+          time: p.timestamp && p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "",
+          kind: "ig_live",
+          platform: "instagram",
+          status: "Tayang",
+          pillarId: "",
+          picUids: [],
+        });
+      }
+    }
+
     return list.filter((e) => {
       if (filterPlatform !== "all" && e.platform !== filterPlatform) return false;
       if (filterStatus !== "all" && e.status !== filterStatus) return false;
@@ -111,7 +134,15 @@ export const StudioCalendar = ({
       if (filterMember !== "all" && !e.picUids.includes(filterMember)) return false;
       return true;
     });
-  }, [contents, variants, filterPlatform, filterStatus, filterPillar, filterMember]);
+  }, [contents, variants, metaPosts, filterPlatform, filterStatus, filterPillar, filterMember]);
+
+  const handleOpenEntry = (en: CalendarEntry) => {
+    if (en.metaPost) {
+      onSelectMetaPost(en.metaPost);
+    } else if (en.contentId) {
+      onOpenContent(en.contentId);
+    }
+  };
 
   const byDate = useMemo(() => {
     const map: Record<string, CalendarEntry[]> = {};
@@ -243,15 +274,19 @@ export const StudioCalendar = ({
           </select>
         </div>
 
-        {/* Legenda pembeda Deadline vs Tayang */}
+        {/* Legenda pembeda Deadline vs Rencana vs IG Live */}
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[#42423D]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-3 border border-[#161614] bg-[#F3C1C1] inline-block" />
             Batas Produksi
           </span>
           <span className="inline-flex items-center gap-1.5">
+            <span className="h-3 w-3 border border-[#161614] bg-[#F6D658] inline-block" />
+            Jadwal Rencana
+          </span>
+          <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-3 border border-[#161614] bg-[#C8E6C3] inline-block" />
-            Tanggal Tayang
+            IG Sudah Tayang
           </span>
         </div>
       </div>
@@ -293,12 +328,12 @@ export const StudioCalendar = ({
                           backgroundColor:
                             en.kind === "deadline"
                               ? "#F3C1C1"
-                              : en.platform
-                                ? PLATFORM_META[en.platform].bg
-                                : "#C8E6C3",
+                              : en.kind === "ig_live"
+                                ? "#C8E6C3"
+                                : "#F6D658",
                         }}
                       >
-                        {en.kind === "deadline" ? "DL: " : ""}
+                        {en.kind === "deadline" ? "DL: " : en.kind === "ig_live" ? "IG: " : ""}
                         {en.title}
                       </div>
                     ))}
@@ -315,9 +350,9 @@ export const StudioCalendar = ({
                           backgroundColor:
                             en.kind === "deadline"
                               ? "#F3C1C1"
-                              : en.platform
-                                ? PLATFORM_META[en.platform].bg
-                                : "#C8E6C3",
+                              : en.kind === "ig_live"
+                                ? "#C8E6C3"
+                                : "#F6D658",
                         }}
                       />
                     ))}
@@ -347,19 +382,23 @@ export const StudioCalendar = ({
                     <button
                       key={en.id}
                       type="button"
-                      onClick={() => onOpenContent(en.contentId)}
+                      onClick={() => handleOpenEntry(en)}
                       className="w-full p-1.5 border border-[#161614] rounded-[3px] text-left cursor-pointer"
                       style={{
                         backgroundColor:
                           en.kind === "deadline"
                             ? "#F3C1C1"
-                            : en.platform
-                              ? PLATFORM_META[en.platform].bg
-                              : "#C8E6C3",
+                            : en.kind === "ig_live"
+                              ? "#C8E6C3"
+                              : "#F6D658",
                       }}
                     >
                       <p className="text-[9px] font-black uppercase">
-                        {en.kind === "deadline" ? "Batas Produksi" : en.time || "Tayang"}
+                        {en.kind === "deadline"
+                          ? "Batas Produksi"
+                          : en.kind === "ig_live"
+                            ? "IG Tayang"
+                            : en.time || "Rencana"}
                       </p>
                       <p className="text-[11px] font-black truncate">{en.title}</p>
                     </button>
@@ -386,16 +425,27 @@ export const StudioCalendar = ({
                 <button
                   key={en.id}
                   type="button"
-                  onClick={() => onOpenContent(en.contentId)}
+                  onClick={() => handleOpenEntry(en)}
                   className="ts-card-flat w-full p-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-[#FBF9F4] cursor-pointer"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
                       <span
                         className="ts-tag"
-                        style={{ backgroundColor: en.kind === "deadline" ? "#F3C1C1" : "#C8E6C3" }}
+                        style={{
+                          backgroundColor:
+                            en.kind === "deadline"
+                              ? "#F3C1C1"
+                              : en.kind === "ig_live"
+                                ? "#C8E6C3"
+                                : "#F6D658",
+                        }}
                       >
-                        {en.kind === "deadline" ? "Batas Produksi" : "Tayang"}
+                        {en.kind === "deadline"
+                          ? "Batas Produksi"
+                          : en.kind === "ig_live"
+                            ? "IG Tayang"
+                            : "Rencana"}
                       </span>
                       {en.platform && <PlatformTag platform={en.platform} compact />}
                       <StatusTag status={en.status} />
@@ -438,16 +488,27 @@ export const StudioCalendar = ({
                 <button
                   key={en.id}
                   type="button"
-                  onClick={() => onOpenContent(en.contentId)}
+                  onClick={() => handleOpenEntry(en)}
                   className="ts-card-flat w-full p-3 flex items-center justify-between gap-2 text-left bg-[#FFFFFF] cursor-pointer"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap gap-1.5 mb-1">
                       <span
                         className="ts-tag"
-                        style={{ backgroundColor: en.kind === "deadline" ? "#F3C1C1" : "#C8E6C3" }}
+                        style={{
+                          backgroundColor:
+                            en.kind === "deadline"
+                              ? "#F3C1C1"
+                              : en.kind === "ig_live"
+                                ? "#C8E6C3"
+                                : "#F6D658",
+                        }}
                       >
-                        {en.kind === "deadline" ? "Batas Produksi" : "Tayang"}
+                        {en.kind === "deadline"
+                          ? "Batas Produksi"
+                          : en.kind === "ig_live"
+                            ? "IG Tayang"
+                            : "Rencana"}
                       </span>
                       {en.platform && <PlatformTag platform={en.platform} compact />}
                       <StatusTag status={en.status} />

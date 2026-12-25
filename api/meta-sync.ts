@@ -95,6 +95,92 @@ const deriveFormat = (mediaType?: string, productType?: string): string => {
   return "Feed Foto";
 };
 
+interface DailyInsightPoint {
+  date: string;
+  label: string;
+  reach: number;
+  views: number;
+}
+
+async function fetchDailyAccountInsights(
+  igUserId: string,
+  accessToken: string,
+  days = 14
+): Promise<DailyInsightPoint[]> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const sinceSec = nowSec - days * 24 * 60 * 60;
+
+  const map = new Map<string, { reach: number; views: number }>();
+
+  // Tarik reach harian (period=day)
+  try {
+    const reachUrl = `${GRAPH_BASE}/${encodeURIComponent(
+      igUserId
+    )}/insights?metric=reach&period=day&since=${sinceSec}&until=${nowSec}&access_token=${encodeURIComponent(
+      accessToken
+    )}`;
+    const res = await fetch(reachUrl);
+    if (res.ok) {
+      const json: any = await res.json().catch(() => ({}));
+      const series = Array.isArray(json?.data) ? json.data : [];
+      for (const metricObj of series) {
+        if (metricObj?.name === "reach" && Array.isArray(metricObj?.values)) {
+          for (const v of metricObj.values) {
+            const iso = String(v?.end_time || "").slice(0, 10);
+            if (!iso) continue;
+            const cur = map.get(iso) || { reach: 0, views: 0 };
+            cur.reach = safeNum(v?.value);
+            map.set(iso, cur);
+          }
+        }
+      }
+    }
+  } catch {
+    // Abaikan jika gagal — fallback tetap aman
+  }
+
+  // Tarik views harian (period=day, tersedia di v22+)
+  try {
+    const viewsUrl = `${GRAPH_BASE}/${encodeURIComponent(
+      igUserId
+    )}/insights?metric=views&period=day&since=${sinceSec}&until=${nowSec}&access_token=${encodeURIComponent(
+      accessToken
+    )}`;
+    const res = await fetch(viewsUrl);
+    if (res.ok) {
+      const json: any = await res.json().catch(() => ({}));
+      const series = Array.isArray(json?.data) ? json.data : [];
+      for (const metricObj of series) {
+        if (metricObj?.name === "views" && Array.isArray(metricObj?.values)) {
+          for (const v of metricObj.values) {
+            const iso = String(v?.end_time || "").slice(0, 10);
+            if (!iso) continue;
+            const cur = map.get(iso) || { reach: 0, views: 0 };
+            cur.views = safeNum(v?.value);
+            map.set(iso, cur);
+          }
+        }
+      }
+    }
+  } catch {
+    // Abaikan jika akun belum mengembalikan views time-series
+  }
+
+  const formatter = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
+  return Array.from(map.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, val]) => {
+      const [y, m, d] = date.split("-").map(Number);
+      const label = y && m && d ? formatter.format(new Date(y, m - 1, d)) : date;
+      return {
+        date,
+        label,
+        reach: val.reach,
+        views: val.views,
+      };
+    });
+}
+
 async function fetchMediaInsights(
   mediaId: string,
   accessToken: string
@@ -176,7 +262,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       accessToken
     )}`;
 
-    const [profileRes, mediaRes] = await Promise.all([fetch(profileUrl), fetch(mediaUrl)]);
+    const [profileRes, mediaRes, dailyInsights] = await Promise.all([
+      fetch(profileUrl),
+      fetch(mediaUrl),
+      fetchDailyAccountInsights(igUserId, accessToken, 14),
+    ]);
 
     if (!profileRes.ok) {
       return res.status(502).json({
@@ -248,6 +338,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         profilePictureUrl: String(profile.profile_picture_url || ""),
       },
       insightsAvailable,
+      dailyInsights,
       syncedAt: new Date().toISOString(),
       posts,
     });

@@ -259,7 +259,7 @@ export const StudioSettings = ({
       <section className="ts-card p-5 space-y-2.5 bg-[#FBF9F4]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-black text-[#161614]">Integrasi Instagram (Meta API)</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className="ts-tag"
               style={{ backgroundColor: metaLive.connected ? "#C8E6C3" : "#E2DFD7" }}
@@ -268,6 +268,14 @@ export const StudioSettings = ({
                 ? `Terhubung (@${metaLive.account?.username || "instagram"})`
                 : "Belum Terhubung"}
             </span>
+            {metaLive.connected && (
+              <span
+                className="ts-tag"
+                style={{ backgroundColor: metaLive.insightsAvailable ? "#A5E8F5" : "#F6D658" }}
+              >
+                {metaLive.insightsAvailable ? "Insights: Aktif" : "Insights: Dasar"}
+              </span>
+            )}
             <button
               type="button"
               onClick={onRefreshMeta}

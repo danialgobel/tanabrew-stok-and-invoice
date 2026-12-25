@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ExternalLink, Grid, List, Search } from "lucide-react";
+import { ExternalLink, Eye, Grid, Heart, List, Search } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   PLATFORM_META,
@@ -11,22 +11,29 @@ import {
   type StudioPlatform,
 } from "@/types/studio";
 import { formatStudioDate } from "@/lib/studioService";
-import { PlatformTag, StatusTag } from "./StudioBadges";
+import { PlatformTag, StatusTag, StudioPlatformIcon } from "./StudioBadges";
+import type { MetaLivePost } from "./StudioMetaLiveCard";
 
 interface StudioLibraryProps {
   contents: StudioContent[];
   variants: ContentVariant[];
   pillars: ContentPillar[];
   campaigns: StudioCampaign[];
+  metaPosts: MetaLivePost[];
   onOpenContent: (contentId: string) => void;
+  onSelectMetaPost: (post: MetaLivePost) => void;
 }
+
+const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
 export const StudioLibrary = ({
   contents,
   variants,
   pillars,
   campaigns,
+  metaPosts,
   onOpenContent,
+  onSelectMetaPost,
 }: StudioLibraryProps) => {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState("");
@@ -49,6 +56,16 @@ export const StudioLibrary = ({
       return true;
     });
   }, [contents, variants, search, filterPlatform, filterCampaign, filterPillar, filterStatus]);
+
+  const filteredMetaPosts = useMemo(() => {
+    if (filterPlatform !== "all" && filterPlatform !== "instagram") return [];
+    if (filterStatus !== "all" && filterStatus !== "Tayang") return [];
+    if (filterCampaign !== "all" || filterPillar !== "all") return [];
+    const q = search.trim().toLowerCase();
+    return metaPosts.filter(
+      (p) => !q || `${p.title} ${p.caption} ${p.format}`.toLowerCase().includes(q)
+    );
+  }, [metaPosts, search, filterPlatform, filterStatus, filterCampaign, filterPillar]);
 
   return (
     <div className="space-y-4">
@@ -115,7 +132,60 @@ export const StudioLibrary = ({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {filteredMetaPosts.length > 0 && (
+        <section className="space-y-2.5">
+          <h2 className="text-xs sm:text-sm font-black text-[#161614]">
+            Arsip Instagram Live ({filteredMetaPosts.length})
+          </h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {filteredMetaPosts.map((post) => (
+              <button
+                key={post.id}
+                type="button"
+                onClick={() => onSelectMetaPost(post)}
+                className="ts-card overflow-hidden flex flex-col justify-between bg-[#FFFFFF] text-left hover:bg-[#FBF9F4] cursor-pointer"
+              >
+                <div className="relative aspect-[4/5] max-h-[145px] w-full bg-[#E6E1D6] border-b-2 border-[#161614] overflow-hidden">
+                  {post.thumbnailUrl ? (
+                    <img
+                      src={post.thumbnailUrl}
+                      alt={post.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-[#52524C]">
+                      <StudioPlatformIcon platform="instagram" size={22} />
+                    </div>
+                  )}
+                  <span className="absolute top-1.5 left-1.5 ts-tag bg-[#FFFFFF]/95 text-[9px] py-0.5 px-1.5">
+                    {post.format}
+                  </span>
+                </div>
+                <div className="p-2 space-y-1">
+                  <p className="text-[11px] sm:text-xs font-black text-[#161614] line-clamp-1">
+                    {post.title}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-extrabold text-[#161614] tabular-nums">
+                    {post.views > 0 && (
+                      <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
+                        <Eye size={10} aria-hidden="true" />
+                        {fmt(post.views)}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-0.5">
+                      <Heart size={10} className="text-[#B91C1C]" aria-hidden="true" />
+                      {fmt(post.likes)}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {filtered.length === 0 && filteredMetaPosts.length === 0 ? (
         <div className="ts-card p-10 text-center bg-[#FBF9F4]">
           <p className="text-base font-black">Arsip masih kosong</p>
           <p className="text-xs text-[#52524C] mt-1">Konten yang dibuat atau sudah tayang akan muncul di sini.</p>
