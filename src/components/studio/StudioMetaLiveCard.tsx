@@ -49,12 +49,19 @@ export interface MetaLiveState {
 
 interface StudioMetaLiveCardProps {
   meta: MetaLiveState;
+  postLimit: 12 | 24;
+  onChangeLimit: (limit: 12 | 24) => void;
   onSelectPost: (post: MetaLivePost) => void;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
-export const StudioMetaLiveCard = ({ meta, onSelectPost }: StudioMetaLiveCardProps) => {
+export const StudioMetaLiveCard = ({
+  meta,
+  postLimit,
+  onChangeLimit,
+  onSelectPost,
+}: StudioMetaLiveCardProps) => {
   const [sortBy, setSortBy] = useState<"views" | "likes" | "latest">(
     meta.insightsAvailable ? "views" : "likes"
   );
@@ -110,6 +117,14 @@ export const StudioMetaLiveCard = ({ meta, onSelectPost }: StudioMetaLiveCardPro
             }`}
           >
             Terbaru
+          </button>
+          <button
+            type="button"
+            disabled={meta.loading}
+            onClick={() => onChangeLimit(postLimit === 12 ? 24 : 12)}
+            className="ts-btn h-7 px-2 text-[10px] bg-[#F6F3EB] cursor-pointer disabled:opacity-60"
+          >
+            {postLimit === 12 ? "Muat 24" : "12 Post"}
           </button>
         </div>
       </div>

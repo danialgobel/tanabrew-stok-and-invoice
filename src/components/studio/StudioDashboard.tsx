@@ -35,6 +35,8 @@ interface StudioDashboardProps {
   records: ContentPerformance[];
   logs: ContentActivityLog[];
   metaLive: MetaLiveState;
+  postLimit: 12 | 24;
+  onChangePostLimit: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
   onOpenContent: (contentId: string) => void;
@@ -54,6 +56,8 @@ export const StudioDashboard = ({
   records,
   logs,
   metaLive,
+  postLimit,
+  onChangePostLimit,
   onRefreshMeta,
   onSelectMetaPost,
   onOpenContent,
@@ -369,7 +373,12 @@ export const StudioDashboard = ({
       )}
 
       {/* ZONA 3: Galeri Postingan Live Ringkas */}
-      <StudioMetaLiveCard meta={metaLive} onSelectPost={onSelectMetaPost} />
+      <StudioMetaLiveCard
+        meta={metaLive}
+        postLimit={postLimit}
+        onChangeLimit={onChangePostLimit}
+        onSelectPost={onSelectMetaPost}
+      />
 
       {/* ZONA 4: Operasional Produksi Ringkas */}
       <section className="space-y-2.5" aria-label="Ringkasan produksi konten">
@@ -494,7 +503,7 @@ export const StudioDashboard = ({
                 </div>
                 <div className="ts-card-flat p-2 bg-[#F6D658]">
                   <p className="text-base font-black tabular-nums">{unassignedContents.length}</p>
-                  <p className="text-[9px] font-extrabold uppercase">Tanpa PIC</p>
+                  <p className="text-[9px] font-extrabold uppercase">Belum Ada Petugas</p>
                 </div>
                 <div className="ts-card-flat p-2 bg-[#E6E1D6]">
                   <p className="text-base font-black tabular-nums">{unscheduledContents.length}</p>

@@ -124,12 +124,14 @@ const ContentPlanner = () => {
     dailyInsights: [],
     posts: [],
   });
+  const [metaPostLimit, setMetaPostLimit] = useState<12 | 24>(12);
   const [selectedMetaPost, setSelectedMetaPost] = useState<MetaLivePost | null>(null);
 
-  const fetchMetaLive = useCallback(async () => {
+  const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24) => {
+    const targetLimit = limitOverride ?? metaPostLimit;
     setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
     try {
-      const res = await studioAuthFetch("/api/meta-sync?limit=12");
+      const res = await studioAuthFetch(`/api/meta-sync?limit=${targetLimit}`);
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.connected) {
         setMetaLive({
@@ -161,7 +163,7 @@ const ContentPlanner = () => {
         posts: [],
       });
     }
-  }, []);
+  }, [metaPostLimit]);
 
   const notify = useCallback(
     (title: string, description?: string) => {
@@ -676,6 +678,11 @@ const ContentPlanner = () => {
               records={performance}
               logs={logs}
               metaLive={metaLive}
+              postLimit={metaPostLimit}
+              onChangePostLimit={(nextLimit) => {
+                setMetaPostLimit(nextLimit);
+                void fetchMetaLive(nextLimit);
+              }}
               onRefreshMeta={() => void fetchMetaLive()}
               onSelectMetaPost={setSelectedMetaPost}
               onOpenContent={openContent}
@@ -788,6 +795,11 @@ const ContentPlanner = () => {
               campaigns={campaigns}
               contents={contents}
               metaLive={metaLive}
+              postLimit={metaPostLimit}
+              onChangePostLimit={(nextLimit) => {
+                setMetaPostLimit(nextLimit);
+                void fetchMetaLive(nextLimit);
+              }}
               onRefreshMeta={() => void fetchMetaLive()}
               onSavePillars={handleSavePillars}
               onCreateCampaign={handleCreateCampaign}

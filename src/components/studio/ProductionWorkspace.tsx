@@ -378,17 +378,17 @@ export const ProductionWorkspace = ({
     };
     const roleLabel =
       roleKey === "planner"
-        ? "Planner"
+        ? "Konsep & Jadwal"
         : roleKey === "creator"
-          ? "Creator"
+          ? "Ambil Foto / Video"
           : roleKey === "editor"
-            ? "Editor"
-            : "Publisher";
+            ? "Edit Video / Foto"
+            : "Upload & Caption";
     await onUpdateContent(
       selected.id,
       selected.title,
       { assignment: nextAssignment },
-      "PIC diperbarui",
+      "Tugas tim diperbarui",
       `${roleLabel} diatur ke ${name || "kosong"}.`
     );
   };
@@ -488,7 +488,7 @@ export const ProductionWorkspace = ({
       : null;
 
   const subTabs = [
-    { id: "brief", label: "Brief & PIC" },
+    { id: "brief", label: "Brief & Tugas" },
     { id: "platform", label: `Platform & Aset (${contentVariants.length})` },
     { id: "checklist", label: `Checklist & Diskusi (${pct}%)` },
   ] as const;
@@ -702,16 +702,21 @@ export const ProductionWorkspace = ({
             </button>
           </form>
 
-          {/* Penugasan Tim PIC langsung di bawah Brief */}
+          {/* Pembagian Tugas Tim langsung di bawah Brief */}
           <section className="ts-card p-4 space-y-3">
-            <h3 className="text-sm sm:text-base font-black text-[#161614]">Penugasan Tim (PIC)</h3>
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-[#161614]">Yang Ngerjain (Pembagian Tugas)</h3>
+              <p className="text-[11px] font-medium text-[#52524C] mt-0.5">
+                Bebas diisi siapa saja. Satu orang boleh pegang lebih dari satu tugas, atau dikosongkan.
+              </p>
+            </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
               {(
                 [
-                  { key: "planner", label: "Planner", value: selected.assignment.plannerUid },
-                  { key: "creator", label: "Creator", value: selected.assignment.creatorUid },
-                  { key: "editor", label: "Editor", value: selected.assignment.editorUid },
-                  { key: "publisher", label: "Publisher", value: selected.assignment.publisherUid },
+                  { key: "planner", label: "Konsep & Jadwal", value: selected.assignment.plannerUid },
+                  { key: "creator", label: "Ambil Foto / Video", value: selected.assignment.creatorUid },
+                  { key: "editor", label: "Edit Video / Foto", value: selected.assignment.editorUid },
+                  { key: "publisher", label: "Upload & Caption", value: selected.assignment.publisherUid },
                 ] as const
               ).map((role) => (
                 <label key={role.key} className="ts-card-soft p-2.5 space-y-1 text-xs font-black block">

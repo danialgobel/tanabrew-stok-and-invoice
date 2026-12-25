@@ -15,34 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.18.0",
-  versionLabel: "v3.18.0",
+  version: "3.18.1",
+  versionLabel: "v3.18.1",
   releaseDate: "25 Desember 2026",
-  title: "Perombakan Total Dashboard, Grafik Tren Harian & Alur Ringkas Studio",
-  subtitle: "Grafik batang harian Neobrutalism, penyatuan data Instagram Live ke Dashboard/Kalender/Performa/Arsip, pop-up detail postingan, dan penyederhanaan Ruang Produksi menjadi 3 tab",
+  title: "Bahasa Pembagian Tugas Lebih Mudah & Opsi Muat 24 Postingan IG",
+  subtitle: "Mengganti istilah teknis PIC/Planner/Creator/Editor/Publisher ke bahasa sehari-hari yang mudah dipahami serta menambah opsi muat 24 postingan Instagram Live",
   highlights: [
     {
-      title: "Grafik Batang Tren Harian Neobrutalism (7H / 14H)",
-      desc: "Menarik Reach dan Views harian asli dari Meta Graph API dengan sorotan warna kuning pada hari puncak serta indikator tren naik/turun.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    },
-    {
-      title: "Sinkronisasi Otomatis IG Live ke Kalender, Performa & Arsip",
-      desc: "Postingan IG yang sudah tayang otomatis tampil di Kalender (IG Tayang), bisa disinkron 1-klik ke Performa (tampilan kartu ringkas di HP), dan muncul sebagai galeri visual 4:5 di Arsip.",
-      badge: "Fitur",
+      title: "Istilah Pembagian Tugas Ramah Orang Awam",
+      desc: "Mengganti label PIC menjadi Yang Ngerjain / Belum Ada Petugas, serta peran menjadi Konsep & Jadwal, Ambil Foto / Video, Edit Video / Foto, dan Upload & Caption.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Pop-up Detail Postingan & 3 Sub-Tab Ruang Produksi",
-      desc: "Klik kartu postingan membuka modal detail lengkap (Views/Reach/Likes/Comments/Saves/Shares/ER), dan Ruang Produksi dipangkas dari 7 sub-tab menjadi 3 tab ringkas plus tombol 1-klik Lanjut Tahap.",
-      badge: "Peningkatan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Opsi Muat 12 / 24 Postingan Instagram Live",
+      desc: "Menambahkan tombol Muat 24 di Galeri Postingan Live Dashboard agar tim bisa melihat lebih banyak riwayat postingan Instagram secara langsung.",
+      badge: "Fitur",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.18.0",
+    versionLabel: "v3.18.0",
+    releaseDate: "25 Desember 2026",
+    title: "Perombakan Total Dashboard, Grafik Tren Harian & Alur Ringkas Studio",
+    subtitle: "Grafik batang harian Neobrutalism, penyatuan data Instagram Live ke Dashboard/Kalender/Performa/Arsip, pop-up detail postingan, dan penyederhanaan Ruang Produksi menjadi 3 tab",
+    highlights: [
+      {
+        title: "Grafik Batang Tren Harian Neobrutalism (7H / 14H)",
+        desc: "Menarik Reach dan Views harian asli dari Meta Graph API dengan sorotan warna kuning pada hari puncak serta indikator tren naik/turun.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Sinkronisasi Otomatis IG Live ke Kalender, Performa & Arsip",
+        desc: "Postingan IG yang sudah tayang otomatis tampil di Kalender (IG Tayang), bisa disinkron 1-klik ke Performa, dan muncul sebagai galeri visual 4:5 di Arsip.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.17.1",
     versionLabel: "v3.17.1",
