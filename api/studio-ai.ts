@@ -12,22 +12,50 @@ type ApiResponse = {
 };
 
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_MODELS = ["gemini-helium", "gemini-3.5-flash-lite", "gemini-4-hydrogen"];
 const API_REVISION = "2026-05-20";
 
 const PLATFORM_LABEL: Record<string, string> = {
   instagram: "Instagram",
   tiktok: "TikTok",
   threads: "Threads",
+  facebook: "Facebook",
+};
+
+const extractTextFromInteraction = (payload: any): string => {
+  if (typeof payload?.output_text === "string" && payload.output_text.trim()) {
+    return payload.output_text;
+  }
+
+  // Format resmi REST Interactions API (Api-Revision: 2026-05-20): payload.steps[]
+  if (Array.isArray(payload?.steps)) {
+    const modelOutputs = payload.steps.filter((s: any) => s?.type === "model_output");
+    for (let i = modelOutputs.length - 1; i >= 0; i--) {
+      const content = modelOutputs[i]?.content;
+      if (Array.isArray(content)) {
+        const textParts = content
+          .filter((p: any) => p?.type === "text" && typeof p?.text === "string")
+          .map((p: any) => p.text)
+          .join("\n")
+          .trim();
+        if (textParts) return textParts;
+      }
+    }
+  }
+
+  // Fallback legacy outputs[]
+  if (Array.isArray(payload?.outputs)) {
+    for (let i = payload.outputs.length - 1; i >= 0; i--) {
+      const text = payload.outputs[i]?.text;
+      if (typeof text === "string" && text.trim()) return text;
+    }
+  }
+
+  return "";
 };
 
 const parseJsonFromResponse = (payload: any) => {
-  const rawText: string =
-    payload?.output_text ||
-    payload?.outputs?.find?.((o: any) => typeof o?.text === "string")?.text ||
-    payload?.outputs?.[payload.outputs.length - 1]?.text ||
-    "";
-
+  const rawText = extractTextFromInteraction(payload);
   if (!rawText) return null;
 
   try {
@@ -49,25 +77,39 @@ const safeNumber = (v: unknown): number => {
 };
 
 const callGemini = async (apiKey: string, body: Record<string, unknown>) => {
-  const response = await fetch(GEMINI_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-      "Api-Revision": API_REVISION,
-    },
-    body: JSON.stringify({
-      model: GEMINI_MODEL,
-      ...body,
-    }),
-  });
+  let lastError = "Gemini API tidak merespons.";
 
-  if (!response.ok) {
+  for (const model of GEMINI_MODELS) {
+    const response = await fetch(GEMINI_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+        "Api-Revision": API_REVISION,
+      },
+      body: JSON.stringify({
+        model,
+        store: false,
+        ...body,
+      }),
+    });
+
+    if (response.ok) {
+      return response.json();
+    }
+
     const errText = await response.text().catch(() => "");
-    throw new Error(`Gemini API ${response.status}: ${errText.slice(0, 200)}`);
+    lastError = `Gemini API ${response.status} (${model}): ${errText.slice(0, 200)}`;
+
+    // Fallback ke model berikutnya jika model sedang penuh / rate-limited / tidak tersedia sementara
+    if (response.status === 429 || response.status === 503 || response.status === 500 || response.status === 404) {
+      continue;
+    }
+
+    throw new Error(lastError);
   }
 
-  return response.json();
+  throw new Error(lastError);
 };
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
