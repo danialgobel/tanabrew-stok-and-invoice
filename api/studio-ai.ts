@@ -1,3 +1,5 @@
+import type { App } from "firebase-admin/app";
+
 type ApiRequest = {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
@@ -9,6 +11,66 @@ type ApiResponse = {
   setHeader: (name: string, value: string | string[]) => void;
   json: (data: any) => void;
   send: (body: any) => void;
+};
+
+const ALLOWED_ORIGINS = new Set([
+  "https://tanabrew-stok-and-invoice.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+
+const applyCors = (req: ApiRequest, res: ApiResponse) => {
+  const originRaw = req.headers?.origin || req.headers?.Origin;
+  const origin = Array.isArray(originRaw) ? originRaw[0] : originRaw || "";
+  if (
+    ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/tanabrew-stok-and-invoice[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin)
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+};
+
+let adminAppPromise: Promise<App> | null = null;
+const getAdminApp = async (): Promise<App> => {
+  if (!adminAppPromise) {
+    adminAppPromise = (async () => {
+      const { cert, getApps, initializeApp } = await import("firebase-admin/app");
+      const existing = getApps()[0];
+      if (existing) return existing;
+      const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      if (!raw) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON");
+      const sa = JSON.parse(raw);
+      return initializeApp({
+        credential: cert({
+          projectId: sa.project_id || sa.projectId,
+          clientEmail: sa.client_email || sa.clientEmail,
+          privateKey: String(sa.private_key || sa.privateKey || "").replace(/\\n/g, "\n"),
+        }),
+      });
+    })().catch((e) => {
+      adminAppPromise = null;
+      throw e;
+    });
+  }
+  return adminAppPromise;
+};
+
+const verifyBearerToken = async (req: ApiRequest): Promise<boolean> => {
+  const authHeader = req.headers?.authorization || req.headers?.Authorization;
+  const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader || "";
+  const token = raw.replace(/^Bearer\s+/i, "").trim();
+  if (!token) return false;
+  try {
+    const { getAuth } = await import("firebase-admin/auth");
+    const decoded = await getAuth(await getAdminApp()).verifyIdToken(token);
+    return Boolean(decoded?.uid);
+  } catch {
+    return false;
+  }
 };
 
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -113,9 +175,7 @@ const callGemini = async (apiKey: string, body: Record<string, unknown>) => {
 };
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  applyCors(req, res);
 
   if (req.method === "OPTIONS") {
     return res.status(204).send("");
@@ -123,6 +183,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const isAuthorized = await verifyBearerToken(req);
+  if (!isAuthorized) {
+    return res.status(401).json({
+      error: "Autentikasi login Tanabrew diperlukan.",
+      code: "UNAUTHORIZED",
+    });
   }
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -388,8 +456,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   } catch (error: any) {
     console.error("[studio-ai] Error:", error?.message || error);
     return res.status(500).json({
-      error: "Terjadi kendala saat menghubungi Gemini AI.",
-      detail: error?.message || "Unknown error",
+      error: "Terjadi kendala saat menghubungi Gemini AI. Silakan coba beberapa saat lagi.",
     });
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { parseSocialPostUrl } from "@/lib/studioEmbed";
+import { studioAuthFetch } from "@/lib/studioAuthFetch";
 
 interface TikTokMeta {
   title?: string;
@@ -70,7 +71,7 @@ export const StudioPostPreview = ({
 
     let cancelled = false;
     setTikTokLoading(true);
-    fetch("/api/studio-ai", {
+    studioAuthFetch("/api/studio-ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "tiktok-oembed", url: cacheKey }),

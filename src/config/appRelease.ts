@@ -15,28 +15,43 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.17.0",
-  versionLabel: "v3.17.0",
+  version: "3.17.1",
+  versionLabel: "v3.17.1",
   releaseDate: "25 Desember 2026",
-  title: "Integrasi Instagram Live (Meta Graph API) di Tanabrew Studio",
-  subtitle: "Menghubungkan Tanabrew Studio langsung ke Meta Graph API melalui /api/meta-sync untuk menampilkan profil live, thumbnail asli, likes, dan komentar Instagram otomatis",
+  title: "Penguatan Keamanan API Tanabrew Studio & Insights Penuh Instagram",
+  subtitle: "Menambahkan verifikasi Firebase Auth ID Token dan pembatasan CORS pada /api/meta-sync dan /api/studio-ai serta mengaktifkan metrik Views, Reach, Saves, dan Shares Instagram",
   highlights: [
     {
-      title: "Feed Instagram Live di Dashboard Tanabrew Studio",
-      desc: "Menampilkan profil Instagram terhubung (followers & jumlah postingan) serta grid postingan terbaru/likes terbanyak lengkap dengan thumbnail asli dari Meta dan tombol Simpan 1-klik ke Performa.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Proteksi Autentikasi Wajib di Endpoint Serverless Studio",
+      desc: "Endpoint /api/meta-sync dan /api/studio-ai kini memverifikasi Firebase ID Token di sisi server, membatasi origin CORS, dan menyembunyikan detail error mentah agar aman untuk repositori publik.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Endpoint Serverless /api/meta-sync (Slot 12/12 Vercel)",
-      desc: "Mengambil data profil, media, dan insights Instagram secara aman di sisi server menggunakan META_IG_ACCESS_TOKEN dan META_IG_USER_ID dengan cache CDN 2 menit.",
+      title: "Insights Instagram Penuh (Views, Reach, Saves, Shares)",
+      desc: "Token Meta terbaru dengan izin instagram_manage_insights kini aktif di Vercel sehingga angka Views dan Reach postingan langsung terbaca otomatis.",
       badge: "Fitur",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.17.0",
+    versionLabel: "v3.17.0",
+    releaseDate: "25 Desember 2026",
+    title: "Integrasi Instagram Live (Meta Graph API) di Tanabrew Studio",
+    subtitle: "Menghubungkan Tanabrew Studio langsung ke Meta Graph API melalui /api/meta-sync untuk menampilkan profil live, thumbnail asli, likes, dan komentar Instagram otomatis",
+    highlights: [
+      {
+        title: "Feed Instagram Live di Dashboard Tanabrew Studio",
+        desc: "Menampilkan profil Instagram terhubung (followers & jumlah postingan) serta grid postingan terbaru/likes terbanyak lengkap dengan thumbnail asli dari Meta dan tombol Simpan 1-klik ke Performa.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.16.2",
     versionLabel: "v3.16.2",

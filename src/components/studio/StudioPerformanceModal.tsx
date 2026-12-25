@@ -12,6 +12,7 @@ import {
 import { StudioPlatformIcon } from "./StudioBadges";
 import { StudioPostPreview } from "./StudioPostPreview";
 import { triggerHaptic } from "@/lib/haptics";
+import { studioAuthFetch } from "@/lib/studioAuthFetch";
 
 interface StudioPerformanceModalProps {
   open: boolean;
@@ -138,7 +139,7 @@ export const StudioPerformanceModal = ({
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch("/api/studio-ai", {
+      const res = await studioAuthFetch("/api/studio-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

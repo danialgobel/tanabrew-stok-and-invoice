@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import {
   createContentVariant,
   createDefaultChecklist,
@@ -125,7 +126,7 @@ const ContentPlanner = () => {
   const fetchMetaLive = useCallback(async () => {
     setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
     try {
-      const res = await fetch("/api/meta-sync?limit=12");
+      const res = await studioAuthFetch("/api/meta-sync?limit=12");
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.connected) {
         setMetaLive({

@@ -4,6 +4,7 @@ import { Loader2, Plus, Sparkles, X } from "lucide-react";
 import { PLATFORM_META, type StudioPlatform } from "@/types/studio";
 import { StudioPlatformIcon } from "./StudioBadges";
 import { triggerHaptic } from "@/lib/haptics";
+import { studioAuthFetch } from "@/lib/studioAuthFetch";
 
 export interface GeneratedIdeaResult {
   tag: string;
@@ -100,7 +101,7 @@ export const StudioAiModal = ({
           : mode === "brief"
             ? "generate-brief"
             : "generate-caption";
-      const res = await fetch("/api/studio-ai", {
+      const res = await studioAuthFetch("/api/studio-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
