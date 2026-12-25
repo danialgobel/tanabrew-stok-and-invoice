@@ -15,34 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.23.2",
-  versionLabel: "v3.23.2",
+  version: "3.23.3",
+  versionLabel: "v3.23.3",
   releaseDate: "26 Desember 2026",
-  title: "Penyempurnaan Menyeluruh Tanabrew Studio & Penutup Audit Anti-Slop (Gelombang 3)",
-  subtitle: "Menyelesaikan seluruh 28 temuan audit Anti-Slop pada Tanabrew Studio: memperbaiki sticky sidebar, kontras tombol progres & tahan-hapus, error state API/Firestore, layout kalender HP/tablet, keyboard, dan target sentuh",
+  title: "Perbaikan Sticky Sidebar Desktop & Header Tanabrew Studio",
+  subtitle: "Mengganti overflow-x: hidden pada root dokumen menjadi overflow-x: clip dan menambahkan self-start agar sidebar desktop Studio benar-benar menempel penuh dari atas sampai bawah saat halaman di-scroll",
   highlights: [
     {
-      title: "Sticky Sidebar, Kalender HP/Tablet & Filter Dashboard Akurat",
-      desc: "Memperbaiki sticky sidebar dan tinggi 100dvh pada Tanabrew Studio, merapikan kotak kalender bulan di HP dan tampilan minggu di tablet, menghapus area klik mati pada SearchExpand, serta menghubungkan kartu Lewat Batas dan Belum Ada Petugas ke filter produksi nyata.",
+      title: "Sidebar Kiri Tanabrew Studio Kini Benar-Benar Menempel (Sticky)",
+      desc: "Memperbaiki aturan overflow-x global pada html, body, dan #root menjadi overflow-x: clip serta menambah self-start pada sidebar desktop agar seluruh menu kiri dan logo tetap diam penuh di layar saat halaman di-scroll ke bawah tanpa terpotong atau menyisakan ruang kosong di bawah.",
       badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-    },
-    {
-      title: "Kontras AA/AAA, Keyboard Lengkap & Pesan Error Jujur di Studio",
-      desc: "Memperbaiki kontras HoldToConfirmButton dan ButtonToProgress di setiap fase progres, menambah navigasi keyboard di tab/hapus/tabel dan tombol Escape di semua drawer & modal Studio, serta menampilkan error koneksi API/Firestore dan error scan AI dengan indikator merah yang jelas.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
-    },
-    {
-      title: "Target Sentuh Nyaman, Media Anti-CLS & Proteksi Hapus Kampanye",
-      desc: "Menaikkan ukuran tombol aksi dan tautan Studio agar nyaman ditekan di HP, menambahkan dimensi eksplisit pada foto & iframe preview, menambahkan tombol Reset Filter di semua halaman kosong terfilter, serta melindungi aksi hapus kampanye dengan tahan-hapus.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.23.2",
+    versionLabel: "v3.23.2",
+    releaseDate: "26 Desember 2026",
+    title: "Penyempurnaan Menyeluruh Tanabrew Studio & Penutup Audit Anti-Slop (Gelombang 3)",
+    subtitle: "Menyelesaikan seluruh 28 temuan audit Anti-Slop pada Tanabrew Studio: memperbaiki sticky sidebar, kontras tombol progres & tahan-hapus, error state API/Firestore, layout kalender HP/tablet, keyboard, dan target sentuh",
+    highlights: [
+      {
+        title: "Sticky Sidebar, Kalender HP/Tablet & Filter Dashboard Akurat",
+        desc: "Memperbaiki sticky sidebar dan tinggi 100dvh pada Tanabrew Studio, merapikan kotak kalender bulan di HP dan tampilan minggu di tablet, menghapus area klik mati pada SearchExpand, serta menghubungkan kartu Lewat Batas dan Belum Ada Petugas ke filter produksi nyata.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Kontras AA/AAA, Keyboard Lengkap & Pesan Error Jujur di Studio",
+        desc: "Memperbaiki kontras HoldToConfirmButton dan ButtonToProgress di setiap fase progres, menambah navigasi keyboard di tab/hapus/tabel dan tombol Escape di semua drawer & modal Studio, serta menampilkan error koneksi API/Firestore dan error scan AI dengan indikator merah yang jelas.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Target Sentuh Nyaman, Media Anti-CLS & Proteksi Hapus Kampanye",
+        desc: "Menaikkan ukuran tombol aksi dan tautan Studio agar nyaman ditekan di HP, menambahkan dimensi eksplisit pada foto & iframe preview, menambahkan tombol Reset Filter di semua halaman kosong terfilter, serta melindungi aksi hapus kampanye dengan tahan-hapus.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.23.1",
     versionLabel: "v3.23.1",

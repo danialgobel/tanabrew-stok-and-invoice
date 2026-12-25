@@ -66,7 +66,7 @@ export const StudioShell = ({
   return (
     <div className="ts-scope flex min-h-[100dvh] w-full overflow-x-clip">
       {/* Sidebar Desktop Editorial */}
-      <aside className="hidden lg:flex sticky top-0 h-[100dvh] overflow-y-auto w-64 shrink-0 flex-col justify-between gap-4 border-r-2 border-[#161614] bg-[#FFFFFF] p-4">
+      <aside className="hidden lg:flex sticky top-0 self-start h-[100dvh] overflow-y-auto w-64 shrink-0 flex-col justify-between gap-4 border-r-2 border-[#161614] bg-[#FFFFFF] p-4">
         <div className="space-y-4">
           <div className="border-2 border-[#161614] rounded-[4px] bg-[#0B4F19] p-3 shadow-[3px_3px_0px_#161614] flex items-center gap-2.5">
             <img

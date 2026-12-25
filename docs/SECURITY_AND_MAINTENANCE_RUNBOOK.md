@@ -120,6 +120,7 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 | `checkpoint/antislop-w1-v3.23.0` | `v3.23.0` | Audit Anti-Slop Gelombang 1 (`#1-#8, #19 Web App, #20`): rombak `AppUpdateAnnouncementModal` bottom-sheet 1 scroll, bingkai gelap redup halus `StockProductCard`, `Tools.tsx` Dark Mode, fix `ConfirmDialog` & `${waSentToGroup}` `CetakInvoice`, hapus data dummy produksi, perbaikan kontras/klaim/emoji. |
 | `checkpoint/antislop-w2-v3.23.1` | `v3.23.1` | Audit Anti-Slop Gelombang 2 (`#9-#13, #21-#26`) + GPU `BottomSheet`: animasi slide-up/down ala iOS di 15 popup HP, buka zoom HP, base `cursor: pointer` + `:focus-visible`, `Escape` semua modal, keyboard `HoldToConfirmButton`, hapus `backdrop-blur` berlebih, halaman 404 ID. |
 | `checkpoint/antislop-w3-v3.23.2` | `v3.23.2` | Audit Anti-Slop Gelombang 3 (`#14-#18, #19 Studio, #27-#28`, 28/28 selesai): sticky sidebar & 100dvh Studio, hapus area klik mati `SearchExpand`, kontras AA/AAA & keyboard `StudioMotion`, error state API/Firestore & scan AI merah, filter Dashboard nyata, kalender HP/tablet rapi, label form, dimensi media, proteksi hapus kampanye, dan bersih em dash JSDoc. |
+| `checkpoint/hotfix-sticky-v3.23.3` | `v3.23.3` | Hotfix root `overflow-x: clip` pada `html, body, #root` + `self-start` pada sidebar Studio agar `position: sticky` bekerja penuh di desktop & HP. |
 
 > **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
 > ```bash
