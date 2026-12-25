@@ -139,3 +139,56 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 - [x] **Audit Anti-Slop Gelombang 3 (`v3.23.2`, `#14-#18, #19 Studio, #27-#28`, 28/28 `audit-004` Tuntas)**: Seluruh temuan Tanabrew Studio (`StudioShell` sticky/scroll/satu H1, `SearchExpand` area klik, kontras AAA & keyboard `StudioMotion`, error state API/Firestore/scan AI, filter Dashboard nyata, kalender HP/tablet rapi, label form, dimensi media, proteksi hapus kampanye, dan pembersihan em dash JSDoc).
 - [ ] **Tahap 8b / 9 & 10 (Pending)**: Integrasi `PillTabs`/`ExpandableSearch`/`ButtonToProgress` tambahan di Web App utama + pecah file besar `Beranda.tsx`, `Riwayat.tsx`, dan `UpdateStok.tsx` menjadi sub-komponen & modal terpisah.
 - *Catatan Desain Tanabrew Studio*: Rencana redesign Studio ke gaya "Soft Crisp-Line pastel" **ditunda/dibatalkan** agar panggung thumbnail tetap lega; Tanabrew Studio tetap menggunakan tema **Neobrutalism Editorial** (`#0B4F19` + `#F6F3EB`).
+
+---
+
+## 6. Rencana Update & Optimasi Berikutnya (Hasil Audit Teknis `v3.24.0`, 26 Des 2026)
+
+Catatan jujur dan terverifikasi dari pemindaian kode produksi `v3.24.0` untuk dieksekusi bertahap mulai besok (pakai prinsip Ponytail + titik balik Git di setiap tahap).
+
+### Prioritas Tinggi (P1: Keamanan, Kuota Firestore & Stabilitas Bisnis)
+
+- [ ] **P1.1 Batasi Query `invoices` Tanpa `limit()` di `src/pages/Riwayat.tsx:731`**
+  - Masalah: Saat menarik laporan/ekspor di baris `L731`, masih ada `getDocs(collection(db, "invoices"))` tanpa batas. Jika riwayat invoice menumpuk ribuan dokumen di tahun berikutnya, 1 kali ekspor bisa menyedot ribuan Firestore reads sekaligus.
+  - Rencana perbaikan: Tambahkan filter rentang tanggal (`where("created_at", ">=", ...)`) atau paginasi batch terkendali + konfirmasi jumlah periode sebelum menarik data penuh.
+
+- [ ] **P1.2 Kunci CORS & Redam Spam Write di `api/visitor-event.ts`**
+  - Masalah: `api/visitor-event.ts` masih memakai `Access-Control-Allow-Origin: *`, rate-limit hanya in-memory `Map()` (reset setiap cold start serverless), dan setiap hit menulis dokumen baru ke `activity_logs` (koleksi terbesar saat ini: 1.506 dokumen).
+  - Rencana perbaikan: Kunci CORS ke daftar origin resmi Tanabrew (sama seperti `api/public-store.ts`), dan hentikan/batasi penulisan `VISIT_WEB` rutin ke `activity_logs` agar kuota Spark Plan makin awet.
+
+- [ ] **P1.3 Tambah Unit Test Alur Kritis Uang & Stok**
+  - Masalah: Saat ini ada 9 file test (40 test), tetapi perhitungan subtotal/diskon/kembalian kasir, penomoran faktur `invoiceNumber.ts`, logika potong/transfer stok Jogja-Lombok, dan validasi input endpoint `api/` belum punya unit test.
+  - Rencana perbaikan: Tambah test ringkas untuk `invoiceNumber.ts`, kalkulasi nominal & status pelunasan invoice, serta helper validasi backend agar setiap update ke depan aman dari bug hitung uang/stok.
+
+- [ ] **P1.4 Sinkronisasi Build Native Android / iOS (`npx cap sync`)**
+  - Masalah: Folder `android/` dan `ios/` terakhir disinkronkan pada 10 September 2026 (`ec67a72`), tertinggal jauh dari seluruh update `v3.21.1` sampai `v3.24.0`.
+  - Rencana perbaikan: Jalankan `npm run build` lalu `npx cap sync`, kemudian build ulang APK/iOS saat semua tes web dirasa mantap.
+
+### Prioritas Menengah (P2: Bersihkan Bloat, Pecah File Raksasa & Kecepatan HP)
+
+- [ ] **P2.1 Hapus 45 Komponen Template `src/components/ui/` & Dependensi npm Mati**
+  - Temuan terverifikasi: Dari 49 file di `src/components/ui/`, **45 file tidak pernah dipakai** oleh halaman/komponen mana pun (`carousel`, `command`, `drawer`, `input-otp`, `menubar`, `navigation-menu`, `resizable`, `sidebar`, `sonner`, `vaul`, dll.), bersama paket `html2canvas` (`used=False`) dan ~25 paket `@radix-ui/*` bawaan template awal.
+  - Manfaat: Build Vercel dan `npm install` jauh lebih cepat, permukaan celah keamanan pihak ketiga turun drastis, dan AI tidak buang token memindai puluhan file mati.
+
+- [ ] **P2.2 Pecah File Raksasa (*God Components* > 1.000 Baris, Tahap 9-10)**
+  - File terbesar saat ini: `Beranda.tsx` (2.808 baris), `Riwayat.tsx` (2.401), `api/cron-dispatcher.ts` (1.997), `UpdateStok.tsx` (1.781), `GodMode.tsx` (1.779), `api/meta-sync.ts` (1.531), `ProductionWorkspace.tsx` (1.425), `ContentPlanner.tsx` (1.268), `StudioDashboard.tsx` (1.181), `Akun.tsx` (1.050), `CetakInvoice.tsx` (1.003).
+  - Rencana perbaikan: Mulai dari memisahkan modal-modal mandiri di `Beranda.tsx`, `Riwayat.tsx`, dan `UpdateStok.tsx` ke folder sub-komponen agar edit di masa depan lebih cepat, minim regresi, dan hemat token AI. *(Catatan: untuk file `api/`, dilarang menambah file baru di dalam `api/` karena slot Vercel 12/12 penuh; jika ingin memecah helper server, taruh di luar `api/`, misal `server-lib/`.)*
+
+- [ ] **P2.3 Lazy-Load Generator PDF (`vendor-pdf` 618 KB & `WhatsAppFallbackModal` 200 KB)**
+  - Masalah: `WhatsAppFallbackModal.tsx` meng-import `invoicePdfGenerator` secara statis sehingga menarik `jspdf` ke chunk modal (200 KB) dan membuat `vendor-pdf` 618 KB muncul peringatan ukuran di Vite.
+  - Rencana perbaikan: Ubah ke dynamic `import("@/lib/invoicePdfGenerator")` hanya ketika user benar-benar menekan *Unduh PDF* atau *Kirim WA*, agar muat awal di HP sinyal pelan makin ringan.
+
+- [ ] **P2.4 Rapikan 304 Error ESLint (`206` Tipe `any` Eksplisit & Blok `catch {}` Kosong)**
+  - Temuan terverifikasi: `tsc` sudah 0 error, tetapi `npm run lint` masih mencatat 332 temuan (304 error, 28 warning), mayoritas dari `206` pemakaian `any` dan blok `catch {}` kosong.
+  - Rencana perbaikan: Bereskan bertahap per modul (prioritas `CetakInvoice`, `Riwayat`, `UpdateStok`, `Beranda`) agar bug typo properti Firestore tertangkap sejak compile.
+
+### Prioritas Rendah (P3: Poles Lanjutan & Kebersihan Jangka Panjang)
+
+- [ ] **P3.1 Arsipkan Riwayat Rilis Lama dari `src/config/appRelease.ts` (1.063 Baris)**
+  - Saat ini seluruh riwayat rilis lama ikut masuk ke bundle JS awal. Cukup simpan 6-8 rilis terbaru di `appRelease.ts` dan pindahkan arsip lama ke `docs/CHANGELOG_ARCHIVE.md`.
+
+- [ ] **P3.2 Seragamkan Micro-Interaction di Web App Utama (Tahap 8b)**
+  - Terapkan `PillTabs` / `ExpandableSearch` secara selektif di halaman Web App utama (`Riwayat`, `UpdateStok`, `PesananWeb`) jika ingin rasa interaksi 100% seragam dengan Tanabrew Studio.
+
+- [ ] **P3.3 Tugas Manual Berkala (Non-Kode)**
+  - Pindahkan backup JSON ke Google Drive pribadi, tes 1x daemon WA kasir, upgrade token Instagram ke **System User Token (Never Expires)** sebelum ~23 Feb 2027, dan bersihkan `activity_logs` > 90 hari tiap awal bulan.
