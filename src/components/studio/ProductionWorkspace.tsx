@@ -44,6 +44,7 @@ import {
 import type { ContentActivityLog } from "@/types/studio";
 import { PlatformTag, PriorityTag, StatusTag, StudioPlatformIcon, contentStatusColor } from "./StudioBadges";
 import { StudioPostPreview } from "./StudioPostPreview";
+import { HoldToConfirmButton, SearchExpand, TabPillGlide } from "./StudioMotion";
 import { triggerHaptic } from "@/lib/haptics";
 
 interface ProductionWorkspaceProps {
@@ -101,6 +102,7 @@ export const ProductionWorkspace = ({
   const [newTitle, setNewTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist">("brief");
   const [showOptionalBrief, setShowOptionalBrief] = useState(false);
 
@@ -223,23 +225,16 @@ export const ProductionWorkspace = ({
         </form>
 
         {contents.length > 0 && (
-          <div className="ts-card p-3 flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#52524C]"
-                aria-hidden="true"
-              />
-              <input
-                className="ts-input pl-9"
-                placeholder="Cari judul konten, pilar, atau kampanye..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
+          <div className="ts-card p-3 flex flex-wrap items-center gap-2">
+            <SearchExpand
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Cari judul konten, pilar, atau kampanye..."
+              className="flex-1 min-w-[200px]"
+            />
             <select
               aria-label="Filter status produksi"
-              className="ts-input sm:w-48"
+              className="ts-input sm:w-44"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as "all" | ContentStatus)}
             >
@@ -248,6 +243,15 @@ export const ProductionWorkspace = ({
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
+            <TabPillGlide
+              size="md"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: "cards", label: "Kartu" },
+                { value: "table", label: "Tabel" },
+              ]}
+            />
           </div>
         )}
 
@@ -261,6 +265,57 @@ export const ProductionWorkspace = ({
                 ? "Buat konten baru di atas atau konversi dari Bank Ide."
                 : "Coba ubah kata kunci atau filter status."}
             </p>
+          </div>
+        ) : viewMode === "table" ? (
+          <div className="ts-card overflow-x-auto bg-[#FFFFFF]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b-2 border-[#161614] bg-[#FBF9F4] text-[10px] font-black uppercase text-[#42423D]">
+                  <th className="p-2.5">Konten</th>
+                  <th className="p-2.5">Status</th>
+                  <th className="p-2.5">Batas</th>
+                  <th className="p-2.5">Platform</th>
+                  <th className="p-2.5 text-right">Progres</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredContents.map((c) => {
+                  const pct = checklistCompletionPercent(c.checklist);
+                  const vars = variants.filter((v) => v.contentId === c.id);
+                  return (
+                    <tr
+                      key={c.id}
+                      onClick={() => {
+                        triggerHaptic(8);
+                        onSelectContent(c.id);
+                      }}
+                      className="border-b border-[#161614]/15 hover:bg-[#FBF9F4] cursor-pointer"
+                    >
+                      <td className="p-2.5 font-black text-[#161614] max-w-[240px]">
+                        <p className="truncate">{c.title}</p>
+                        <p className="text-[10px] font-bold text-[#0B4F19]">{c.pillarName || "Umum"}</p>
+                      </td>
+                      <td className="p-2.5 whitespace-nowrap">
+                        <StatusTag status={c.status} />
+                      </td>
+                      <td className="p-2.5 font-semibold text-[#52524C] whitespace-nowrap tabular-nums">
+                        {formatStudioDate(c.productionDeadline)}
+                      </td>
+                      <td className="p-2.5">
+                        <div className="flex flex-wrap gap-1">
+                          {vars.length > 0 ? (
+                            vars.map((v) => <PlatformTag key={v.id} platform={v.platform} compact />)
+                          ) : (
+                            <span className="text-[10px] font-semibold text-[#52524C]">-</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-2.5 text-right font-black tabular-nums">{pct}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -557,32 +612,26 @@ export const ProductionWorkspace = ({
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(selected)}
-            aria-label="Hapus konten"
-            className="ts-btn h-9 w-9 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+          <HoldToConfirmButton
+            onConfirm={() => void onDeleteContent(selected)}
+            label="Hapus"
+            holdingLabel="Tahan..."
+            durationMs={850}
+            className="h-9 px-2.5 text-xs bg-[#F3C1C1]"
           >
-            <Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />
-          </button>
+            <Trash2 size={13} strokeWidth={2.4} aria-hidden="true" />
+          </HoldToConfirmButton>
         </div>
       </div>
 
-      {/* 3 Sub Tabs Ringkas */}
-      <div className="grid grid-cols-3 gap-2">
-        {subTabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setActiveTab(t.id)}
-            className={`ts-btn min-h-[40px] px-2.5 text-[11px] sm:text-xs truncate cursor-pointer ${
-              activeTab === t.id ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* 3 Sub Tabs Ringkas dengan TabPillGlide */}
+      <TabPillGlide
+        size="md"
+        className="w-full"
+        value={activeTab}
+        onChange={setActiveTab}
+        options={subTabs.map((t) => ({ value: t.id, label: t.label }))}
+      />
 
       {/* TAB 1: BRIEF & PIC */}
       {activeTab === "brief" && (

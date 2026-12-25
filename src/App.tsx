@@ -33,6 +33,8 @@ import PriceListManagerModal from "@/components/PriceListManagerModal";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
 import WebOrderLiveNotifier from "@/components/WebOrderLiveNotifier";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { initTheme } from "@/lib/themeUtils";
 import { Analytics } from "@vercel/analytics/react";
 
 const ProtectedPage = ({ children }: { children: ReactNode }) => (
@@ -50,6 +52,10 @@ const AppRoutes = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return typeof window !== "undefined" && localStorage.getItem("tanabrew_sidebar_collapsed") === "true";
   });
+
+  useEffect(() => {
+    initTheme();
+  }, []);
 
   useEffect(() => {
     const handleSidebarChange = (e: CustomEvent<{ collapsed: boolean }>) => {
@@ -103,6 +109,11 @@ const AppRoutes = () => {
     <>
       <ImpersonationBanner />
       {showNav && <DesktopSidebar />}
+      {showNav && (
+        <div className="fixed top-3 right-3 z-40">
+          <ThemeToggleButton />
+        </div>
+      )}
       <div className={`min-h-screen transition-all duration-300 ${showNav ? (sidebarCollapsed ? "lg:pl-20" : "lg:pl-64") : ""}`}>
         <div key={location.pathname} className="tanabrew-route-enter">
           <Routes>

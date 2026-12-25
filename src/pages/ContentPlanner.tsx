@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import {
+  cleanupDuplicatePerformance,
   createContentVariant,
   createDefaultChecklist,
   createStudioCampaign,
@@ -28,6 +29,7 @@ import {
   updateContentVariant,
   updateStudioContent,
   updateStudioIdea,
+  upsertStudioPerformanceById,
 } from "@/lib/studioService";
 import {
   DEFAULT_CONTENT_PILLARS,
@@ -126,6 +128,7 @@ const ContentPlanner = () => {
   });
   const [metaPostLimit, setMetaPostLimit] = useState<12 | 24>(12);
   const [selectedMetaPost, setSelectedMetaPost] = useState<MetaLivePost | null>(null);
+  const [syncProgress, setSyncProgress] = useState<number | null>(null);
 
   const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24) => {
     const targetLimit = limitOverride ?? metaPostLimit;
@@ -521,44 +524,60 @@ const ContentPlanner = () => {
 
   const handleSaveMetaPost = async (post: MetaLivePost) => {
     const existing = performance.find(
-      (r) => r.publishedUrl === post.permalink || r.variantId === `ig-${post.id}`
+      (r) => r.id === `ig_${post.id}` || r.publishedUrl === post.permalink || r.variantId === `ig-${post.id}`
     );
-    await handleSavePerformance(
-      {
-        variantId: existing?.variantId || `ig-${post.id}`,
-        contentId: existing?.contentId || "meta-ig",
-        contentTitle: post.title,
-        platform: "instagram",
-        format: post.format,
-        pillarId: existing?.pillarId || "",
-        pillarName: existing?.pillarName || "",
-        campaignId: existing?.campaignId || "",
-        campaignName: existing?.campaignName || "",
-        views: post.views || existing?.views || 0,
-        reach: post.reach || existing?.reach || 0,
-        likes: post.likes,
-        comments: post.comments,
-        shares: post.shares || existing?.shares || 0,
-        saves: post.saves || existing?.saves || 0,
-        publishedUrl: post.permalink,
-        recordedAt: post.recordedAt,
-        createdBy: existing?.createdBy || actor.name,
-        updatedBy: actor.name,
-      },
-      existing?.id
-    );
+    try {
+      await upsertStudioPerformanceById(
+        `ig_${post.id}`,
+        {
+          variantId: `ig-${post.id}`,
+          contentId: existing?.contentId || "meta-ig",
+          contentTitle: post.title,
+          platform: "instagram",
+          format: post.format,
+          pillarId: existing?.pillarId || "",
+          pillarName: existing?.pillarName || "",
+          campaignId: existing?.campaignId || "",
+          campaignName: existing?.campaignName || "",
+          views: post.views || existing?.views || 0,
+          reach: post.reach || existing?.reach || 0,
+          likes: post.likes,
+          comments: post.comments,
+          shares: post.shares || existing?.shares || 0,
+          saves: post.saves || existing?.saves || 0,
+          publishedUrl: post.permalink,
+          recordedAt: post.recordedAt,
+          createdBy: existing?.createdBy || actor.name,
+          updatedBy: actor.name,
+        },
+        actor
+      );
+      const next = await loadStudioPerformance();
+      setPerformance(next);
+      await refreshLogs();
+      notify("Data postingan IG tersimpan");
+    } catch (err) {
+      notify("Gagal menyimpan performa IG", err instanceof Error ? err.message : undefined);
+    }
   };
 
   const handleSyncAllMetaPosts = async () => {
-    if (!metaLive.posts.length) return;
+    if (!metaLive.posts.length || syncProgress !== null) return;
+    setSyncProgress(5);
     try {
-      for (const post of metaLive.posts) {
+      const total = metaLive.posts.length;
+      for (let i = 0; i < total; i++) {
+        const post = metaLive.posts[i];
         const existing = performance.find(
-          (r) => r.publishedUrl === post.permalink || r.variantId === `ig-${post.id}`
+          (r) =>
+            r.id === `ig_${post.id}` ||
+            r.publishedUrl === post.permalink ||
+            r.variantId === `ig-${post.id}`
         );
-        await saveStudioPerformance(
+        await upsertStudioPerformanceById(
+          `ig_${post.id}`,
           {
-            variantId: existing?.variantId || `ig-${post.id}`,
+            variantId: `ig-${post.id}`,
             contentId: existing?.contentId || "meta-ig",
             contentTitle: post.title,
             platform: "instagram",
@@ -578,16 +597,34 @@ const ContentPlanner = () => {
             createdBy: existing?.createdBy || actor.name,
             updatedBy: actor.name,
           },
-          actor,
-          existing?.id
+          actor
         );
+        setSyncProgress(Math.round(((i + 1) / total) * 100));
       }
       const next = await loadStudioPerformance();
       setPerformance(next);
       await refreshLogs();
-      notify(`${metaLive.posts.length} postingan Instagram tersinkron ke Performa`);
+      notify(`${total} postingan Instagram tersinkron tanpa duplikat`);
     } catch (err) {
       notify("Gagal menyinkronkan postingan IG", err instanceof Error ? err.message : undefined);
+    } finally {
+      window.setTimeout(() => setSyncProgress(null), 650);
+    }
+  };
+
+  const handleCleanupDuplicates = async () => {
+    try {
+      const removed = await cleanupDuplicatePerformance(performance, actor);
+      const next = await loadStudioPerformance();
+      setPerformance(next);
+      await refreshLogs();
+      notify(
+        removed > 0
+          ? `${removed} data duplikat dibersihkan`
+          : "Tidak ada data duplikat yang ditemukan"
+      );
+    } catch (err) {
+      notify("Gagal membersihkan duplikat", err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -782,7 +819,10 @@ const ContentPlanner = () => {
               records={performance}
               metaPosts={metaLive.posts}
               metaConnected={metaLive.connected}
+              syncProgress={syncProgress}
               onSyncAllMeta={handleSyncAllMetaPosts}
+              onCleanupDuplicates={handleCleanupDuplicates}
+              onSelectMetaPost={setSelectedMetaPost}
               onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
               onEditRecord={(rec) => setPerfModal({ open: true, editing: rec })}
               onDeleteRecord={handleDeletePerformance}

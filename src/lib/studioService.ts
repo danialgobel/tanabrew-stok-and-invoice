@@ -631,6 +631,87 @@ export const deleteStudioPerformance = async (
   });
 };
 
+/**
+ * Upsert performa dengan ID dokumen deterministik (contoh: ig_<postId>)
+ * sehingga sinkronisasi dari beberapa perangkat tidak pernah membuat data duplikat.
+ */
+export const upsertStudioPerformanceById = async (
+  docId: string,
+  data: Omit<ContentPerformance, "id" | "createdAt" | "updatedAt" | "engagementRate">,
+  actor: { uid: string; name: string }
+): Promise<string> => {
+  const safeId = docId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
+  const ref = doc(db, STUDIO_COLLECTIONS.performance, safeId);
+  const engagementRate = calculateEngagementRate(data);
+  const snap = await getDoc(ref);
+
+  if (snap.exists()) {
+    const { createdBy: _omitCreatedBy, ...updatePayload } = data;
+    await updateDoc(ref, {
+      ...updatePayload,
+      engagementRate,
+      updatedAt: serverTimestamp(),
+      updatedBy: actor.name,
+    });
+  } else {
+    await setDoc(ref, {
+      ...data,
+      engagementRate,
+      createdAt: serverTimestamp(),
+      createdBy: actor.name,
+      updatedAt: serverTimestamp(),
+      updatedBy: actor.name,
+    });
+  }
+  return safeId;
+};
+
+/**
+ * Menghapus catatan performa duplikat berdasarkan publishedUrl (atau variantId),
+ * mempertahankan dokumen yang paling baru / ber-ID deterministik `ig_*`.
+ */
+export const cleanupDuplicatePerformance = async (
+  records: ContentPerformance[],
+  actor: { uid: string; name: string }
+): Promise<number> => {
+  const groups = new Map<string, ContentPerformance[]>();
+  for (const rec of records) {
+    const key = (rec.publishedUrl || "").trim() || rec.variantId;
+    if (!key) continue;
+    const list = groups.get(key) || [];
+    list.push(rec);
+    groups.set(key, list);
+  }
+
+  let removed = 0;
+  for (const list of groups.values()) {
+    if (list.length <= 1) continue;
+    // Prioritaskan dokumen ber-ID deterministik `ig_*`, lalu yang terbaru
+    const sorted = [...list].sort((a, b) => {
+      const aDet = a.id.startsWith("ig_") ? 1 : 0;
+      const bDet = b.id.startsWith("ig_") ? 1 : 0;
+      if (aDet !== bDet) return bDet - aDet;
+      const ta = (a.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
+      const tb = (b.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
+      return tb - ta;
+    });
+    for (const dup of sorted.slice(1)) {
+      await deleteDoc(doc(db, STUDIO_COLLECTIONS.performance, dup.id));
+      removed += 1;
+    }
+  }
+
+  if (removed > 0) {
+    await logStudioActivity({
+      action: "Duplikat dibersihkan",
+      detail: `Menghapus ${removed} catatan performa duplikat.`,
+      actorUid: actor.uid,
+      actorName: actor.name,
+    });
+  }
+  return removed;
+};
+
 export const formatStudioDate = (iso?: string) => {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Belum diatur";
   const [y, m, d] = iso.split("-").map(Number);

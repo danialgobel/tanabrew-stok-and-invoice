@@ -46,6 +46,63 @@
     --tb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --tb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+
+  .dark {
+    --background: 150 22% 7%;
+    --foreground: 140 24% 94%;
+
+    --card: 150 20% 11%;
+    --card-foreground: 140 24% 94%;
+
+    --popover: 150 20% 11%;
+    --popover-foreground: 140 24% 94%;
+
+    --primary: 132 45% 52%;
+    --primary-foreground: 150 30% 8%;
+
+    --secondary: 145 20% 18%;
+    --secondary-foreground: 140 24% 90%;
+
+    --muted: 150 18% 15%;
+    --muted-foreground: 140 12% 68%;
+
+    --accent: 145 24% 20%;
+    --accent-foreground: 140 24% 92%;
+
+    --destructive: 0 68% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 148 16% 21%;
+    --input: 148 16% 21%;
+    --ring: 132 45% 52%;
+
+    --sidebar-background: 150 22% 9%;
+    --sidebar-foreground: 140 20% 88%;
+    --sidebar-primary: 132 45% 52%;
+    --sidebar-primary-foreground: 150 30% 8%;
+    --sidebar-accent: 148 18% 16%;
+    --sidebar-accent-foreground: 140 24% 92%;
+    --sidebar-border: 148 16% 21%;
+    --sidebar-ring: 132 45% 52%;
+    color-scheme: dark;
+  }
+}
+
+/* Circular Reveal View Transition untuk pergantian Mode Malam / Terang */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.dark .tanabrew-smooth-card:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.25);
 }
 
 @layer base {
@@ -860,6 +917,25 @@
   background-color: #f6f3eb;
   color: #161614;
   min-height: 100vh;
+  color-scheme: light;
+  --background: 44 38% 95%;
+  --foreground: 60 5% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 60 5% 8%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 60 5% 8%;
+  --muted: 44 28% 92%;
+  --muted-foreground: 60 5% 32%;
+  --border: 60 5% 15%;
+  --input: 60 5% 15%;
+}
+
+.ts-stagger {
+  animation: ts-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ts-liquid-fill {
+  animation: ts-liquid-wave 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ts-card {
@@ -953,11 +1029,37 @@
 }
 }
 
+@keyframes ts-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ts-liquid-wave {
+  0% {
+    transform: translateX(-1.5px) scaleY(0.92);
+  }
+  50% {
+    transform: translateX(1.5px) scaleY(1.04);
+  }
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ts-btn,
   .ts-btn:hover:not(:disabled),
-  .ts-btn:active:not(:disabled) {
+  .ts-btn:active:not(:disabled),
+  .ts-stagger,
+  .ts-liquid-fill {
     transition: none !important;
+    animation: none !important;
     transform: none !important;
   }
 }

@@ -1,20 +1,39 @@
 import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { Edit2, ExternalLink, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Edit2,
+  ExternalLink,
+  Eye,
+  Grid,
+  Heart,
+  List,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import {
   PLATFORM_META,
   type ContentPerformance,
   type StudioPlatform,
 } from "@/types/studio";
 import { calculateEngagementRate } from "@/lib/studioService";
-import { PlatformTag } from "./StudioBadges";
+import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import type { MetaLivePost } from "./StudioMetaLiveCard";
+import {
+  ButtonToProgress,
+  HoldToConfirmButton,
+  MagneticButton,
+  TabPillGlide,
+} from "./StudioMotion";
 
 interface StudioPerformanceProps {
   records: ContentPerformance[];
   metaPosts: MetaLivePost[];
   metaConnected: boolean;
+  syncProgress: number | null;
   onSyncAllMeta: () => Promise<void>;
+  onCleanupDuplicates: () => Promise<void>;
+  onSelectMetaPost: (post: MetaLivePost) => void;
   onOpenQuickLog: () => void;
   onEditRecord: (record: ContentPerformance) => void;
   onDeleteRecord: (record: ContentPerformance) => Promise<void>;
@@ -26,23 +45,39 @@ export const StudioPerformance = ({
   records,
   metaPosts,
   metaConnected,
+  syncProgress,
   onSyncAllMeta,
+  onCleanupDuplicates,
+  onSelectMetaPost,
   onOpenQuickLog,
   onEditRecord,
   onDeleteRecord,
 }: StudioPerformanceProps) => {
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [filterPlatform, setFilterPlatform] = useState<"all" | StudioPlatform>("all");
   const [sortBy, setSortBy] = useState<"latest" | "views" | "likes">("views");
-  const [syncingAll, setSyncingAll] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState<ContentPerformance | null>(null);
+  const [cleaning, setCleaning] = useState(false);
 
-  const thumbByUrl = useMemo(() => {
-    const map = new Map<string, string>();
+  const metaByUrl = useMemo(() => {
+    const map = new Map<string, MetaLivePost>();
     for (const p of metaPosts) {
-      if (p.permalink && p.thumbnailUrl) map.set(p.permalink, p.thumbnailUrl);
+      if (p.permalink) map.set(p.permalink, p);
     }
     return map;
   }, [metaPosts]);
+
+  // Deteksi jumlah duplikat yang tersisa di Firestore (dari sinkronisasi lama)
+  const duplicateCount = useMemo(() => {
+    const seen = new Set<string>();
+    let dups = 0;
+    for (const r of records) {
+      const key = (r.publishedUrl || "").trim() || r.variantId;
+      if (!key) continue;
+      if (seen.has(key)) dups += 1;
+      else seen.add(key);
+    }
+    return dups;
+  }, [records]);
 
   const filteredRecords = useMemo(() => {
     const base =
@@ -53,6 +88,11 @@ export const StudioPerformance = ({
     if (sortBy === "likes") return [...base].sort((a, b) => b.likes - a.likes || b.views - a.views);
     return base;
   }, [records, filterPlatform, sortBy]);
+
+  const avgViews = useMemo(() => {
+    if (!filteredRecords.length) return 0;
+    return filteredRecords.reduce((s, r) => s + r.views, 0) / filteredRecords.length;
+  }, [filteredRecords]);
 
   const totals = useMemo(() => {
     const tViews = filteredRecords.reduce((s, r) => s + r.views, 0);
@@ -88,14 +128,48 @@ export const StudioPerformance = ({
     });
   }, [records]);
 
+  const openCardDetail = (r: ContentPerformance) => {
+    const liveMatch = r.publishedUrl ? metaByUrl.get(r.publishedUrl) : undefined;
+    if (liveMatch) {
+      onSelectMetaPost(liveMatch);
+    } else {
+      onEditRecord(r);
+    }
+  };
+
   return (
     <div className="space-y-4">
+      {/* Banner Pembersih Duplikat (muncul otomatis jika ada data dobel dari sinkron lama) */}
+      {duplicateCount > 0 && (
+        <section className="ts-card p-3 bg-[#F6D658] flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-black text-[#161614]">
+            Terdeteksi {duplicateCount} data postingan duplikat. Klik untuk bersihkan otomatis.
+          </p>
+          <button
+            type="button"
+            disabled={cleaning}
+            onClick={async () => {
+              setCleaning(true);
+              try {
+                await onCleanupDuplicates();
+              } finally {
+                setCleaning(false);
+              }
+            }}
+            className="ts-btn h-8 px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            <Sparkles size={12} aria-hidden="true" />
+            <span>{cleaning ? "Membersihkan..." : "Bersihkan Duplikat"}</span>
+          </button>
+        </section>
+      )}
+
       {/* Bar Aksi & Filter */}
       <section className="ts-card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Filter platform performa"
-            className="ts-input w-40"
+            className="ts-input w-36 sm:w-40"
             value={filterPlatform}
             onChange={(e) => setFilterPlatform(e.target.value as "all" | StudioPlatform)}
           >
@@ -106,7 +180,7 @@ export const StudioPerformance = ({
           </select>
           <select
             aria-label="Urutkan performa"
-            className="ts-input w-40"
+            className="ts-input w-36 sm:w-40"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as "latest" | "views" | "likes")}
           >
@@ -114,39 +188,33 @@ export const StudioPerformance = ({
             <option value="likes">Likes Terbanyak</option>
             <option value="latest">Terbaru Dicatat</option>
           </select>
+          <TabPillGlide
+            ariaLabel="Mode tampilan performa"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { id: "cards", label: "Kartu", icon: <Grid size={12} aria-hidden="true" /> },
+              { id: "table", label: "Tabel", icon: <List size={12} aria-hidden="true" /> },
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {metaConnected && metaPosts.length > 0 && (
-            <button
-              type="button"
-              disabled={syncingAll}
-              onClick={async () => {
-                setSyncingAll(true);
-                try {
-                  await onSyncAllMeta();
-                } finally {
-                  setSyncingAll(false);
-                }
-              }}
-              className="ts-btn h-10 px-3 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-            >
-              {syncingAll ? (
-                <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw size={13} aria-hidden="true" />
-              )}
-              <span>Sinkron IG ({metaPosts.length})</span>
-            </button>
+            <ButtonToProgress
+              progress={syncProgress}
+              label={`Sinkron IG (${metaPosts.length})`}
+              icon={<RefreshCw size={13} aria-hidden="true" />}
+              onClick={() => void onSyncAllMeta()}
+            />
           )}
-          <button
-            type="button"
+          <MagneticButton
             onClick={onOpenQuickLog}
             className="ts-btn ts-btn-primary h-10 px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>Catat Manual</span>
-          </button>
+          </MagneticButton>
         </div>
       </section>
 
@@ -188,196 +256,198 @@ export const StudioPerformance = ({
         ))}
       </section>
 
-      {/* Daftar Rekaman: Kartu Ringkas di HP + Tabel Rapi di Desktop */}
+      {/* Daftar Rekaman: Default Grid Kartu 2-3 col HP / 5-6 col Desktop, atau Tabel */}
       {filteredRecords.length === 0 ? (
-        <div className="ts-card p-6 text-center bg-[#FBF9F4] space-y-3">
+        <div className="ts-card p-6 text-center bg-[#FBF9F4] space-y-2">
           <p className="text-sm font-black text-[#161614]">Belum ada catatan performa tersimpan</p>
           <p className="text-xs text-[#52524C]">
             {metaConnected && metaPosts.length > 0
-              ? "Tekan Sinkron IG di atas untuk langsung menyalin semua postingan IG ke tabel ini, atau Catat Manual untuk TikTok/Threads."
+              ? "Tekan Sinkron IG di atas untuk menyalin semua postingan IG otomatis, atau Catat Manual untuk TikTok/Threads."
               : "Tekan Catat Manual untuk memasukkan angka postingan."}
           </p>
         </div>
-      ) : (
-        <>
-          {/* Mobile Compact List (tanpa horizontal scroll) */}
-          <div className="md:hidden space-y-2">
-            {filteredRecords.map((r) => {
-              const thumb = r.publishedUrl ? thumbByUrl.get(r.publishedUrl) : undefined;
-              return (
-                <article key={r.id} className="ts-card p-2.5 bg-[#FFFFFF] flex items-center gap-2.5">
-                  {thumb && (
-                    <img
-                      src={thumb}
-                      alt={r.contentTitle}
-                      loading="lazy"
-                      className="h-12 w-10 object-cover border-2 border-[#161614] rounded-[3px] shrink-0 bg-[#E6E1D6]"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <PlatformTag platform={r.platform} compact />
-                      <span className="text-[10px] font-bold text-[#52524C]">{r.recordedAt}</span>
-                    </div>
-                    <p className="text-xs font-black text-[#161614] truncate mt-0.5">
+      ) : viewMode === "cards" ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
+          {filteredRecords.map((r, idx) => {
+            const livePost = r.publishedUrl ? metaByUrl.get(r.publishedUrl) : undefined;
+            const thumb = livePost?.thumbnailUrl;
+            const ratio = avgViews > 0 && r.views > 0 ? r.views / avgViews : 0;
+            const multiplier = ratio >= 1.2 ? `${ratio.toFixed(1).replace(".", ",")}×` : null;
+
+            return (
+              <article
+                key={r.id}
+                style={{ animationDelay: `${Math.min(idx, 8) * 50}ms` }}
+                className="ts-card ts-stagger overflow-hidden flex flex-col justify-between bg-[#FFFFFF]"
+              >
+                <button
+                  type="button"
+                  onClick={() => openCardDetail(r)}
+                  className="text-left block w-full cursor-pointer group"
+                >
+                  <div className="relative aspect-[4/5] max-h-[150px] w-full bg-[#E6E1D6] border-b-2 border-[#161614] overflow-hidden">
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={r.contentTitle}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                      />
+                    ) : (
+                      <div
+                        className="w-full h-full flex flex-col items-center justify-center gap-1"
+                        style={{ backgroundColor: PLATFORM_META[r.platform].soft }}
+                      >
+                        <StudioPlatformIcon platform={r.platform} size={24} />
+                        <span className="text-[10px] font-black text-[#161614]">{r.format}</span>
+                      </div>
+                    )}
+                    <span
+                      className="absolute top-1.5 left-1.5 ts-tag text-[9px] py-0.5 px-1"
+                      style={{ backgroundColor: PLATFORM_META[r.platform].bg }}
+                    >
+                      {PLATFORM_META[r.platform].short}
+                    </span>
+                    {multiplier && (
+                      <span
+                        className="absolute top-1.5 right-1.5 ts-tag text-[9px] py-0.5 px-1 bg-[#161614] tabular-nums"
+                        style={{ color: "#F6D658" }}
+                      >
+                        {multiplier}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="p-2 space-y-1">
+                    <p className="text-[11px] font-black text-[#161614] leading-snug line-clamp-2 min-h-[2.4em]">
                       {r.contentTitle}
                     </p>
-                    <p className="text-[11px] font-extrabold text-[#161614] tabular-nums mt-0.5">
-                      {fmt(r.views)} views · {fmt(r.likes)} likes
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-extrabold text-[#161614] tabular-nums">
+                      <span className="inline-flex items-center gap-0.5 text-[#0B4F19]">
+                        <Eye size={10} aria-hidden="true" />
+                        {fmt(r.views)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <Heart size={10} className="text-[#B91C1C]" aria-hidden="true" />
+                        {fmt(r.likes)}
+                      </span>
+                    </div>
+                    <p className="text-[9px] font-bold text-[#52524C] tabular-nums">
+                      {r.recordedAt || "-"}
                       {r.engagementRate !== null ? ` · ER ${r.engagementRate}%` : ""}
                     </p>
                   </div>
-                  <div className="flex flex-col gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onEditRecord(r)}
-                      aria-label={`Edit ${r.contentTitle}`}
-                      className="ts-btn h-8 w-8 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Edit2 size={12} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(r)}
-                      aria-label={`Hapus ${r.contentTitle}`}
-                      className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 size={12} aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                </button>
 
-          {/* Desktop Table */}
-          <section className="hidden md:block ts-card overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}>
-                <tr>
-                  <th className="p-3 text-left font-black text-[#F6F3EB]">Postingan</th>
-                  <th className="p-3 text-left font-black text-[#F6F3EB]">Platform</th>
-                  <th className="p-3 text-right font-black text-[#F6F3EB]">Views</th>
-                  <th className="p-3 text-right font-black text-[#F6F3EB]">Reach</th>
-                  <th className="p-3 text-right font-black text-[#F6F3EB]">Likes</th>
-                  <th className="p-3 text-right font-black text-[#F6F3EB]">ER</th>
-                  <th className="p-3 text-right font-black text-[#F6F3EB]">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#161614]/15 bg-[#FFFFFF]">
-                {filteredRecords.map((r) => {
-                  const thumb = r.publishedUrl ? thumbByUrl.get(r.publishedUrl) : undefined;
-                  return (
-                    <tr key={r.id}>
-                      <td className="p-2.5 font-extrabold text-[#161614]">
-                        <div className="flex items-center gap-2.5">
-                          {thumb && (
-                            <img
-                              src={thumb}
-                              alt={r.contentTitle}
-                              loading="lazy"
-                              className="h-10 w-8 object-cover border border-[#161614] rounded-[2px] shrink-0"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate max-w-[260px]">{r.contentTitle}</span>
-                              {r.publishedUrl && (
-                                <a
-                                  href={r.publishedUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Buka postingan ${r.contentTitle}`}
-                                  className="text-[#0B4F19] hover:opacity-75 shrink-0"
-                                >
-                                  <ExternalLink size={12} aria-hidden="true" />
-                                </a>
-                              )}
-                            </div>
-                            <p className="text-[10px] font-semibold text-[#52524C]">
-                              {r.format} · {r.recordedAt || "-"}
-                            </p>
+                <div className="border-t-2 border-[#161614]/15 bg-[#FBF9F4] p-1.5 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onEditRecord(r)}
+                    className="ts-btn h-7 flex-1 bg-[#FFFFFF] text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Edit2 size={10} aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <HoldToConfirmButton
+                    compact
+                    label="Hapus"
+                    icon={<Trash2 size={10} aria-hidden="true" />}
+                    onConfirm={() => onDeleteRecord(r)}
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <section className="ts-card overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}>
+              <tr>
+                <th className="p-3 text-left font-black text-[#F6F3EB]">Postingan</th>
+                <th className="p-3 text-left font-black text-[#F6F3EB]">Platform</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Views</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Reach</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Likes</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">ER</th>
+                <th className="p-3 text-right font-black text-[#F6F3EB]">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#161614]/15 bg-[#FFFFFF]">
+              {filteredRecords.map((r) => {
+                const thumb = r.publishedUrl ? metaByUrl.get(r.publishedUrl)?.thumbnailUrl : undefined;
+                return (
+                  <tr key={r.id}>
+                    <td className="p-2.5 font-extrabold text-[#161614]">
+                      <div className="flex items-center gap-2">
+                        {thumb && (
+                          <img
+                            src={thumb}
+                            alt={r.contentTitle}
+                            loading="lazy"
+                            className="h-9 w-7 object-cover border border-[#161614] rounded-[2px] shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openCardDetail(r)}
+                              className="truncate max-w-[220px] hover:underline text-left cursor-pointer"
+                            >
+                              {r.contentTitle}
+                            </button>
+                            {r.publishedUrl && (
+                              <a
+                                href={r.publishedUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Buka postingan ${r.contentTitle}`}
+                                className="text-[#0B4F19] hover:opacity-75 shrink-0"
+                              >
+                                <ExternalLink size={12} aria-hidden="true" />
+                              </a>
+                            )}
                           </div>
+                          <p className="text-[10px] font-semibold text-[#52524C]">
+                            {r.format} · {r.recordedAt || "-"}
+                          </p>
                         </div>
-                      </td>
-                      <td className="p-2.5"><PlatformTag platform={r.platform} compact /></td>
-                      <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.views)}</td>
-                      <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.reach)}</td>
-                      <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.likes)}</td>
-                      <td className="p-2.5 text-right font-black tabular-nums text-[#161614]">
-                        {r.engagementRate === null ? "-" : `${r.engagementRate}%`}
-                      </td>
-                      <td className="p-2.5 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onEditRecord(r)}
-                            aria-label={`Edit ${r.contentTitle}`}
-                            className="ts-btn h-8 w-8 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
-                          >
-                            <Edit2 size={12} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(r)}
-                            aria-label={`Hapus ${r.contentTitle}`}
-                            className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
-                          >
-                            <Trash2 size={12} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-        </>
+                      </div>
+                    </td>
+                    <td className="p-2.5"><PlatformTag platform={r.platform} compact /></td>
+                    <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.views)}</td>
+                    <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.reach)}</td>
+                    <td className="p-2.5 text-right font-bold tabular-nums text-[#161614]">{fmt(r.likes)}</td>
+                    <td className="p-2.5 text-right font-black tabular-nums text-[#161614]">
+                      {r.engagementRate === null ? "-" : `${r.engagementRate}%`}
+                    </td>
+                    <td className="p-2.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onEditRecord(r)}
+                          aria-label={`Edit ${r.contentTitle}`}
+                          className="ts-btn h-7 w-7 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Edit2 size={11} aria-hidden="true" />
+                        </button>
+                        <HoldToConfirmButton
+                          compact
+                          label=""
+                          ariaLabel={`Tahan hapus ${r.contentTitle}`}
+                          icon={<Trash2 size={11} aria-hidden="true" />}
+                          onConfirm={() => onDeleteRecord(r)}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
       )}
-
-      {/* Modal Konfirmasi Hapus Performa */}
-      {confirmDelete &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[160] bg-[#161614]/60 flex items-center justify-center p-4"
-            onClick={() => setConfirmDelete(null)}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Konfirmasi hapus catatan performa"
-          >
-            <div
-              className="ts-card w-full max-w-sm bg-[#F6F3EB] p-5 space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-base font-black text-[#161614]">Hapus catatan ini?</h3>
-              <p className="text-xs text-[#42423D]">
-                Data performa &quot;{confirmDelete.contentTitle}&quot; akan dihapus permanen.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(null)}
-                  className="ts-btn min-h-[42px] bg-[#FFFFFF] text-xs cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const target = confirmDelete;
-                    setConfirmDelete(null);
-                    await onDeleteRecord(target);
-                  }}
-                  className="ts-btn min-h-[42px] bg-[#F3C1C1] text-xs cursor-pointer"
-                >
-                  Hapus
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
     </div>
   );
 };

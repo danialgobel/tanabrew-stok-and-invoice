@@ -15,21 +15,33 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.18.1",
-  versionLabel: "v3.18.1",
+  version: "3.19.0",
+  versionLabel: "v3.19.0",
   releaseDate: "25 Desember 2026",
-  title: "Bahasa Pembagian Tugas Lebih Mudah & Opsi Muat 24 Postingan IG",
-  subtitle: "Mengganti istilah teknis PIC/Planner/Creator/Editor/Publisher ke bahasa sehari-hari yang mudah dipahami serta menambah opsi muat 24 postingan Instagram Live",
+  title: "Tanabrew Studio Visual Upgrade, Micro-Interactions & Mode Malam Web App",
+  subtitle: "Perbaikan anti-duplikat sinkron IG, grid kartu visual Performa, kalender cover thumbnail + hari unggah terbaik, micro-interaction di Studio, dan Mode Malam dengan animasi Circular Reveal di Web App utama",
   highlights: [
     {
-      title: "Istilah Pembagian Tugas Ramah Orang Awam",
-      desc: "Mengganti label PIC menjadi Yang Ngerjain / Belum Ada Petugas, serta peran menjadi Konsep & Jadwal, Ambil Foto / Video, Edit Video / Foto, dan Upload & Caption.",
+      title: "Performa Anti-Duplikat & Tampilan Grid Kartu Visual",
+      desc: "Sinkronisasi IG kini memakai ID unik per postingan agar tidak dobel meski dijalankan dari HP dan laptop, dilengkapi tombol Bersihkan Duplikat, tampilan Kartu/Tabel, serta indikator progres 0%–100%.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    },
+    {
+      title: "Kalender Cover Thumbnail, Hari Terbaik & Strip Belum Dijadwalkan",
+      desc: "Setiap tanggal di Kalender Konten kini menampilkan cover mini postingan IG (1–3 split), sorotan otomatis hari unggah terbaik, serta daftar konten yang belum punya tanggal posting.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    {
+      title: "Micro-Interactions Khusus Tanabrew Studio",
+      desc: "Menambahkan Tab Pill Glide, Hold-to-Confirm Hapus, Search Expand, Liquid Heart Favorit Ide, Magnetic Button, Stagger, angka di atas batang grafik, dan badge pengali performa (×).",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Opsi Muat 12 / 24 Postingan Instagram Live",
-      desc: "Menambahkan tombol Muat 24 di Galeri Postingan Live Dashboard agar tim bisa melihat lebih banyak riwayat postingan Instagram secara langsung.",
+      title: "Mode Malam Web App dengan Animasi Circular Reveal",
+      desc: "Tombol ganti mode di pojok kanan atas Web App utama (Beranda, Stok, Invoice, Riwayat, Tools) mengubah tema ke Mode Malam secara mulus dari titik tombol tanpa memengaruhi tema Neobrutalism Tanabrew Studio.",
       badge: "Fitur",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
@@ -37,6 +49,27 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.18.1",
+    versionLabel: "v3.18.1",
+    releaseDate: "25 Desember 2026",
+    title: "Bahasa Pembagian Tugas Lebih Mudah & Opsi Muat 24 Postingan IG",
+    subtitle: "Mengganti istilah teknis PIC/Planner/Creator/Editor/Publisher ke bahasa sehari-hari yang mudah dipahami serta menambah opsi muat 24 postingan Instagram Live",
+    highlights: [
+      {
+        title: "Istilah Pembagian Tugas Ramah Orang Awam",
+        desc: "Mengganti label PIC menjadi Yang Ngerjain / Belum Ada Petugas, serta peran menjadi Konsep & Jadwal, Ambil Foto / Video, Edit Video / Foto, dan Upload & Caption.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Opsi Muat 12 / 24 Postingan Instagram Live",
+        desc: "Menambahkan tombol Muat 24 di Galeri Postingan Live Dashboard agar tim bisa melihat lebih banyak riwayat postingan Instagram secara langsung.",
+        badge: "Fitur",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.18.0",
     versionLabel: "v3.18.0",

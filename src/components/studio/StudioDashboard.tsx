@@ -27,6 +27,7 @@ import {
   type MetaLiveState,
 } from "./StudioMetaLiveCard";
 import { StudioDailyChart } from "./StudioDailyChart";
+import { MagneticButton } from "./StudioMotion";
 
 interface StudioDashboardProps {
   currentUid: string;
@@ -93,6 +94,17 @@ export const StudioDashboard = ({
   const liveEr = calculateEngagementRate(liveTotals);
 
   // Gabungan sorotan terbaik: prioritas IG Live (kalau terhubung), fallback ke manual Firestore
+  const avgViews =
+    metaLive.posts.length > 0
+      ? metaLive.posts.reduce((s, p) => s + p.views, 0) / metaLive.posts.length
+      : 0;
+  const formatMultiplier = (views: number): string | null => {
+    if (avgViews <= 0 || views <= 0) return null;
+    const ratio = views / avgViews;
+    if (ratio < 1.05) return null;
+    return `${ratio.toFixed(1).replace(".", ",")}×`;
+  };
+
   type HighlightItem = {
     key: string;
     label: string;
@@ -103,6 +115,7 @@ export const StudioDashboard = ({
     views: number;
     likes: number;
     reach: number;
+    multiplier?: string | null;
     onClick: () => void;
   };
 
@@ -124,6 +137,7 @@ export const StudioDashboard = ({
           views: topViews.views,
           likes: topViews.likes,
           reach: topViews.reach,
+          multiplier: formatMultiplier(topViews.views),
           onClick: () => onSelectMetaPost(topViews),
         },
         {
@@ -136,6 +150,7 @@ export const StudioDashboard = ({
           views: topLikes.views,
           likes: topLikes.likes,
           reach: topLikes.reach,
+          multiplier: formatMultiplier(topLikes.views),
           onClick: () => onSelectMetaPost(topLikes),
         },
         {
@@ -148,6 +163,7 @@ export const StudioDashboard = ({
           views: topReach.views,
           likes: topReach.likes,
           reach: topReach.reach,
+          multiplier: formatMultiplier(topReach.views),
           onClick: () => onSelectMetaPost(topReach),
         },
         {
@@ -160,6 +176,7 @@ export const StudioDashboard = ({
           views: latest.views,
           likes: latest.likes,
           reach: latest.reach,
+          multiplier: formatMultiplier(latest.views),
           onClick: () => onSelectMetaPost(latest),
         },
       ];
@@ -261,15 +278,14 @@ export const StudioDashboard = ({
               </div>
             </div>
 
-            <button
-              type="button"
+            <MagneticButton
               disabled={metaLive.loading}
               onClick={onRefreshMeta}
               className="ts-btn h-8 px-2.5 bg-[#F6F3EB] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw size={12} className={metaLive.loading ? "animate-spin" : ""} aria-hidden="true" />
               <span>Sinkron</span>
-            </button>
+            </MagneticButton>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -326,20 +342,32 @@ export const StudioDashboard = ({
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
-            {highlights.map((item) => (
+            {highlights.map((item, idx) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={item.onClick}
-                className="ts-card p-2 bg-[#FFFFFF] hover:bg-[#FBF9F4] text-left flex flex-col justify-between gap-1.5 cursor-pointer"
+                style={{ animationDelay: `${idx * 50}ms` }}
+                className="ts-card ts-stagger p-2 bg-[#FFFFFF] hover:bg-[#FBF9F4] text-left flex flex-col justify-between gap-1.5 cursor-pointer"
               >
-                <span
-                  className="ts-tag text-[9px] py-0.5 px-1.5 w-fit text-[#161614]"
-                  style={{ backgroundColor: item.badgeBg }}
-                >
-                  <item.icon size={10} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </span>
+                <div className="flex items-center justify-between gap-1 w-full">
+                  <span
+                    className="ts-tag text-[9px] py-0.5 px-1.5 text-[#161614]"
+                    style={{ backgroundColor: item.badgeBg }}
+                  >
+                    <item.icon size={10} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.multiplier && (
+                    <span
+                      title="Dibanding rata-rata views akun"
+                      className="ts-tag text-[9px] py-0.5 px-1 bg-[#161614] text-[#F6D658] tabular-nums"
+                      style={{ color: "#F6D658" }}
+                    >
+                      {item.multiplier}
+                    </span>
+                  )}
+                </div>
 
                 {item.thumbnailUrl && (
                   <div className="w-full h-[96px] sm:h-[104px] border-2 border-[#161614] rounded-[3px] overflow-hidden bg-[#E6E1D6]">

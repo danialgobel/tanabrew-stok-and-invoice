@@ -4,12 +4,14 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import type { MetaDailyInsightPoint, MetaLivePost } from "./StudioMetaLiveCard";
+import { TabPillGlide } from "./StudioMotion";
 
 interface StudioDailyChartProps {
   dailyInsights: MetaDailyInsightPoint[];
@@ -28,7 +30,7 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
   const hasDailyViews = dailyInsights.some((d) => d.views > 0);
   const hasDaily = hasDailyReach || hasDailyViews;
 
-  const [range, setRange] = useState<7 | 14>(7);
+  const [range, setRange] = useState<"7" | "14">("7");
   const [metric, setMetric] = useState<"reach" | "views">(hasDailyViews ? "views" : "reach");
 
   const activeMetric: "reach" | "views" =
@@ -36,7 +38,7 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
 
   const chartData = useMemo(() => {
     if (hasDaily) {
-      const slice = dailyInsights.slice(-range);
+      const slice = dailyInsights.slice(-Number(range));
       return slice.map((d) => ({
         label: d.label,
         fullLabel: d.date,
@@ -44,7 +46,6 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
       }));
     }
 
-    // Fallback: tampilkan performa per postingan terbaru jika daily account insights kosong
     return posts
       .slice(0, 7)
       .reverse()
@@ -55,10 +56,14 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
       }));
   }, [hasDaily, dailyInsights, range, activeMetric, posts]);
 
-  const maxVal = useMemo(() => Math.max(...chartData.map((d) => d.value), 0), [chartData]);
+  const maxPoint = useMemo(() => {
+    if (!chartData.length) return null;
+    return chartData.reduce((best, cur) => (cur.value > best.value ? cur : best), chartData[0]);
+  }, [chartData]);
+
+  const maxVal = maxPoint?.value ?? 0;
   const totalVal = useMemo(() => chartData.reduce((s, d) => s + d.value, 0), [chartData]);
 
-  // Hitung tren naik/turun dibanding setengah periode sebelumnya
   const deltaPct = useMemo(() => {
     if (chartData.length < 4) return null;
     const mid = Math.floor(chartData.length / 2);
@@ -75,6 +80,14 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
     : posts.some((p) => p.views > 0)
       ? "Views per Postingan Terbaru"
       : "Likes per Postingan Terbaru";
+
+  const unitLabel = hasDaily
+    ? activeMetric === "views"
+      ? "views"
+      : "reach"
+    : posts.some((p) => p.views > 0)
+      ? "views"
+      : "likes";
 
   return (
     <section className="ts-card p-3 sm:p-4 bg-[#FFFFFF] space-y-2.5 flex flex-col justify-between">
@@ -102,67 +115,44 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
         </div>
 
         {hasDaily && (
-          <div className="flex flex-wrap items-center gap-1 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {hasDailyReach && hasDailyViews && (
-              <div className="inline-flex gap-1 mr-1">
-                <button
-                  type="button"
-                  onClick={() => setMetric("reach")}
-                  className={`ts-btn h-7 px-2 text-[10px] cursor-pointer ${
-                    activeMetric === "reach" ? "bg-[#A5E8F5] ts-btn-active" : "bg-[#FFFFFF]"
-                  }`}
-                >
-                  Reach
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMetric("views")}
-                  className={`ts-btn h-7 px-2 text-[10px] cursor-pointer ${
-                    activeMetric === "views" ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
-                  }`}
-                >
-                  Views
-                </button>
-              </div>
+              <TabPillGlide
+                size="xs"
+                ariaLabel="Pilih metrik grafik"
+                value={activeMetric}
+                onChange={setMetric}
+                activeBg="#A5E8F5"
+                options={[
+                  { id: "reach", label: "Reach" },
+                  { id: "views", label: "Views" },
+                ]}
+              />
             )}
-            <button
-              type="button"
-              onClick={() => setRange(7)}
-              className={`ts-btn h-7 px-2 text-[10px] cursor-pointer ${
-                range === 7 ? "bg-[#0B4F19] text-[#F6F3EB]" : "bg-[#FFFFFF]"
-              }`}
-              style={
-                range === 7
-                  ? { backgroundColor: "#0B4F19", color: "#F6F3EB" }
-                  : { backgroundColor: "#FFFFFF", color: "#161614" }
-              }
-            >
-              7H
-            </button>
-            <button
-              type="button"
-              onClick={() => setRange(14)}
-              className="ts-btn h-7 px-2 text-[10px] cursor-pointer"
-              style={
-                range === 14
-                  ? { backgroundColor: "#0B4F19", color: "#F6F3EB" }
-                  : { backgroundColor: "#FFFFFF", color: "#161614" }
-              }
-            >
-              14H
-            </button>
+            <TabPillGlide
+              size="xs"
+              ariaLabel="Pilih rentang hari"
+              value={range}
+              onChange={setRange}
+              activeBg="#0B4F19"
+              activeText="#F6F3EB"
+              options={[
+                { id: "7", label: "7H" },
+                { id: "14", label: "14H" },
+              ]}
+            />
           </div>
         )}
       </div>
 
       {chartData.length === 0 ? (
-        <div className="h-[150px] flex items-center justify-center border-2 border-dashed border-[#161614]/25 rounded-[4px] bg-[#FBF9F4] text-xs font-semibold text-[#52524C]">
+        <div className="h-[160px] flex items-center justify-center border-2 border-dashed border-[#161614]/25 rounded-[4px] bg-[#FBF9F4] text-xs font-semibold text-[#52524C]">
           Belum ada data grafik untuk ditampilkan.
         </div>
       ) : (
-        <div className="w-full h-[165px] sm:h-[195px]">
+        <div className="w-full h-[175px] sm:h-[205px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 6, right: 4, left: -18, bottom: 0 }}>
+            <BarChart data={chartData} margin={{ top: 18, right: 4, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#161614" strokeOpacity={0.12} vertical={false} />
               <XAxis
                 dataKey="label"
@@ -185,13 +175,19 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
                     <div className="border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] px-2.5 py-1.5 shadow-[3px_3px_0px_#161614] text-xs">
                       <p className="font-black text-[#161614] max-w-[180px] truncate">{row.fullLabel}</p>
                       <p className="font-extrabold text-[#0B4F19] tabular-nums mt-0.5">
-                        {fmt(row.value)}
+                        {fmt(row.value)} {unitLabel}
                       </p>
                     </div>
                   );
                 }}
               />
               <Bar dataKey="value" radius={[3, 3, 0, 0]} stroke="#161614" strokeWidth={2} maxBarSize={36}>
+                <LabelList
+                  dataKey="value"
+                  position="top"
+                  formatter={(v: number) => (v > 0 ? fmtCompact(v) : "")}
+                  style={{ fontSize: 9, fontWeight: 800, fill: "#161614" }}
+                />
                 {chartData.map((entry, idx) => (
                   <Cell
                     key={`bar-${idx}`}
@@ -204,16 +200,14 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-[#52524C] pt-0.5">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 border border-[#161614] bg-[#F6D658] inline-block" />
-          Puncak tertinggi ({fmt(maxVal)})
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 border border-[#161614] bg-[#0B4F19] inline-block" />
-          Hari lainnya
-        </span>
-      </div>
+      {maxPoint && maxVal > 0 && (
+        <div className="border-2 border-[#161614] rounded-[3px] bg-[#F6D658] px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] font-black text-[#161614]">
+          <span className="truncate">Terbaik: {maxPoint.label}</span>
+          <span className="tabular-nums shrink-0">
+            {fmt(maxVal)} {unitLabel}
+          </span>
+        </div>
+      )}
     </section>
   );
 };

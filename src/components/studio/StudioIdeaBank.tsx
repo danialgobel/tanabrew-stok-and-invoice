@@ -23,6 +23,7 @@ import {
 } from "@/types/studio";
 import { sanitizeLinks } from "@/lib/studioService";
 import { PlatformTag, PriorityTag, StudioPlatformIcon, ideaStatusColor } from "./StudioBadges";
+import { LiquidHeartButton, SearchExpand } from "./StudioMotion";
 import { triggerHaptic } from "@/lib/haptics";
 
 interface StudioIdeaBankProps {
@@ -163,19 +164,12 @@ export const StudioIdeaBank = ({
       {/* Action & Filter Bar */}
       <div className="ts-card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#52524C]"
-              aria-hidden="true"
-            />
-            <input
-              className="ts-input pl-9"
-              placeholder="Cari judul ide, pilar, atau catatan..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+          <SearchExpand
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari judul ide, pilar, atau catatan..."
+            className="flex-1 min-w-[200px]"
+          />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -267,7 +261,18 @@ export const StudioIdeaBank = ({
                   <span className="ts-tag" style={{ backgroundColor: ideaStatusColor(idea.status) }}>
                     {idea.status}
                   </span>
-                  <PriorityTag priority={idea.priority} />
+                  <div className="inline-flex items-center gap-1.5">
+                    <PriorityTag priority={idea.priority} />
+                    <LiquidHeartButton
+                      liked={idea.status === "Pilihan"}
+                      onToggle={() =>
+                        void onUpdateIdea(idea.id, {
+                          status: idea.status === "Pilihan" ? "Baru" : "Pilihan",
+                        })
+                      }
+                      label={idea.status === "Pilihan" ? "Hapus dari Pilihan" : "Tandai Ide Pilihan"}
+                    />
+                  </div>
                 </div>
 
                 <div>

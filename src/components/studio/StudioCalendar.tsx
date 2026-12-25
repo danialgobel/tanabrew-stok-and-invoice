@@ -13,6 +13,7 @@ import {
 import { formatStudioDate } from "@/lib/studioService";
 import { PlatformTag, StatusTag } from "./StudioBadges";
 import type { MetaLivePost } from "./StudioMetaLiveCard";
+import { TabPillGlide } from "./StudioMotion";
 
 interface StudioCalendarProps {
   contents: StudioContent[];
@@ -41,6 +42,7 @@ interface CalendarEntry {
 }
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const WEEKDAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 
 export const StudioCalendar = ({
   contents,
@@ -196,10 +198,54 @@ export const StudioCalendar = ({
 
   const selectedEntries = byDate[selectedIso] || [];
 
+  // Hitung hari unggah terbaik otomatis dari rata-rata views IG Live per hari
+  const bestUploadDay = useMemo(() => {
+    if (metaPosts.length < 2) return null;
+    const buckets: { sum: number; count: number }[] = Array.from({ length: 7 }, () => ({
+      sum: 0,
+      count: 0,
+    }));
+    for (const p of metaPosts) {
+      if (!p.recordedAt) continue;
+      const d = new Date(`${p.recordedAt}T12:00:00`);
+      if (Number.isNaN(d.getTime())) continue;
+      const idx = (d.getDay() + 6) % 7;
+      buckets[idx].sum += p.views > 0 ? p.views : p.likes;
+      buckets[idx].count += 1;
+    }
+    let bestIdx = -1;
+    let bestAvg = 0;
+    buckets.forEach((b, idx) => {
+      if (b.count > 0) {
+        const avg = Math.round(b.sum / b.count);
+        if (avg > bestAvg) {
+          bestAvg = avg;
+          bestIdx = idx;
+        }
+      }
+    });
+    return bestIdx >= 0 ? { idx: bestIdx, label: WEEKDAYS_FULL[bestIdx], avg: bestAvg } : null;
+  }, [metaPosts]);
+
+  // Konten produksi yang belum punya tanggal produksi maupun jadwal tayang
+  const unscheduledContents = useMemo(() => {
+    const scheduledIds = new Set<string>();
+    for (const v of variants) {
+      if (v.publishingDate) scheduledIds.add(v.contentId);
+    }
+    return contents.filter(
+      (c) =>
+        !c.productionDeadline &&
+        !scheduledIds.has(c.id) &&
+        c.status !== "Tayang" &&
+        c.status !== "Batal"
+    );
+  }, [contents, variants]);
+
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="ts-card p-4 space-y-3">
+      <div className="ts-card p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5">
             <button
@@ -221,29 +267,16 @@ export const StudioCalendar = ({
             </button>
           </div>
 
-          <div className="inline-flex items-center gap-1.5">
-            {(
-              [
-                { id: "month", label: "Bulan" },
-                { id: "week", label: "Minggu" },
-                { id: "list", label: "Daftar" },
-              ] as const
-            ).map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setView(v.id)}
-                className="ts-btn h-9 px-3 text-xs cursor-pointer"
-                style={
-                  view === v.id
-                    ? { backgroundColor: "#0B4F19", color: "#F6F3EB" }
-                    : { backgroundColor: "#FFFFFF", color: "#161614" }
-                }
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
+          <TabPillGlide
+            size="md"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "month", label: "Bulan" },
+              { value: "week", label: "Minggu" },
+              { value: "list", label: "Daftar" },
+            ]}
+          />
         </div>
 
         {/* Filters */}
@@ -274,39 +307,65 @@ export const StudioCalendar = ({
           </select>
         </div>
 
-        {/* Legenda pembeda Deadline vs Rencana vs IG Live */}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[#42423D]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 border border-[#161614] bg-[#F3C1C1] inline-block" />
-            Batas Produksi
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 border border-[#161614] bg-[#F6D658] inline-block" />
-            Jadwal Rencana
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 border border-[#161614] bg-[#C8E6C3] inline-block" />
-            IG Sudah Tayang
-          </span>
+        {/* Legenda pembeda Deadline vs Rencana vs IG Live + Hari Terbaik */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#42423D]">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 border border-[#161614] bg-[#F3C1C1] inline-block" />
+              Batas Produksi
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 border border-[#161614] bg-[#F6D658] inline-block" />
+              Jadwal Rencana
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-3 border border-[#161614] bg-[#C8E6C3] inline-block" />
+              IG Tayang (Cover)
+            </span>
+          </div>
+          {bestUploadDay && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] border border-[#161614] bg-[#E9F3E6] text-[#0B4F19] font-black text-[10px]">
+              Hari terbaik: {bestUploadDay.label} (rata-rata {bestUploadDay.avg.toLocaleString("id-ID")})
+            </span>
+          )}
         </div>
       </div>
 
       {/* MONTH VIEW */}
       {view === "month" && (
-        <div className="ts-card p-3 sm:p-4 bg-[#FFFFFF]">
-          <div className="grid grid-cols-7 gap-1 mb-2">
-            {WEEKDAYS.map((w) => (
-              <div key={w} className="text-center text-[10px] sm:text-xs font-black uppercase text-[#52524C]">
-                {w}
-              </div>
-            ))}
+        <div className="ts-card p-2.5 sm:p-4 bg-[#FFFFFF]">
+          <div className="grid grid-cols-7 gap-1 mb-1.5">
+            {WEEKDAYS.map((w, idx) => {
+              const isBest = bestUploadDay?.idx === idx;
+              return (
+                <div
+                  key={w}
+                  className={`text-center text-[10px] sm:text-xs font-black uppercase py-1 rounded-[3px] ${
+                    isBest ? "bg-[#E9F3E6] text-[#0B4F19]" : "text-[#52524C]"
+                  }`}
+                >
+                  {w}
+                </div>
+              );
+            })}
           </div>
           <div className="grid grid-cols-7 gap-1">
             {monthCells.map((iso, i) => {
+              const colIdx = i % 7;
+              const isBestCol = bestUploadDay?.idx === colIdx;
               if (!iso) {
-                return <div key={`e-${i}`} className="min-h-[52px] sm:min-h-[84px] bg-[#F6F3EB]/50 rounded-[3px]" />;
+                return (
+                  <div
+                    key={`e-${i}`}
+                    className={`min-h-[68px] sm:min-h-[96px] rounded-[3px] ${
+                      isBestCol ? "bg-[#E9F3E6]/40" : "bg-[#F6F3EB]/50"
+                    }`}
+                  />
+                );
               }
               const items = byDate[iso] || [];
+              const covers = items.filter((en) => Boolean(en.metaPost?.thumbnailUrl));
+              const nonCovers = items.filter((en) => !en.metaPost?.thumbnailUrl);
               const day = Number(iso.slice(8, 10));
               const active = iso === selectedIso;
               return (
@@ -314,49 +373,69 @@ export const StudioCalendar = ({
                   key={iso}
                   type="button"
                   onClick={() => setSelectedIso(iso)}
-                  className={`min-h-[52px] sm:min-h-[84px] p-1 sm:p-1.5 border-2 border-[#161614] rounded-[3px] flex flex-col items-start text-left cursor-pointer ${
-                    active ? "bg-[#F6D658]" : items.length > 0 ? "bg-[#FBF9F4]" : "bg-[#FFFFFF]"
+                  className={`min-h-[68px] sm:min-h-[96px] p-1 sm:p-1.5 border-2 border-[#161614] rounded-[3px] flex flex-col justify-between text-left cursor-pointer transition-transform active:scale-[0.97] ${
+                    active
+                      ? "bg-[#F6D658] ring-2 ring-[#0B4F19]"
+                      : isBestCol
+                        ? "bg-[#E9F3E6]/55"
+                        : items.length > 0
+                          ? "bg-[#FBF9F4]"
+                          : "bg-[#FFFFFF]"
                   }`}
                 >
-                  <span className="text-[11px] font-black">{day}</span>
-                  <div className="mt-1 w-full space-y-0.5 hidden sm:block">
-                    {items.slice(0, 2).map((en) => (
-                      <div
-                        key={en.id}
-                        className="truncate text-[9px] font-black px-1 py-0.5 border border-[#161614] rounded-[2px]"
-                        style={{
-                          backgroundColor:
-                            en.kind === "deadline"
-                              ? "#F3C1C1"
-                              : en.kind === "ig_live"
-                                ? "#C8E6C3"
-                                : "#F6D658",
-                        }}
-                      >
-                        {en.kind === "deadline" ? "DL: " : en.kind === "ig_live" ? "IG: " : ""}
-                        {en.title}
-                      </div>
-                    ))}
-                    {items.length > 2 && (
-                      <span className="text-[9px] font-black text-[#52524C]">+{items.length - 2}</span>
+                  <div className="flex items-center justify-between w-full gap-1">
+                    <span className="text-[11px] font-black leading-none">{day}</span>
+                    {items.length > 0 && (
+                      <span className="text-[9px] font-black px-1 rounded-[2px] bg-[#161614] text-[#F6F3EB] tabular-nums leading-tight">
+                        {items.length}
+                      </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-0.5 mt-1 sm:hidden">
-                    {items.slice(0, 3).map((en) => (
-                      <span
-                        key={en.id}
-                        className="h-2 w-2 rounded-full border border-[#161614]"
-                        style={{
-                          backgroundColor:
-                            en.kind === "deadline"
-                              ? "#F3C1C1"
-                              : en.kind === "ig_live"
-                                ? "#C8E6C3"
-                                : "#F6D658",
-                        }}
-                      />
-                    ))}
-                  </div>
+
+                  {/* Cover thumbnails untuk postingan IG yang tayang di tanggal ini */}
+                  {covers.length > 0 && (
+                    <div
+                      className={`mt-1 w-full grid gap-0.5 ${
+                        covers.length === 1
+                          ? "grid-cols-1"
+                          : covers.length === 2
+                            ? "grid-cols-2"
+                            : "grid-cols-3"
+                      }`}
+                    >
+                      {covers.slice(0, 3).map((en) => (
+                        <div
+                          key={en.id}
+                          className="relative h-9 sm:h-12 w-full overflow-hidden rounded-[2px] border border-[#161614] bg-[#161614]"
+                        >
+                          <img
+                            src={en.metaPost?.thumbnailUrl}
+                            alt={en.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Label rencana / batas produksi (terbaca di HP maupun desktop) */}
+                  {nonCovers.length > 0 && (
+                    <div className="mt-1 w-full space-y-0.5">
+                      {nonCovers.slice(0, covers.length > 0 ? 1 : 2).map((en) => (
+                        <div
+                          key={en.id}
+                          className="truncate text-[8px] sm:text-[9px] font-black px-1 py-0.5 border border-[#161614] rounded-[2px] leading-tight"
+                          style={{
+                            backgroundColor:
+                              en.kind === "deadline" ? "#F3C1C1" : "#F6D658",
+                          }}
+                        >
+                          {en.title}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -489,33 +568,42 @@ export const StudioCalendar = ({
                   key={en.id}
                   type="button"
                   onClick={() => handleOpenEntry(en)}
-                  className="ts-card-flat w-full p-3 flex items-center justify-between gap-2 text-left bg-[#FFFFFF] cursor-pointer"
+                  className="ts-card-flat w-full p-2.5 flex items-center justify-between gap-2.5 text-left bg-[#FFFFFF] cursor-pointer hover:bg-[#F6F3EB]"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap gap-1.5 mb-1">
-                      <span
-                        className="ts-tag"
-                        style={{
-                          backgroundColor:
-                            en.kind === "deadline"
-                              ? "#F3C1C1"
-                              : en.kind === "ig_live"
-                                ? "#C8E6C3"
-                                : "#F6D658",
-                        }}
-                      >
-                        {en.kind === "deadline"
-                          ? "Batas Produksi"
-                          : en.kind === "ig_live"
-                            ? "IG Tayang"
-                            : "Rencana"}
-                      </span>
-                      {en.platform && <PlatformTag platform={en.platform} compact />}
-                      <StatusTag status={en.status} />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {en.metaPost?.thumbnailUrl && (
+                      <img
+                        src={en.metaPost.thumbnailUrl}
+                        alt={en.title}
+                        className="w-11 h-11 rounded-[3px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        <span
+                          className="ts-tag"
+                          style={{
+                            backgroundColor:
+                              en.kind === "deadline"
+                                ? "#F3C1C1"
+                                : en.kind === "ig_live"
+                                  ? "#C8E6C3"
+                                  : "#F6D658",
+                          }}
+                        >
+                          {en.kind === "deadline"
+                            ? "Batas Produksi"
+                            : en.kind === "ig_live"
+                              ? "IG Tayang"
+                              : "Rencana"}
+                        </span>
+                        {en.platform && <PlatformTag platform={en.platform} compact />}
+                        <StatusTag status={en.status} />
+                      </div>
+                      <p className="text-xs sm:text-sm font-black truncate">{en.title}</p>
                     </div>
-                    <p className="text-sm font-black truncate">{en.title}</p>
                   </div>
-                  <span className="text-xs font-bold text-[#52524C] shrink-0">
+                  <span className="text-xs font-bold text-[#52524C] shrink-0 tabular-nums">
                     {en.time || "-"}
                   </span>
                 </button>
@@ -523,6 +611,32 @@ export const StudioCalendar = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* Strip Konten Belum Ada Tanggal Posting */}
+      {unscheduledContents.length > 0 && (
+        <section className="ts-card p-3.5 sm:p-4 bg-[#FFFFFF] space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs sm:text-sm font-black text-[#161614]">
+              Belum ada tanggal posting ({unscheduledContents.length})
+            </h3>
+            <span className="text-[10px] font-bold text-[#52524C]">
+              Ketuk judul untuk atur jadwal
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {unscheduledContents.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onOpenContent(c.id)}
+                className="ts-btn px-2.5 py-1 bg-[#F6F3EB] hover:bg-[#F6D658] text-[11px] font-black text-[#161614] cursor-pointer"
+              >
+                {c.title}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
