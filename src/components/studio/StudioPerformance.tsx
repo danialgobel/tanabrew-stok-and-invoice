@@ -58,10 +58,14 @@ export const StudioPerformance = ({
   const [sortBy, setSortBy] = useState<"latest" | "views" | "likes">("views");
   const [cleaning, setCleaning] = useState(false);
 
+  const normalizeUrlKey = (url?: string) =>
+    (url || "").trim().split("?")[0].replace(/\/+$/, "").toLowerCase();
+
   const metaByUrl = useMemo(() => {
     const map = new Map<string, MetaLivePost>();
     for (const p of metaPosts) {
-      if (p.permalink) map.set(p.permalink, p);
+      const k = normalizeUrlKey(p.permalink);
+      if (k) map.set(k, p);
     }
     return map;
   }, [metaPosts]);
@@ -71,7 +75,7 @@ export const StudioPerformance = ({
     const seen = new Set<string>();
     let dups = 0;
     for (const r of records) {
-      const key = (r.publishedUrl || "").trim() || r.variantId;
+      const key = normalizeUrlKey(r.publishedUrl) || r.variantId;
       if (!key) continue;
       if (seen.has(key)) dups += 1;
       else seen.add(key);
@@ -129,7 +133,7 @@ export const StudioPerformance = ({
   }, [records]);
 
   const openCardDetail = (r: ContentPerformance) => {
-    const liveMatch = r.publishedUrl ? metaByUrl.get(r.publishedUrl) : undefined;
+    const liveMatch = r.publishedUrl ? metaByUrl.get(normalizeUrlKey(r.publishedUrl)) : undefined;
     if (liveMatch) {
       onSelectMetaPost(liveMatch);
     } else {
@@ -191,10 +195,10 @@ export const StudioPerformance = ({
           <TabPillGlide
             ariaLabel="Mode tampilan performa"
             value={viewMode}
-            onChange={setViewMode}
+            onChange={(next) => setViewMode(next)}
             options={[
-              { id: "cards", label: "Kartu", icon: <Grid size={12} aria-hidden="true" /> },
-              { id: "table", label: "Tabel", icon: <List size={12} aria-hidden="true" /> },
+              { id: "cards" as const, label: "Kartu", icon: <Grid size={12} aria-hidden="true" /> },
+              { id: "table" as const, label: "Tabel", icon: <List size={12} aria-hidden="true" /> },
             ]}
           />
         </div>
@@ -269,7 +273,7 @@ export const StudioPerformance = ({
       ) : viewMode === "cards" ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
           {filteredRecords.map((r, idx) => {
-            const livePost = r.publishedUrl ? metaByUrl.get(r.publishedUrl) : undefined;
+            const livePost = r.publishedUrl ? metaByUrl.get(normalizeUrlKey(r.publishedUrl)) : undefined;
             const thumb = livePost?.thumbnailUrl;
             const ratio = avgViews > 0 && r.views > 0 ? r.views / avgViews : 0;
             const multiplier = ratio >= 1.2 ? `${ratio.toFixed(1).replace(".", ",")}×` : null;
@@ -375,7 +379,7 @@ export const StudioPerformance = ({
             </thead>
             <tbody className="divide-y divide-[#161614]/15 bg-[#FFFFFF]">
               {filteredRecords.map((r) => {
-                const thumb = r.publishedUrl ? metaByUrl.get(r.publishedUrl)?.thumbnailUrl : undefined;
+                const thumb = r.publishedUrl ? metaByUrl.get(normalizeUrlKey(r.publishedUrl))?.thumbnailUrl : undefined;
                 return (
                   <tr key={r.id}>
                     <td className="p-2.5 font-extrabold text-[#161614]">

@@ -5,15 +5,17 @@ import type {
   ContentPillar,
   StudioCampaign,
   StudioContent,
-  StudioSettings,
+  StudioSettings as StudioSettingsData,
 } from "@/types/studio";
 import type { MetaLiveState } from "./StudioMetaLiveCard";
 
 interface StudioSettingsProps {
-  settings: StudioSettings;
+  settings: StudioSettingsData;
   campaigns: StudioCampaign[];
   contents: StudioContent[];
   metaLive: MetaLiveState;
+  postLimit?: 12 | 24;
+  onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
   onSavePillars: (pillars: ContentPillar[]) => Promise<void>;
   onCreateCampaign: (data: Omit<StudioCampaign, "id" | "createdAt" | "updatedAt">) => Promise<void>;
@@ -29,6 +31,8 @@ export const StudioSettings = ({
   campaigns,
   contents,
   metaLive,
+  postLimit = 12,
+  onChangePostLimit,
   onRefreshMeta,
   onSavePillars,
   onCreateCampaign,
@@ -275,6 +279,15 @@ export const StudioSettings = ({
               >
                 {metaLive.insightsAvailable ? "Insights: Aktif" : "Insights: Dasar"}
               </span>
+            )}
+            {onChangePostLimit && (
+              <button
+                type="button"
+                onClick={() => onChangePostLimit(postLimit === 12 ? 24 : 12)}
+                className="ts-btn h-8 px-2.5 bg-[#F6D658] text-[11px] cursor-pointer"
+              >
+                Muat: {postLimit} Post
+              </button>
             )}
             <button
               type="button"

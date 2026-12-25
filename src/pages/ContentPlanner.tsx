@@ -24,6 +24,7 @@ import {
   loadStudioPerformance,
   loadStudioSettings,
   loadStudioVariants,
+  normalizePerformanceUrl,
   saveStudioPerformance,
   saveStudioSettings,
   updateContentVariant,
@@ -523,12 +524,18 @@ const ContentPlanner = () => {
   };
 
   const handleSaveMetaPost = async (post: MetaLivePost) => {
-    const existing = performance.find(
-      (r) => r.id === `ig_${post.id}` || r.publishedUrl === post.permalink || r.variantId === `ig-${post.id}`
+    const freshRecords = await loadStudioPerformance().catch(() => performance);
+    const targetId = `ig_${post.id}`;
+    const postUrlKey = normalizePerformanceUrl(post.permalink);
+    const existing = freshRecords.find(
+      (r) =>
+        r.id === targetId ||
+        (postUrlKey && normalizePerformanceUrl(r.publishedUrl) === postUrlKey) ||
+        r.variantId === `ig-${post.id}`
     );
     try {
       await upsertStudioPerformanceById(
-        `ig_${post.id}`,
+        targetId,
         {
           variantId: `ig-${post.id}`,
           contentId: existing?.contentId || "meta-ig",
@@ -552,6 +559,9 @@ const ContentPlanner = () => {
         },
         actor
       );
+      // Bersihkan duplikat lama (ID acak) untuk postingan ini otomatis
+      const afterUpsert = await loadStudioPerformance();
+      await cleanupDuplicatePerformance(afterUpsert, actor, true);
       const next = await loadStudioPerformance();
       setPerformance(next);
       await refreshLogs();
@@ -565,17 +575,21 @@ const ContentPlanner = () => {
     if (!metaLive.posts.length || syncProgress !== null) return;
     setSyncProgress(5);
     try {
+      // Ambil snapshot terbaru dari Firestore agar tidak memakai state lama
+      const freshRecords = await loadStudioPerformance();
       const total = metaLive.posts.length;
       for (let i = 0; i < total; i++) {
         const post = metaLive.posts[i];
-        const existing = performance.find(
+        const targetId = `ig_${post.id}`;
+        const postUrlKey = normalizePerformanceUrl(post.permalink);
+        const existing = freshRecords.find(
           (r) =>
-            r.id === `ig_${post.id}` ||
-            r.publishedUrl === post.permalink ||
+            r.id === targetId ||
+            (postUrlKey && normalizePerformanceUrl(r.publishedUrl) === postUrlKey) ||
             r.variantId === `ig-${post.id}`
         );
         await upsertStudioPerformanceById(
-          `ig_${post.id}`,
+          targetId,
           {
             variantId: `ig-${post.id}`,
             contentId: existing?.contentId || "meta-ig",
@@ -599,12 +613,20 @@ const ContentPlanner = () => {
           },
           actor
         );
-        setSyncProgress(Math.round(((i + 1) / total) * 100));
+        setSyncProgress(Math.round(((i + 1) / total) * 90));
       }
+      // Hapus otomatis seluruh dokumen duplikat lama (ID acak) dari Firestore
+      const afterUpsert = await loadStudioPerformance();
+      const removed = await cleanupDuplicatePerformance(afterUpsert, actor, true);
+      setSyncProgress(100);
       const next = await loadStudioPerformance();
       setPerformance(next);
       await refreshLogs();
-      notify(`${total} postingan Instagram tersinkron tanpa duplikat`);
+      notify(
+        removed > 0
+          ? `${total} postingan IG tersinkron & ${removed} duplikat dibersihkan`
+          : `${total} postingan Instagram tersinkron tanpa duplikat`
+      );
     } catch (err) {
       notify("Gagal menyinkronkan postingan IG", err instanceof Error ? err.message : undefined);
     } finally {

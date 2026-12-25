@@ -128,6 +128,8 @@ export interface WebOrderItem {
   harga: number;
   jumlah: number;
   subtotal: number;
+  variant_label?: string;
+  grind?: string;
 }
 
 export type WebOrderStatus = "BARU" | "DIPROSES" | "SELESAI" | "BATAL";

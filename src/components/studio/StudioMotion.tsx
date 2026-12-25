@@ -12,15 +12,17 @@ export function TabPillGlide<T extends string>({
   activeText = "#161614",
   size = "sm",
   fullWidth = false,
+  className = "",
   ariaLabel,
 }: {
-  options: { id: T; label: string; icon?: ReactNode }[];
+  options: readonly { id: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (val: T) => void;
   activeBg?: string;
   activeText?: string;
-  size?: "xs" | "sm";
+  size?: "xs" | "sm" | "md";
   fullWidth?: boolean;
+  className?: string;
   ariaLabel?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -36,11 +38,9 @@ export function TabPillGlide<T extends string>({
       const btn = btnRefs.current[value];
       const container = containerRef.current;
       if (!btn || !container) return;
-      const cRect = container.getBoundingClientRect();
-      const bRect = btn.getBoundingClientRect();
       setPill({
-        left: bRect.left - cRect.left,
-        width: bRect.width,
+        left: btn.offsetLeft,
+        width: btn.offsetWidth,
         ready: true,
       });
     };
@@ -49,7 +49,12 @@ export function TabPillGlide<T extends string>({
     return () => window.removeEventListener("resize", update);
   }, [value, options.length]);
 
-  const heightClass = size === "xs" ? "h-7 px-2 text-[10px]" : "h-9 px-3 text-xs";
+  const heightClass =
+    size === "xs"
+      ? "h-7 px-2 text-[10px]"
+      : size === "md"
+        ? "h-9 sm:h-10 px-3 text-xs"
+        : "h-9 px-3 text-xs";
 
   return (
     <div
@@ -58,19 +63,20 @@ export function TabPillGlide<T extends string>({
       aria-label={ariaLabel}
       className={`relative inline-flex items-center border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] p-0.5 shadow-[2px_2px_0px_#161614] ${
         fullWidth ? "w-full grid" : ""
-      }`}
+      } ${className}`}
       style={fullWidth ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
     >
       {pill.ready && (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 bottom-0.5 rounded-[2px] border-[1.5px] border-[#161614] pointer-events-none"
+          className="absolute top-0.5 bottom-0.5 left-0 rounded-[2px] border-[1.5px] border-[#161614] pointer-events-none"
           style={{
-            left: `${pill.left}px`,
             width: `${pill.width}px`,
+            transform: `translate3d(${pill.left}px, 0, 0)`,
             backgroundColor: activeBg,
             transition:
-              "left 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+              "transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+            willChange: "transform",
           }}
         />
       )}
@@ -107,7 +113,9 @@ export function HoldToConfirmButton({
   onConfirm,
   durationMs = 750,
   label = "Tahan Hapus",
+  holdingLabel = "Tahan...",
   icon,
+  children,
   ariaLabel,
   className = "",
   compact = false,
@@ -115,7 +123,9 @@ export function HoldToConfirmButton({
   onConfirm: () => void | Promise<void>;
   durationMs?: number;
   label?: string;
+  holdingLabel?: string;
   icon?: ReactNode;
+  children?: ReactNode;
   ariaLabel?: string;
   className?: string;
   compact?: boolean;
@@ -179,8 +189,8 @@ export function HoldToConfirmButton({
           holding || done ? "text-[#FFFFFF]" : "text-[#161614]"
         }`}
       >
-        {icon}
-        <span>{holding ? "Tahan..." : label}</span>
+        {icon || children}
+        <span>{holding ? holdingLabel : label}</span>
       </span>
     </button>
   );
@@ -258,10 +268,12 @@ export function SearchExpand({
   value,
   onChange,
   placeholder = "Cari...",
+  className = "",
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(Boolean(value));
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -276,10 +288,10 @@ export function SearchExpand({
 
   return (
     <div
-      className="relative inline-flex items-center border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] shadow-[2px_2px_0px_#161614] overflow-hidden"
+      className={`relative inline-flex items-center border-2 border-[#161614] rounded-[4px] bg-[#FFFFFF] shadow-[2px_2px_0px_#161614] overflow-hidden ${className}`}
       style={{
-        width: isExpanded ? "min(100%, 260px)" : "42px",
-        height: "40px",
+        width: isExpanded ? "min(100%, 280px)" : "42px",
+        height: "42px",
         transition: "width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >

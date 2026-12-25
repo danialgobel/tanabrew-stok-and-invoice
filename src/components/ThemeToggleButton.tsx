@@ -33,16 +33,17 @@ export const ThemeToggleButton = ({ className = "" }: ThemeToggleButtonProps) =>
       }}
       aria-label={isDark ? "Aktifkan mode terang" : "Aktifkan mode malam"}
       title={isDark ? "Ganti ke Mode Terang" : "Ganti ke Mode Malam"}
-      className={`group inline-flex h-10 w-10 items-center justify-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-md backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-primary/40 hover:bg-card active:scale-95 cursor-pointer ${className}`}
+      className={`group inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 text-foreground shadow-md dark:border-white/15 dark:bg-[#161616] dark:shadow-black/60 hover:scale-105 active:scale-95 cursor-pointer ${className}`}
+      style={{ transition: "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)" }}
     >
       <span className="relative flex h-5 w-5 items-center justify-center">
         <Sun
           size={17}
           strokeWidth={2.2}
           aria-hidden="true"
-          className={`absolute transition-all duration-300 ease-out ${
+          className={`absolute transition-[transform,opacity] duration-200 ease-out ${
             isDark
-              ? "rotate-0 scale-100 opacity-100 text-amber-300"
+              ? "rotate-0 scale-100 opacity-100 text-zinc-100"
               : "rotate-90 scale-0 opacity-0"
           }`}
         />
@@ -50,10 +51,10 @@ export const ThemeToggleButton = ({ className = "" }: ThemeToggleButtonProps) =>
           size={16}
           strokeWidth={2.2}
           aria-hidden="true"
-          className={`absolute transition-all duration-300 ease-out ${
+          className={`absolute transition-[transform,opacity] duration-200 ease-out ${
             isDark
               ? "-rotate-90 scale-0 opacity-0"
-              : "rotate-0 scale-100 opacity-100 text-primary"
+              : "rotate-0 scale-100 opacity-100 text-foreground"
           }`}
         />
       </span>

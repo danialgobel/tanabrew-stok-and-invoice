@@ -1226,7 +1226,7 @@ const Beranda = () => {
             src="/tanabrew-logo.png"
             alt="Tanabrew Logo"
             onClick={handleLogoClick}
-            className="w-24 h-24 rounded-full object-cover border-2 border-primary bg-primary cursor-pointer select-none active:scale-95 transition-transform shadow-md"
+            className="w-24 h-24 rounded-full object-cover border-2 border-primary bg-primary dark:border-white/20 dark:bg-card cursor-pointer select-none active:scale-95 transition-transform shadow-md"
           />
           <h1 
             onClick={handleLogoClick}
@@ -1328,10 +1328,10 @@ const Beranda = () => {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-foreground flex items-center gap-1.5">
-                        <TrendingUp size={14} className="text-emerald-600 dark:text-emerald-400" />
+                        <TrendingUp size={14} className="text-emerald-600 dark:text-zinc-200" />
                         Tren Omzet 7 Hari Terakhir
                       </span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400 font-mono text-[11px]">
+                      <span className="font-semibold text-emerald-600 dark:text-zinc-200 font-mono text-[11px]">
                         Rp {fmt(chartRevenueData.reduce((sum, day) => sum + day.omzet, 0))}
                       </span>
                     </div>
@@ -1341,8 +1341,8 @@ const Beranda = () => {
                         <AreaChart data={chartRevenueData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                           <defs>
                             <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                              <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.0} />
                             </linearGradient>
                           </defs>
                           <XAxis
@@ -1361,9 +1361,10 @@ const Beranda = () => {
                             contentStyle={{
                               backgroundColor: "hsl(var(--card))",
                               borderColor: "hsl(var(--border))",
+                              color: "hsl(var(--foreground))",
                               borderRadius: "0.75rem",
                               fontSize: "11px",
-                              boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                              boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
                             }}
                             formatter={(val: number) => [`Rp ${fmt(val)}`, "Omzet"]}
                             labelFormatter={(lbl) => `Tanggal: ${lbl}`}
@@ -1371,7 +1372,7 @@ const Beranda = () => {
                           <Area
                             type="monotone"
                             dataKey="omzet"
-                            stroke="#10b981"
+                            stroke="hsl(var(--primary))"
                             strokeWidth={2.5}
                             fillOpacity={1}
                             fill="url(#revenueGradient)"
@@ -1566,7 +1567,7 @@ const Beranda = () => {
 
             {/* Kapsul Ticker Aktivitas Terbaru (Ultra-Compact 1 Baris) */}
             {displayActivities.length > 0 && currentTickerActivity && (
-              <div className="tanabrew-waterfall-2 rounded-xl border border-emerald-500/25 bg-emerald-50/70 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 px-3.5 py-2 transition-all flex items-center justify-between gap-2.5 shadow-sm order-2 lg:order-none">
+              <div className="tanabrew-waterfall-2 rounded-xl border border-emerald-500/25 bg-emerald-50/70 hover:bg-emerald-50 dark:border-border dark:bg-card dark:hover:bg-muted/80 px-3.5 py-2 transition-colors flex items-center justify-between gap-2.5 shadow-sm order-2 lg:order-none">
                 <button
                   type="button"
                   onClick={() => {
@@ -1583,7 +1584,7 @@ const Beranda = () => {
                     key={`ticker-text-${tickerIndex}`}
                     className="min-w-0 flex-1 truncate text-xs animate-in fade-in slide-in-from-bottom-2 duration-300"
                   >
-                    <span className="font-bold text-emerald-800 dark:text-emerald-300 mr-1.5">
+                    <span className="font-bold text-emerald-800 dark:text-zinc-100 mr-1.5">
                       {actionLabel(currentTickerActivity.action)}:
                     </span>
                     <span className="text-foreground/90 font-medium truncate">
@@ -1594,7 +1595,7 @@ const Beranda = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0 text-emerald-700 dark:text-emerald-400 font-semibold text-[11px] group-hover:translate-x-0.5 transition-transform">
+                  <div className="flex items-center gap-1 shrink-0 text-emerald-700 dark:text-zinc-300 font-semibold text-[11px] group-hover:translate-x-0.5 transition-transform">
                     <span>Riwayat</span>
                     <ArrowRight size={12} />
                   </div>
@@ -1657,13 +1658,13 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("omzet");
                 }}
-                className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
-                <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
+                <div className="flex items-center justify-between text-emerald-700 dark:text-zinc-300">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <DollarSign size={14} className="shrink-0" />
                     <span className="text-[10px] font-bold uppercase tracking-wider truncate">Omzet Hari Ini</span>
-                    <span className="text-[9px] font-semibold text-emerald-600/80 dark:text-emerald-400/80 shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
+                    <span className="text-[9px] font-semibold text-emerald-600/80 dark:text-muted-foreground shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
                   </div>
                   <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
@@ -1675,9 +1676,9 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("transaksi");
                 }}
-                className="rounded-2xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
-                <div className="flex items-center justify-between text-blue-700 dark:text-blue-400">
+                <div className="flex items-center justify-between text-blue-700 dark:text-zinc-300">
                   <div className="flex items-center gap-1.5">
                     <TrendingUp size={14} />
                     <span className="text-[10px] font-bold uppercase tracking-wider">Total Transaksi</span>
@@ -1692,9 +1693,9 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("terjual");
                 }}
-                className="rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
-                <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
+                <div className="flex items-center justify-between text-amber-700 dark:text-zinc-300">
                   <div className="flex items-center gap-1.5">
                     <ShoppingBag size={14} />
                     <span className="text-[10px] font-bold uppercase tracking-wider">Terjual Hari Ini</span>
@@ -1710,9 +1711,9 @@ const Beranda = () => {
                   triggerHaptic(10);
                   setOverviewModal("terjual_bulan");
                 }}
-                className="rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-all select-none group"
+                className="rounded-2xl border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 dark:border-border dark:bg-card dark:hover:bg-muted/60 p-3.5 space-y-1 shadow-sm cursor-pointer active:scale-95 transition-colors select-none group"
               >
-                <div className="flex items-center justify-between text-purple-700 dark:text-purple-400">
+                <div className="flex items-center justify-between text-purple-700 dark:text-zinc-300">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <Package size={14} className="shrink-0" />
                     <span className="text-[10px] font-bold uppercase tracking-wider truncate">Terjual Bulanan</span>

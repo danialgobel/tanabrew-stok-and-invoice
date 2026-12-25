@@ -667,16 +667,24 @@ export const upsertStudioPerformanceById = async (
 };
 
 /**
- * Menghapus catatan performa duplikat berdasarkan publishedUrl (atau variantId),
- * mempertahankan dokumen yang paling baru / ber-ID deterministik `ig_*`.
+ * Normalisasi URL postingan agar perbandingan duplikat tidak terkecoh
+ * trailing slash, huruf besar/kecil, atau query parameter (?igsh=...).
+ */
+export const normalizePerformanceUrl = (url?: string): string =>
+  (url || "").trim().split("?")[0].replace(/\/+$/, "").toLowerCase();
+
+/**
+ * Menghapus catatan performa duplikat berdasarkan publishedUrl (dinormalisasi) atau variantId,
+ * mempertahankan dokumen ber-ID deterministik `ig_*` yang paling baru.
  */
 export const cleanupDuplicatePerformance = async (
   records: ContentPerformance[],
-  actor: { uid: string; name: string }
+  actor: { uid: string; name: string },
+  silentLog = false
 ): Promise<number> => {
   const groups = new Map<string, ContentPerformance[]>();
   for (const rec of records) {
-    const key = (rec.publishedUrl || "").trim() || rec.variantId;
+    const key = normalizePerformanceUrl(rec.publishedUrl) || (rec.variantId || "").trim().toLowerCase();
     if (!key) continue;
     const list = groups.get(key) || [];
     list.push(rec);
@@ -701,7 +709,7 @@ export const cleanupDuplicatePerformance = async (
     }
   }
 
-  if (removed > 0) {
+  if (removed > 0 && !silentLog) {
     await logStudioActivity({
       action: "Duplikat dibersihkan",
       detail: `Menghapus ${removed} catatan performa duplikat.`,

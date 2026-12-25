@@ -244,12 +244,13 @@ export const ProductionWorkspace = ({
               ))}
             </select>
             <TabPillGlide
-              size="md"
+              size="sm"
+              ariaLabel="Mode tampilan produksi"
               value={viewMode}
-              onChange={setViewMode}
+              onChange={(next) => setViewMode(next)}
               options={[
-                { value: "cards", label: "Kartu" },
-                { value: "table", label: "Tabel" },
+                { id: "cards" as const, label: "Kartu" },
+                { id: "table" as const, label: "Tabel" },
               ]}
             />
           </div>
@@ -617,20 +618,20 @@ export const ProductionWorkspace = ({
             label="Hapus"
             holdingLabel="Tahan..."
             durationMs={850}
+            icon={<Trash2 size={13} strokeWidth={2.4} aria-hidden="true" />}
             className="h-9 px-2.5 text-xs bg-[#F3C1C1]"
-          >
-            <Trash2 size={13} strokeWidth={2.4} aria-hidden="true" />
-          </HoldToConfirmButton>
+          />
         </div>
       </div>
 
       {/* 3 Sub Tabs Ringkas dengan TabPillGlide */}
       <TabPillGlide
-        size="md"
-        className="w-full"
+        size="sm"
+        fullWidth
+        ariaLabel="Sub menu ruang produksi"
         value={activeTab}
-        onChange={setActiveTab}
-        options={subTabs.map((t) => ({ value: t.id, label: t.label }))}
+        onChange={(next) => setActiveTab(next)}
+        options={subTabs.map((t) => ({ id: t.id, label: t.label }))}
       />
 
       {/* TAB 1: BRIEF & PIC */}

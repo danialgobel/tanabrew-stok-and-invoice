@@ -121,11 +121,11 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
                 size="xs"
                 ariaLabel="Pilih metrik grafik"
                 value={activeMetric}
-                onChange={setMetric}
+                onChange={(next) => setMetric(next)}
                 activeBg="#A5E8F5"
                 options={[
-                  { id: "reach", label: "Reach" },
-                  { id: "views", label: "Views" },
+                  { id: "reach" as const, label: "Reach" },
+                  { id: "views" as const, label: "Views" },
                 ]}
               />
             )}
@@ -133,12 +133,12 @@ export const StudioDailyChart = ({ dailyInsights, posts }: StudioDailyChartProps
               size="xs"
               ariaLabel="Pilih rentang hari"
               value={range}
-              onChange={setRange}
+              onChange={(next) => setRange(next)}
               activeBg="#0B4F19"
               activeText="#F6F3EB"
               options={[
-                { id: "7", label: "7H" },
-                { id: "14", label: "14H" },
+                { id: "7" as const, label: "7H" },
+                { id: "14" as const, label: "14H" },
               ]}
             />
           </div>

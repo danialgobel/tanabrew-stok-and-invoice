@@ -154,7 +154,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
 
   return (
     <aside
-      className={`hidden lg:flex fixed top-0 bottom-0 left-0 z-40 flex-col bg-card/90 dark:bg-card/95 backdrop-blur-2xl border-r border-border shadow-xl select-none transition-all duration-300 ${
+      className={`hidden lg:flex fixed top-0 bottom-0 left-0 z-40 flex-col bg-card/90 dark:bg-[#0E0E10] backdrop-blur-xl dark:backdrop-blur-none border-r border-border shadow-xl select-none transition-[width] duration-300 ${
         collapsed ? "w-20" : "w-64"
       }`}
     >

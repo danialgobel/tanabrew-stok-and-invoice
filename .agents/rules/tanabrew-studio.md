@@ -69,7 +69,7 @@ Aturan ini wajib dipatuhi oleh setiap AI Coding Agent dan Developer sebelum meny
 ## 5. Checklist Wajib Sebelum Commit & Push
 
 1. Perbarui `src/config/appRelease.ts` (naikkan versi, pindahkan catatan versi lama ke `RELEASE_HISTORY`).
-2. Jalankan `npx tsc --noEmit`.
+2. Jalankan `npm run typecheck` (`tsc -p tsconfig.app.json --noEmit`) — **WAJIB** menggunakan `-p tsconfig.app.json` karena root `tsconfig.json` memiliki `"files": []`.
 3. Jalankan `npm test -- --run` (semua unit test harus lulus, termasuk `studioService.test.ts` dan `studioEmbed.test.ts`).
 4. Jalankan `npm run build` (otomatis sinkron `package.json` & `public/version.json`).
 5. Jalankan `graphify update .`.

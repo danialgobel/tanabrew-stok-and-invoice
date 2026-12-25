@@ -15,40 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.19.0",
-  versionLabel: "v3.19.0",
+  version: "3.19.1",
+  versionLabel: "v3.19.1",
   releaseDate: "25 Desember 2026",
-  title: "Tanabrew Studio Visual Upgrade, Micro-Interactions & Mode Malam Web App",
-  subtitle: "Perbaikan anti-duplikat sinkron IG, grid kartu visual Performa, kalender cover thumbnail + hari unggah terbaik, micro-interaction di Studio, dan Mode Malam dengan animasi Circular Reveal di Web App utama",
+  title: "Fix Kalender Daftar, Anti-Duplikat Otomatis & Mode Malam Hitam Obsidian",
+  subtitle: "Memperbaiki tombol Bulan/Minggu/Daftar Kalender & Ruang Produksi, auto-bersihkan duplikat saat Sinkron IG, serta perombakan Mode Malam menjadi hitam obsidian mulus 60fps tanpa kartu putih",
   highlights: [
     {
-      title: "Performa Anti-Duplikat & Tampilan Grid Kartu Visual",
-      desc: "Sinkronisasi IG kini memakai ID unik per postingan agar tidak dobel meski dijalankan dari HP dan laptop, dilengkapi tombol Bersihkan Duplikat, tampilan Kartu/Tabel, serta indikator progres 0%–100%.",
+      title: "Fix Total Kalender (Bulan / Minggu / Daftar) & Tab Produksi",
+      desc: "Memperbaiki prop TabPillGlide dan tombol aksi di Kalender Konten, Ruang Produksi, dan Bank Ide sehingga perpindahan mode tidak pernah blank atau macet, plus menambah cover IG di mode Minggu & Daftar.",
       badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
     {
-      title: "Kalender Cover Thumbnail, Hari Terbaik & Strip Belum Dijadwalkan",
-      desc: "Setiap tanggal di Kalender Konten kini menampilkan cover mini postingan IG (1–3 split), sorotan otomatis hari unggah terbaik, serta daftar konten yang belum punya tanggal posting.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Sinkron IG Anti-Duplikat Otomatis (Auto-Heal)",
+      desc: "Setiap kali Sinkron IG ditekan, data langsung menyatu ke ID unik ig_<postId> sekaligus menghapus otomatis catatan duplikat lama ber-ID acak di Firestore tanpa menumpuk.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
     {
-      title: "Micro-Interactions Khusus Tanabrew Studio",
-      desc: "Menambahkan Tab Pill Glide, Hold-to-Confirm Hapus, Search Expand, Liquid Heart Favorit Ide, Magnetic Button, Stagger, angka di atas batang grafik, dan badge pengali performa (×).",
+      title: "Mode Malam Hitam Obsidian & Animasi Ringan 60/120fps",
+      desc: "Mengganti palet hijau neon menjadi hitam obsidian + charcoal monokrom, menghapus seluruh sisa kartu putih di Beranda, dan mengganti animasi pergantian tema ke GPU scale/opacity ripple tanpa lag.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Mode Malam Web App dengan Animasi Circular Reveal",
-      desc: "Tombol ganti mode di pojok kanan atas Web App utama (Beranda, Stok, Invoice, Riwayat, Tools) mengubah tema ke Mode Malam secara mulus dari titik tombol tanpa memengaruhi tema Neobrutalism Tanabrew Studio.",
-      badge: "Fitur",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.19.0",
+    versionLabel: "v3.19.0",
+    releaseDate: "25 Desember 2026",
+    title: "Tanabrew Studio Visual Upgrade, Micro-Interactions & Mode Malam Web App",
+    subtitle: "Perbaikan anti-duplikat sinkron IG, grid kartu visual Performa, kalender cover thumbnail + hari unggah terbaik, micro-interaction di Studio, dan Mode Malam dengan animasi Circular Reveal di Web App utama",
+    highlights: [
+      {
+        title: "Performa Anti-Duplikat & Tampilan Grid Kartu Visual",
+        desc: "Sinkronisasi IG kini memakai ID unik per postingan agar tidak dobel meski dijalankan dari HP dan laptop, dilengkapi tombol Bersihkan Duplikat, tampilan Kartu/Tabel, serta indikator progres 0%–100%.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Kalender Cover Thumbnail, Hari Terbaik & Strip Belum Dijadwalkan",
+        desc: "Setiap tanggal di Kalender Konten kini menampilkan cover mini postingan IG (1–3 split), sorotan otomatis hari unggah terbaik, serta daftar konten yang belum punya tanggal posting.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.18.1",
     versionLabel: "v3.18.1",

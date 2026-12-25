@@ -268,13 +268,16 @@ export const StudioCalendar = ({
           </div>
 
           <TabPillGlide
-            size="md"
+            size="sm"
+            ariaLabel="Tampilan kalender"
             value={view}
-            onChange={setView}
+            onChange={(next) => setView(next)}
+            activeBg="#0B4F19"
+            activeText="#F6F3EB"
             options={[
-              { value: "month", label: "Bulan" },
-              { value: "week", label: "Minggu" },
-              { value: "list", label: "Daftar" },
+              { id: "month" as const, label: "Bulan" },
+              { id: "week" as const, label: "Minggu" },
+              { id: "list" as const, label: "Daftar" },
             ]}
           />
         </div>
@@ -462,7 +465,7 @@ export const StudioCalendar = ({
                       key={en.id}
                       type="button"
                       onClick={() => handleOpenEntry(en)}
-                      className="w-full p-1.5 border border-[#161614] rounded-[3px] text-left cursor-pointer"
+                      className="w-full p-1.5 border border-[#161614] rounded-[3px] text-left cursor-pointer flex items-center gap-1.5"
                       style={{
                         backgroundColor:
                           en.kind === "deadline"
@@ -472,14 +475,24 @@ export const StudioCalendar = ({
                               : "#F6D658",
                       }}
                     >
-                      <p className="text-[9px] font-black uppercase">
-                        {en.kind === "deadline"
-                          ? "Batas Produksi"
-                          : en.kind === "ig_live"
-                            ? "IG Tayang"
-                            : en.time || "Rencana"}
-                      </p>
-                      <p className="text-[11px] font-black truncate">{en.title}</p>
+                      {en.metaPost?.thumbnailUrl && (
+                        <img
+                          src={en.metaPost.thumbnailUrl}
+                          alt={en.title}
+                          loading="lazy"
+                          className="h-8 w-8 rounded-[2px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[9px] font-black uppercase">
+                          {en.kind === "deadline"
+                            ? "Batas Produksi"
+                            : en.kind === "ig_live"
+                              ? "IG Tayang"
+                              : en.time || "Rencana"}
+                        </p>
+                        <p className="text-[11px] font-black truncate">{en.title}</p>
+                      </div>
                     </button>
                   ))
                 )}
@@ -505,31 +518,41 @@ export const StudioCalendar = ({
                   key={en.id}
                   type="button"
                   onClick={() => handleOpenEntry(en)}
-                  className="ts-card-flat w-full p-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-[#FBF9F4] cursor-pointer"
+                  className="ts-card-flat w-full p-2.5 sm:p-3 flex items-center justify-between gap-2.5 text-left hover:bg-[#FBF9F4] cursor-pointer"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      <span
-                        className="ts-tag"
-                        style={{
-                          backgroundColor:
-                            en.kind === "deadline"
-                              ? "#F3C1C1"
-                              : en.kind === "ig_live"
-                                ? "#C8E6C3"
-                                : "#F6D658",
-                        }}
-                      >
-                        {en.kind === "deadline"
-                          ? "Batas Produksi"
-                          : en.kind === "ig_live"
-                            ? "IG Tayang"
-                            : "Rencana"}
-                      </span>
-                      {en.platform && <PlatformTag platform={en.platform} compact />}
-                      <StatusTag status={en.status} />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {en.metaPost?.thumbnailUrl && (
+                      <img
+                        src={en.metaPost.thumbnailUrl}
+                        alt={en.title}
+                        loading="lazy"
+                        className="h-11 w-11 rounded-[3px] border border-[#161614] object-cover shrink-0 bg-[#161614]"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                        <span
+                          className="ts-tag"
+                          style={{
+                            backgroundColor:
+                              en.kind === "deadline"
+                                ? "#F3C1C1"
+                                : en.kind === "ig_live"
+                                  ? "#C8E6C3"
+                                  : "#F6D658",
+                          }}
+                        >
+                          {en.kind === "deadline"
+                            ? "Batas Produksi"
+                            : en.kind === "ig_live"
+                              ? "IG Tayang"
+                              : "Rencana"}
+                        </span>
+                        {en.platform && <PlatformTag platform={en.platform} compact />}
+                        <StatusTag status={en.status} />
+                      </div>
+                      <p className="text-xs sm:text-sm font-black truncate">{en.title}</p>
                     </div>
-                    <p className="text-sm font-black truncate">{en.title}</p>
                   </div>
                   <div className="text-right text-xs shrink-0">
                     <p className="font-black tabular-nums">{formatStudioDate(en.date)}</p>

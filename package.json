@@ -1,7 +1,7 @@
 {
   "name": "tanabrew-stock-and-invoice",
   "private": true,
-  "version": "3.19.0",
+  "version": "3.19.1",
   "description": "Sistem POS Kasir dan Manajemen Inventaris Multi-Gudang Tanabrew Roastery",
   "author": "Danial Gobel <https://github.com/danialgobel>",
   "type": "module",
@@ -11,6 +11,7 @@
     "build": "node scripts/sync-version.js && vite build",
     "build:dev": "node scripts/sync-version.js && vite build --mode development",
     "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -57,19 +57,19 @@ export const StudioShell = ({
       {/* Sidebar Desktop Editorial */}
       <aside className="hidden lg:flex sticky top-0 h-screen w-64 shrink-0 flex-col justify-between border-r-2 border-[#161614] bg-[#FFFFFF] p-4">
         <div className="space-y-4">
-          <div className="border-2 border-[#161614] rounded-[4px] bg-[#0B4F19] p-3.5 shadow-[3px_3px_0px_#161614] flex items-center gap-3">
+          <div className="border-2 border-[#161614] rounded-[4px] bg-[#0B4F19] p-3 shadow-[3px_3px_0px_#161614] flex items-center gap-2.5">
             <img
               src="/logo-tanabrew-hijau.png"
               alt="Logo Tanabrew"
-              width={48}
-              height={48}
-              className="h-12 w-12 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
             />
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#D4E8CE]">
+              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#D4E8CE]">
                 Ruang Kerja
               </p>
-              <p className="text-base font-black leading-tight text-[#F6F3EB] truncate">
+              <p className="text-sm font-black leading-tight text-[#F6F3EB] whitespace-nowrap">
                 Tanabrew Studio
               </p>
             </div>

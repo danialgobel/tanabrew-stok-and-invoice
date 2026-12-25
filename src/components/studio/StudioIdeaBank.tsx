@@ -264,13 +264,13 @@ export const StudioIdeaBank = ({
                   <div className="inline-flex items-center gap-1.5">
                     <PriorityTag priority={idea.priority} />
                     <LiquidHeartButton
-                      liked={idea.status === "Pilihan"}
-                      onToggle={() =>
+                      active={idea.status === "Pilihan"}
+                      onClick={() =>
                         void onUpdateIdea(idea.id, {
                           status: idea.status === "Pilihan" ? "Baru" : "Pilihan",
                         })
                       }
-                      label={idea.status === "Pilihan" ? "Hapus dari Pilihan" : "Tandai Ide Pilihan"}
+                      ariaLabel={idea.status === "Pilihan" ? "Hapus dari Pilihan" : "Tandai Ide Pilihan"}
                     />
                   </div>
                 </div>

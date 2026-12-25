@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   calculateEngagementRate,
   checklistCompletionPercent,
+  normalizePerformanceUrl,
   sanitizeLinks,
 } from "./studioService";
 
@@ -36,5 +37,14 @@ describe("studioService helpers", () => {
       "https://b.com",
       "https://c.com",
     ]);
+  });
+
+  it("menormalisasi URL postingan untuk anti-duplikat", () => {
+    expect(normalizePerformanceUrl("https://www.instagram.com/p/ABC123/?igsh=xyz")).toBe(
+      "https://www.instagram.com/p/abc123"
+    );
+    expect(normalizePerformanceUrl("  https://www.instagram.com/p/abc123/  ")).toBe(
+      "https://www.instagram.com/p/abc123"
+    );
   });
 });
