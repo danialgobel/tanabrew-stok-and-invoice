@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   Copy,
   ExternalLink,
   Plus,
+  Search,
   Send,
   Sparkles,
   Trash2,
@@ -95,6 +96,8 @@ export const ProductionWorkspace = ({
   onNotify,
 }: ProductionWorkspaceProps) => {
   const [newTitle, setNewTitle] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
   const [activeTab, setActiveTab] = useState<
     "brief" | "team" | "checklist" | "assets" | "variants" | "comments" | "history"
   >("brief");
@@ -185,6 +188,17 @@ export const ProductionWorkspace = ({
     setNewTitle("");
   };
 
+  const filteredContents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return contents.filter((c) => {
+      if (filterStatus !== "all" && c.status !== filterStatus) return false;
+      if (q && !`${c.title} ${c.pillarName} ${c.campaignName}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [contents, searchQuery, filterStatus]);
+
   // === LIST VIEW (saat belum pilih konten) ===
   if (!selected) {
     return (
@@ -206,16 +220,49 @@ export const ProductionWorkspace = ({
           </button>
         </form>
 
-        {contents.length === 0 ? (
+        {contents.length > 0 && (
+          <div className="ts-card p-3 flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#52524C]"
+                aria-hidden="true"
+              />
+              <input
+                className="ts-input pl-9"
+                placeholder="Cari judul konten, pilar, atau kampanye..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <select
+              aria-label="Filter status produksi"
+              className="ts-input sm:w-48"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value as "all" | ContentStatus)}
+            >
+              <option value="all">Semua Status</option>
+              {CONTENT_STATUS_ORDER.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {filteredContents.length === 0 ? (
           <div className="ts-card p-10 text-center bg-[#FBF9F4] space-y-2">
-            <p className="text-base font-black">Belum ada konten produksi</p>
+            <p className="text-base font-black text-[#161614]">
+              {contents.length === 0 ? "Belum ada konten produksi" : "Tidak ada konten yang cocok"}
+            </p>
             <p className="text-xs text-[#52524C]">
-              Buat konten baru di atas atau konversi dari Bank Ide.
+              {contents.length === 0
+                ? "Buat konten baru di atas atau konversi dari Bank Ide."
+                : "Coba ubah kata kunci atau filter status."}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {contents.map((c) => {
+            {filteredContents.map((c) => {
               const pct = checklistCompletionPercent(c.checklist);
               const vars = variants.filter((v) => v.contentId === c.id);
               return (

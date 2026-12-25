@@ -30,8 +30,8 @@ const NAV_ITEMS: { id: StudioSection; label: string; short: string; icon: typeof
   { id: "ideas", label: "Bank Ide", short: "Ide", icon: Lightbulb },
   { id: "workspace", label: "Ruang Produksi", short: "Produksi", icon: Layers },
   { id: "calendar", label: "Kalender Konten", short: "Kalender", icon: Calendar },
-  { id: "library", label: "Arsip Konten", short: "Arsip", icon: FolderKanban },
   { id: "performance", label: "Performa", short: "Performa", icon: BarChart3 },
+  { id: "library", label: "Arsip Konten", short: "Arsip", icon: FolderKanban },
   { id: "settings", label: "Pengaturan", short: "Atur", icon: Settings },
 ];
 

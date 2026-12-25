@@ -13,6 +13,7 @@ import {
   deleteStudioCampaign,
   deleteStudioContent,
   deleteStudioIdea,
+  deleteStudioPerformance,
   loadStudioCampaigns,
   loadStudioContents,
   loadStudioIdeas,
@@ -51,6 +52,7 @@ import { ProductionWorkspace } from "@/components/studio/ProductionWorkspace";
 import { StudioCalendar } from "@/components/studio/StudioCalendar";
 import { StudioLibrary } from "@/components/studio/StudioLibrary";
 import { StudioPerformance } from "@/components/studio/StudioPerformance";
+import { StudioPerformanceModal } from "@/components/studio/StudioPerformanceModal";
 import { StudioSettings } from "@/components/studio/StudioSettings";
 import { StudioAiModal, type GeneratedIdeaResult } from "@/components/studio/StudioAiModal";
 
@@ -105,6 +107,11 @@ const ContentPlanner = () => {
     targetContent?: StudioContent;
     targetVariant?: ContentVariant;
   }>({ open: false, mode: "idea", platform: "instagram", topic: "" });
+
+  const [perfModal, setPerfModal] = useState<{
+    open: boolean;
+    editing: ContentPerformance | null;
+  }>({ open: false, editing: null });
 
   const notify = useCallback(
     (title: string, description?: string) => {
@@ -432,7 +439,7 @@ const ContentPlanner = () => {
     }
   };
 
-  // === PERFORMANCE HANDLER ===
+  // === PERFORMANCE HANDLERS ===
   const handleSavePerformance = async (
     data: Omit<ContentPerformance, "id" | "createdAt" | "updatedAt" | "engagementRate">,
     existingId?: string
@@ -442,9 +449,20 @@ const ContentPlanner = () => {
       const next = await loadStudioPerformance();
       setPerformance(next);
       await refreshLogs();
-      notify("Catatan performa tersimpan");
+      notify(existingId ? "Catatan performa diperbarui" : "Catatan postingan tersimpan");
     } catch (err) {
       notify("Gagal menyimpan performa", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleDeletePerformance = async (record: ContentPerformance) => {
+    try {
+      await deleteStudioPerformance(record.id, record.contentTitle, actor);
+      setPerformance((prev) => prev.filter((r) => r.id !== record.id));
+      await refreshLogs();
+      notify("Catatan performa dihapus");
+    } catch (err) {
+      notify("Gagal menghapus performa", err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -474,14 +492,27 @@ const ContentPlanner = () => {
 
   const headerActions =
     section === "dashboard" ? (
-      <button
-        type="button"
-        onClick={() => void handleCreateContent("Konten Baru")}
-        className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-      >
-        <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
-        <span>Konten Baru</span>
-      </button>
+      <>
+        <button
+          type="button"
+          onClick={() => setPerfModal({ open: true, editing: null })}
+          className="ts-btn min-h-[42px] px-3.5 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+          <span>Catat Postingan</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedContentId(null);
+            setSection("workspace");
+          }}
+          className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+          <span>Buat Brief</span>
+        </button>
+      </>
     ) : undefined;
 
   return (
@@ -519,11 +550,17 @@ const ContentPlanner = () => {
               currentUid={actor.uid}
               contents={contents}
               variants={variants}
+              records={performance}
               logs={logs}
               onOpenContent={openContent}
               onNavigate={setSection}
-              onCreateContent={() => void handleCreateContent("Konten Baru")}
+              onCreateContent={() => {
+                setSelectedContentId(null);
+                setSection("workspace");
+              }}
               onCreateIdea={() => setSection("ideas")}
+              onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
+              onEditPerformance={(rec) => setPerfModal({ open: true, editing: rec })}
             />
           )}
 
@@ -605,11 +642,10 @@ const ContentPlanner = () => {
 
           {section === "performance" && (
             <StudioPerformance
-              contents={contents}
-              variants={variants}
               records={performance}
-              onSaveRecord={handleSavePerformance}
-              currentUserName={actor.name}
+              onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
+              onEditRecord={(rec) => setPerfModal({ open: true, editing: rec })}
+              onDeleteRecord={handleDeletePerformance}
             />
           )}
 
@@ -671,6 +707,15 @@ const ContentPlanner = () => {
             `Memperbarui caption ${target.platform} dari saran AI.`
           );
         }}
+      />
+      <StudioPerformanceModal
+        open={perfModal.open}
+        editing={perfModal.editing}
+        contents={contents}
+        variants={variants}
+        currentUserName={actor.name}
+        onClose={() => setPerfModal({ open: false, editing: null })}
+        onSave={handleSavePerformance}
       />
     </StudioShell>
   );

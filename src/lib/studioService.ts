@@ -579,11 +579,21 @@ export const saveStudioPerformance = async (
 ): Promise<string> => {
   const engagementRate = calculateEngagementRate(data);
   if (existingId) {
+    // Jangan kirim createdBy saat update agar tidak melanggar aturan immutable Firestore Rules
+    const { createdBy: _omitCreatedBy, ...updatePayload } = data;
     await updateDoc(doc(db, STUDIO_COLLECTIONS.performance, existingId), {
-      ...data,
+      ...updatePayload,
       engagementRate,
       updatedAt: serverTimestamp(),
       updatedBy: actor.name,
+    });
+    await logStudioActivity({
+      contentId: data.contentId,
+      contentTitle: data.contentTitle,
+      action: "Performa diperbarui",
+      detail: `Memperbarui angka ${data.platform} untuk "${data.contentTitle}".`,
+      actorUid: actor.uid,
+      actorName: actor.name,
     });
     return existingId;
   }
@@ -604,6 +614,21 @@ export const saveStudioPerformance = async (
     actorName: actor.name,
   });
   return ref.id;
+};
+
+export const deleteStudioPerformance = async (
+  id: string,
+  contentTitle: string,
+  actor: { uid: string; name: string }
+) => {
+  await deleteDoc(doc(db, STUDIO_COLLECTIONS.performance, id));
+  await logStudioActivity({
+    contentTitle,
+    action: "Performa dihapus",
+    detail: `Menghapus catatan performa "${contentTitle}".`,
+    actorUid: actor.uid,
+    actorName: actor.name,
+  });
 };
 
 export const formatStudioDate = (iso?: string) => {

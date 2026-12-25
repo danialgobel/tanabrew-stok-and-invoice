@@ -1,34 +1,44 @@
-import { AlertCircle, ArrowRight, Calendar, Plus } from "lucide-react";
+import { AlertCircle, ArrowRight, Calendar, Edit2, Eye, Heart, Plus } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   type ContentActivityLog,
+  type ContentPerformance,
   type ContentVariant,
   type StudioContent,
   type StudioSection,
 } from "@/types/studio";
 import { formatStudioShortDate, formatTimestampLabel } from "@/lib/studioService";
 import { PlatformTag, StatusTag, contentStatusColor } from "./StudioBadges";
+import { StudioPostPreview } from "./StudioPostPreview";
 
 interface StudioDashboardProps {
   currentUid: string;
   contents: StudioContent[];
   variants: ContentVariant[];
+  records: ContentPerformance[];
   logs: ContentActivityLog[];
   onOpenContent: (contentId: string) => void;
   onNavigate: (section: StudioSection) => void;
   onCreateContent: () => void;
   onCreateIdea: () => void;
+  onOpenQuickLog: () => void;
+  onEditPerformance: (record: ContentPerformance) => void;
 }
+
+const fmtNum = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
 export const StudioDashboard = ({
   currentUid,
   contents,
   variants,
+  records,
   logs,
   onOpenContent,
   onNavigate,
   onCreateContent,
   onCreateIdea,
+  onOpenQuickLog,
+  onEditPerformance,
 }: StudioDashboardProps) => {
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -85,25 +95,182 @@ export const StudioDashboard = ({
     1
   );
 
+  // Sorotan performa: Views tertinggi & Likes terbanyak
+  const topByViews =
+    records.length > 0
+      ? [...records].sort((a, b) => b.views - a.views || b.likes - a.likes)[0]
+      : null;
+  const topByLikes =
+    records.length > 0
+      ? [...records].sort((a, b) => b.likes - a.likes || b.views - a.views)[0]
+      : null;
+
   return (
     <div className="space-y-6">
-      {/* Editorial Intro Band (if empty) */}
-      {contents.length === 0 && (
-        <section
-          className="ts-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
-        >
+      {/* Sorotan Postingan Terbaik (Top Views & Top Likes) */}
+      <section className="space-y-3" aria-label="Sorotan postingan terbaik">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-xl font-black tracking-tight text-[#F6F3EB]">Ruang kerja masih kosong</h2>
-            <p className="text-sm text-[#D4E8CE] mt-1">
-              Mulai dari mencatat ide konten di Bank Ide atau langsung buat brief produksi pertama.
+            <h2 className="text-base sm:text-lg font-black text-[#161614]">
+              Sorotan Postingan Terbaik
+            </h2>
+            <p className="text-xs font-medium text-[#52524C]">
+              Postingan dengan views dan likes tertinggi dari data yang sudah dicatat.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onOpenQuickLog}
+              className="ts-btn ts-btn-primary min-h-[40px] px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>Catat Postingan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("performance")}
+              className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Semua Performa</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {records.length === 0 ? (
+          <div
+            className="ts-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
+          >
+            <div>
+              <p className="text-base font-black text-[#F6F3EB]">
+                Belum ada postingan yang dicatat
+              </p>
+              <p className="text-xs text-[#D4E8CE] mt-1">
+                Tempel link IG atau TikTok + angka views dan likes lewat tombol Catat Postingan supaya cover dan peringkatnya langsung tampil di sini.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenQuickLog}
+              className="ts-btn min-h-[44px] px-4 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+              <span>Catat Postingan Pertama</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {topByViews && (
+              <article className="ts-card p-4 space-y-3 bg-[#FFFFFF]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="ts-tag bg-[#A5E8F5] text-[#161614]">
+                      <Eye size={12} aria-hidden="true" />
+                      <span>Views Tertinggi</span>
+                    </span>
+                    <PlatformTag platform={topByViews.platform} compact />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onEditPerformance(topByViews)}
+                    className="ts-btn h-8 px-2.5 bg-[#F6F3EB] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Edit2 size={11} aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-black text-[#161614] leading-snug">
+                    {topByViews.contentTitle}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs font-extrabold text-[#161614] tabular-nums">
+                    <span>{fmtNum(topByViews.views)} views</span>
+                    <span className="text-[#52524C]">·</span>
+                    <span>{fmtNum(topByViews.likes)} likes</span>
+                    <span className="text-[#52524C]">·</span>
+                    <span className="text-[#0B4F19]">
+                      ER {topByViews.engagementRate === null ? "-" : `${topByViews.engagementRate}%`}
+                    </span>
+                  </div>
+                </div>
+
+                {topByViews.publishedUrl && (
+                  <StudioPostPreview
+                    url={topByViews.publishedUrl}
+                    title={topByViews.contentTitle}
+                    compact
+                  />
+                )}
+              </article>
+            )}
+
+            {topByLikes && (
+              <article className="ts-card p-4 space-y-3 bg-[#FFFFFF]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="ts-tag bg-[#F4B6C2] text-[#161614]">
+                      <Heart size={12} aria-hidden="true" />
+                      <span>Likes Terbanyak</span>
+                    </span>
+                    <PlatformTag platform={topByLikes.platform} compact />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onEditPerformance(topByLikes)}
+                    className="ts-btn h-8 px-2.5 bg-[#F6F3EB] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Edit2 size={11} aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-black text-[#161614] leading-snug">
+                    {topByLikes.contentTitle}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs font-extrabold text-[#161614] tabular-nums">
+                    <span>{fmtNum(topByLikes.likes)} likes</span>
+                    <span className="text-[#52524C]">·</span>
+                    <span>{fmtNum(topByLikes.views)} views</span>
+                    <span className="text-[#52524C]">·</span>
+                    <span className="text-[#0B4F19]">
+                      ER {topByLikes.engagementRate === null ? "-" : `${topByLikes.engagementRate}%`}
+                    </span>
+                  </div>
+                </div>
+
+                {topByLikes.publishedUrl && (
+                  <StudioPostPreview
+                    url={topByLikes.publishedUrl}
+                    title={topByLikes.contentTitle}
+                    compact
+                  />
+                )}
+              </article>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Editorial Intro Band (if production workspace still empty) */}
+      {contents.length === 0 && (
+        <section className="ts-card bg-[#FBF9F4] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-black tracking-tight text-[#161614]">
+              Rencana produksi masih kosong
+            </h2>
+            <p className="text-xs text-[#52524C] mt-1">
+              Catat ide konten di Bank Ide atau buat brief baru di Ruang Produksi untuk mengatur jadwal dan PIC tim.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             <button
               type="button"
               onClick={onCreateIdea}
-              className="ts-btn min-h-[44px] px-4 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="ts-btn min-h-[42px] px-4 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
               <span>Tulis Ide</span>
@@ -111,10 +278,10 @@ export const StudioDashboard = ({
             <button
               type="button"
               onClick={onCreateContent}
-              className="ts-btn min-h-[44px] px-4 bg-[#FFFFFF] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="ts-btn min-h-[42px] px-4 bg-[#FFFFFF] text-[#161614] text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
-              <span>Buat Konten</span>
+              <span>Buat Brief</span>
             </button>
           </div>
         </section>

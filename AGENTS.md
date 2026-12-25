@@ -15,6 +15,8 @@ Untuk rincian arsitektur mendalam, silakan rujuk modul dokumentasi berikut:
 * [Panduan & Handoff Android APK](docs/TANABREW_ANDROID_HANDOFF.md)
 * [Panduan Integrasi Otomasi WhatsApp & Hybrid Daemon](docs/WHATSAPP_INTEGRATION.md)
 * [Aturan Serverless Vercel & WhatsApp](.agents/rules/whatsapp-and-serverless.md)
+* [Aturan Wajib Tanabrew Studio (Content Planner)](.agents/rules/tanabrew-studio.md)
+* [Dokumentasi Arsitektur & Alur Kerja Tanabrew Studio](docs/TANABREW_STUDIO.md)
 
 ---
 

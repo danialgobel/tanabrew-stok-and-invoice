@@ -15,34 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.15.1",
-  versionLabel: "v3.15.1",
+  version: "3.16.0",
+  versionLabel: "v3.16.0",
   releaseDate: "25 Desember 2026",
-  title: "Perbaikan Kontras Teks & Preview Otomatis Link Postingan",
-  subtitle: "Memperbaiki seluruh teks tidak terbaca di Tanabrew Studio serta menampilkan preview otomatis link Instagram dan TikTok tanpa menyimpan file gambar ke database",
+  title: "Sorotan Postingan Terbaik & Input Performa 1 Langkah",
+  subtitle: "Dashboard Tanabrew Studio kini menampilkan postingan Views tertinggi dan Likes terbanyak lengkap dengan preview otomatis, input 1 langkah + Scan Screenshot AI, serta edit dan hapus performa",
   highlights: [
     {
-      title: "Perbaikan Kontras Warna & Teks Tanabrew Studio",
-      desc: "Memindahkan style .ts-card, .ts-btn, dan .ts-tag ke dalam @layer components serta menegaskan warna kontras pada kartu hijau tua, tombol aktif kalender, dan label teks tipis.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    },
-    {
-      title: "Preview Otomatis Postingan Instagram & TikTok",
-      desc: "Menempelkan link postingan di Ruang Produksi atau Performa otomatis menampilkan embed Instagram atau thumbnail oEmbed TikTok tanpa input URL gambar manual dan tanpa menambah beban Firestore.",
+      title: "Sorotan Top Views & Top Likes di Dashboard",
+      desc: "Begitu membuka Tanabrew Studio, postingan dengan views tertinggi dan likes terbanyak langsung tampil di bagian atas lengkap dengan preview cover Instagram/TikTok.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Dukungan Hak Akses Developer Custom Claim",
-      desc: "Memperbarui referensi aturan Firestore Tanabrew Studio agar mengenali Firebase Auth Custom Claim developer: true dengan fallback email terverifikasi.",
-      badge: "Peningkatan",
+      title: "Catat Postingan 1 Langkah & Scan Screenshot AI",
+      desc: "Tombol Catat Postingan kini tersedia langsung di Dashboard dan Performa tanpa wajib membuat brief terlebih dahulu, lengkap dengan fitur Scan Screenshot AI untuk membaca angka Insight otomatis.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Edit/Hapus Performa, Filter Produksi & Nav Mobile",
+      desc: "Menambahkan aksi edit/hapus catatan performa, memperbaiki bug update createdBy di Firestore, menambahkan pencarian di Ruang Produksi, dan memindahkan tab Performa ke navigasi bawah HP.",
+      badge: "Peningkatan",
+      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.15.1",
+    versionLabel: "v3.15.1",
+    releaseDate: "25 Desember 2026",
+    title: "Perbaikan Kontras Teks & Preview Otomatis Link Postingan",
+    subtitle: "Memperbaiki seluruh teks tidak terbaca di Tanabrew Studio serta menampilkan preview otomatis link Instagram dan TikTok tanpa menyimpan file gambar ke database",
+    highlights: [
+      {
+        title: "Perbaikan Kontras Warna & Teks Tanabrew Studio",
+        desc: "Memindahkan style .ts-card, .ts-btn, dan .ts-tag ke dalam @layer components serta menegaskan warna kontras pada kartu hijau tua, tombol aktif kalender, dan label teks tipis.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Preview Otomatis Postingan Instagram & TikTok",
+        desc: "Menempelkan link postingan di Ruang Produksi atau Performa otomatis menampilkan embed Instagram atau thumbnail oEmbed TikTok tanpa input URL gambar manual.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.15.0",
     versionLabel: "v3.15.0",
