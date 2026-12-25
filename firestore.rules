@@ -1,0 +1,989 @@
+rules_version = '2';
+
+// =============================================================================
+// Tanabrew Stok & Invoice + Tanabrew Studio — Cloud Firestore Security Rules
+// =============================================================================
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - name: string (required, 1..150 chars) - display name
+//   - email: string (required, valid email, 3..200 chars, immutable on self-update)
+//   - role: string (required, 'staff' on self-create; immutable on self-update;
+//       valid values: 'staff' | 'admin' | 'owner' | 'webdev' | 'developer' | 'dev' | 'godmode')
+//   - photo_url: string (optional, <= 250000 chars; empty, URL, or 256x256 JPEG data URL)
+//   - created_at: timestamp (optional, immutable on self-update)
+//   - last_active_at: timestamp (optional)
+//   - last_seen_activity_id: string (optional, <= 128 chars)
+//   - last_seen_activity_at: timestamp (optional)
+//   - dismissed_activity_ids: list (optional, <= 500 items)
+//   - updated_at: timestamp (optional)
+//   (Server-populated fields such as uid / updated_by may exist from Admin SDK)
+//
+// Collection: products
+// Document ID: {productId} (auto-ID for products, or 'config_pricelist' for pricelist banner)
+// Fields (regular product):
+//   - nama_barang: string (required, 1..200 chars)
+//   - kategori: string (optional, <= 100 chars)
+//   - divisi: string (optional, 'Roastery' | 'Warehouse' | '')
+//   - stok_jogja: number (required, 0..10000000)
+//   - stok_lombok: number (required, 0..10000000)
+//   - total_stok: number (required, 0..20000000)
+//   - harga: number (required, 0..1000000000)
+//   - harga_b2b: number (optional, 0..1000000000)
+//   - image_url: string (optional, <= 1000 chars)
+//   - web_visible: bool (optional)
+//   - web_description: string (optional, <= 3000 chars)
+//   - web_weight: string (optional, <= 100 chars)
+//   - web_variants: list (optional, <= 30 items)
+//   - origin_region, coffee_process, varietal, roast_profile: string (optional, <= 150 chars)
+//   - brew_type: string (optional, '' | 'filter' | 'espresso' | 'both')
+//   - altitude: string (optional, <= 100 chars)
+//   - tasting_notes: string (optional, <= 500 chars)
+//   - roaster_notes: string (optional, <= 2000 chars)
+//   - dibuat_oleh, dibuat_oleh_uid, dibuat_oleh_role, created_at: immutable after create
+//   - diedit_oleh, diedit_oleh_uid, diedit_oleh_role, updated_at: audit metadata
+// Fields (config_pricelist):
+//   - is_system_config: bool (optional)
+//   - image_url: string (required, 1..900000 chars; URL or compressed JPEG data URL)
+//   - updated_at: timestamp (optional)
+//   - updated_by: string (optional, <= 150 chars)
+//
+// Collection: invoices
+// Document ID: {invoiceId} (auto-ID)
+// Fields:
+//   - no_invoice: string (required, 1..60 chars, immutable)
+//   - tanggal: string (required, 1..40 chars)
+//   - customer: string (required, 1..200 chars)
+//   - nomor_rekening: string (optional, <= 150 chars)
+//   - stock_location: string (optional, 'Jogja' | 'Lombok')
+//   - items: list (required, 1..100 items)
+//   - subtotal, diskon, total, jumlah_dibayar: number (>= 0)
+//   - sisa: number (may be negative when cash change is due)
+//   - status: string (required, 'LUNAS' | 'BELUM LUNAS' | 'PENDING' | 'BATAL')
+//   - dibuat_oleh, dibuat_oleh_uid (== auth.uid on create), dibuat_oleh_role, created_at: immutable
+//   - is_printed, printed_at (timestamp | null), printed_by*, print_count (>= 0)
+//   - paid_at, paid_by*, edited_at, edited_by*, updated_at
+//   (Server-populated whatsapp_status may exist from Admin SDK)
+//
+// Collection: web_orders
+// Document ID: {orderId} (created exclusively by /api/public-store Admin SDK)
+// Fields:
+//   - order_code, customer_name, customer_phone, customer_address, items,
+//     total_estimated, source, created_at: immutable on client update
+//   - status: string ('BARU' | 'DIPROSES' | 'SELESAI' | 'BATAL')
+//   - notes: string (optional, <= 1000 chars)
+//   - updated_at: timestamp, updated_by: string (<= 150 chars)
+//
+// Collection: activity_logs
+// Document ID: {logId} (append-only for signed-in users; update/delete Master Dev only)
+// Fields:
+//   - user_id: string (required, == auth.uid)
+//   - user_name: string (required, 1..150 chars)
+//   - user_role: string (required, 1..40 chars)
+//   - action: string (required, 1..80 chars)
+//   - target_type: string (required, 1..60 chars)
+//   - target_id: string (required, 0..150 chars)
+//   - target_name: string (required, 0..200 chars)
+//   - description: string (required, 1..1000 chars)
+//   - created_at: timestamp (required)
+//
+// Collection: stock_movements
+// Document ID: {movementId} (append-only for signed-in users; update/delete Master Dev only)
+// Fields:
+//   - product_id (1..128), product_name (1..200)
+//   - movement_type: 'STOCK_IN' | 'STOCK_EDIT' | 'STOCK_OUT_INVOICE' |
+//       'PRODUCT_CREATE' | 'PRODUCT_DELETE' | 'TRANSFER_STOCK'
+//   - location: 'Jogja' | 'Lombok' | 'Semua' | 'System'
+//   - quantity_change: number
+//   - stock_before, stock_after: number (>= 0)
+//   - source: 'manual' | 'invoice' | 'product_create' | 'product_update' | 'product_delete'
+//   - reference_id (<= 150), reference_label (<= 200), description (1..1000)
+//   - user_id (== auth.uid), user_name (1..150), user_role (1..40), created_at (timestamp)
+//
+// Collection: invoice_counters
+// Document ID: {YYYY-MM}
+// Fields:
+//   - last_number: number (1 on create; strictly +1 on update; max 1000000)
+//   - year: number (2020..2100, immutable)
+//   - month: string (1..2 chars, immutable)
+//   - updated_at: timestamp (optional)
+//
+// Tanabrew Studio Collections:
+//   - studio_ideas/{ideaId}
+//   - studio_campaigns/{campaignId}
+//   - studio_contents/{contentId}
+//   - content_variants/{variantId}
+//   - content_assets/{assetId}
+//   - content_comments/{commentId}
+//   - content_activity_logs/{logId}
+//   - content_performance/{perfId}
+//   - studio_settings/{settingId} ('workspace')
+//
+// Server-Only Collections (Admin SDK only, client denied):
+//   - studio_private_tokens/{docId}
+//   - system_settings/{docId}
+//   - team_messages/{docId}
+//   - system/{docId}
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions — Authentication & RBAC
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSignedIn() {
+      return isAuthenticated();
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Master Developer (Super Admin): trusted custom claims OR verified master email.
+    // Short-circuits before reading users/{uid} so Master Dev is never locked out.
+    function isMasterDeveloper() {
+      return isSignedIn()
+        && (
+          ('developer' in request.auth.token && request.auth.token.developer == true)
+          || ('role' in request.auth.token && request.auth.token.role == 'webdev')
+          || (
+            'email_verified' in request.auth.token
+            && request.auth.token.email_verified == true
+            && 'email' in request.auth.token
+            && request.auth.token.email is string
+            && request.auth.token.email.lower() in [
+              'danialgobel26@gmail.com',
+              'tanabrewofficial@gmail.com'
+            ]
+          )
+        );
+    }
+
+    function userDocExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '');
+    }
+
+    function isOwnerOrDev() {
+      return isMasterDeveloper()
+        || (
+          userDocExists()
+          && userRole() is string
+          && userRole().lower() in ['webdev', 'developer', 'dev', 'godmode', 'owner']
+        );
+    }
+
+    function isAdminOrAbove() {
+      return isMasterDeveloper()
+        || (
+          userDocExists()
+          && userRole() is string
+          && userRole().lower() in ['webdev', 'developer', 'dev', 'godmode', 'owner', 'admin']
+        );
+    }
+
+    // ===============================================================
+    // Helper Functions — Generic Type, Size & Integrity Validators
+    // ===============================================================
+
+    function uidUnchanged(data, field) {
+      return !(field in data)
+        || data[field] == ''
+        || (data[field] is string && data[field] == request.auth.uid);
+    }
+
+    function uidNotModified(data, prev, field) {
+      return !(field in prev)
+        || prev[field] == ''
+        || (field in data && data[field] == prev[field]);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isBoundedNonNegNum(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 200
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators — Core Tanabrew Collections
+    // ===============================================================
+
+    function isValidUserCreate(data) {
+      return hasRequiredFields(data, ['name', 'email', 'role'])
+        && hasOnlyAllowedFields(data, [
+          'name', 'email', 'role', 'created_at', 'photo_url', 'last_active_at'
+        ])
+        && data.role == 'staff'
+        && isStr(data.name, 1, 150)
+        && isValidEmail(data.email)
+        && (!('created_at' in data) || data.created_at is timestamp)
+        && (!('last_active_at' in data) || data.last_active_at is timestamp)
+        && (!('photo_url' in data) || (data.photo_url is string && data.photo_url.size() <= 250000));
+    }
+
+    function isValidUserSelfUpdate(data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      return !changed.hasAny(['role', 'uid', 'created_at', 'email'])
+        && changed.hasOnly([
+          'name',
+          'photo_url',
+          'last_active_at',
+          'last_seen_activity_id',
+          'last_seen_activity_at',
+          'dismissed_activity_ids',
+          'updated_at'
+        ])
+        && (!changed.hasAny(['name']) || ('name' in data && isStr(data.name, 1, 150)))
+        && (!changed.hasAny(['photo_url']) || ('photo_url' in data && data.photo_url is string && data.photo_url.size() <= 250000))
+        && (!changed.hasAny(['last_active_at']) || ('last_active_at' in data && data.last_active_at is timestamp))
+        && (!changed.hasAny(['last_seen_activity_id']) || ('last_seen_activity_id' in data && isStr(data.last_seen_activity_id, 0, 128)))
+        && (!changed.hasAny(['last_seen_activity_at']) || ('last_seen_activity_at' in data && data.last_seen_activity_at is timestamp))
+        && (!changed.hasAny(['dismissed_activity_ids']) || ('dismissed_activity_ids' in data && isValidList(data.dismissed_activity_ids, 500)))
+        && (!changed.hasAny(['updated_at']) || ('updated_at' in data && data.updated_at is timestamp));
+    }
+
+    function isValidPricelistConfig(data) {
+      return hasRequiredFields(data, ['image_url'])
+        && hasOnlyAllowedFields(data, ['is_system_config', 'image_url', 'updated_at', 'updated_by'])
+        && (!('is_system_config' in data) || data.is_system_config is bool)
+        && isStr(data.image_url, 1, 900000)
+        && (!('updated_at' in data) || data.updated_at is timestamp)
+        && isOptStr(data, 'updated_by', 150);
+    }
+
+    function isValidProductFields(data) {
+      return isStr(data.nama_barang, 1, 200)
+        && isBoundedNonNegNum(data.stok_jogja, 10000000)
+        && isBoundedNonNegNum(data.stok_lombok, 10000000)
+        && isBoundedNonNegNum(data.total_stok, 20000000)
+        && isBoundedNonNegNum(data.harga, 1000000000)
+        && (!('harga_b2b' in data) || isBoundedNonNegNum(data.harga_b2b, 1000000000))
+        && isOptStr(data, 'kategori', 100)
+        && (!('divisi' in data) || (data.divisi is string && data.divisi in ['Roastery', 'Warehouse', '']))
+        && isOptStr(data, 'image_url', 1000)
+        && (!('web_visible' in data) || data.web_visible is bool)
+        && isOptStr(data, 'web_description', 3000)
+        && isOptStr(data, 'web_weight', 100)
+        && (!('web_variants' in data) || isValidList(data.web_variants, 30))
+        && isOptStr(data, 'origin_region', 150)
+        && (!('brew_type' in data) || (data.brew_type is string && data.brew_type in ['', 'filter', 'espresso', 'both']))
+        && isOptStr(data, 'coffee_process', 150)
+        && isOptStr(data, 'varietal', 150)
+        && isOptStr(data, 'altitude', 100)
+        && isOptStr(data, 'tasting_notes', 500)
+        && isOptStr(data, 'roast_profile', 150)
+        && isOptStr(data, 'roaster_notes', 2000)
+        && isOptStr(data, 'dibuat_oleh', 150)
+        && isOptStr(data, 'dibuat_oleh_uid', 128)
+        && isOptStr(data, 'dibuat_oleh_role', 40)
+        && isOptStr(data, 'diedit_oleh', 150)
+        && isOptStr(data, 'diedit_oleh_uid', 128)
+        && isOptStr(data, 'diedit_oleh_role', 40);
+    }
+
+    function isValidProductCreate(data) {
+      return hasRequiredFields(data, ['nama_barang', 'stok_jogja', 'stok_lombok', 'total_stok', 'harga'])
+        && hasOnlyAllowedFields(data, [
+          'nama_barang', 'kategori', 'divisi', 'stok_jogja', 'stok_lombok', 'total_stok',
+          'harga', 'harga_b2b', 'image_url', 'web_visible', 'web_description', 'web_weight',
+          'web_variants', 'origin_region', 'brew_type', 'coffee_process', 'varietal',
+          'altitude', 'tasting_notes', 'roast_profile', 'roaster_notes',
+          'dibuat_oleh', 'dibuat_oleh_uid', 'dibuat_oleh_role',
+          'diedit_oleh', 'diedit_oleh_uid', 'diedit_oleh_role',
+          'created_at', 'updated_at'
+        ])
+        && isValidProductFields(data)
+        && uidUnchanged(data, 'dibuat_oleh_uid')
+        && (!('created_at' in data) || data.created_at is timestamp)
+        && (!('updated_at' in data) || data.updated_at is timestamp);
+    }
+
+    function isValidProductUpdate(data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      return !changed.hasAny(['created_at', 'dibuat_oleh', 'dibuat_oleh_uid', 'dibuat_oleh_role'])
+        && changed.hasOnly([
+          'nama_barang', 'kategori', 'divisi', 'stok_jogja', 'stok_lombok', 'total_stok',
+          'harga', 'harga_b2b', 'image_url', 'web_visible', 'web_description', 'web_weight',
+          'web_variants', 'origin_region', 'brew_type', 'coffee_process', 'varietal',
+          'altitude', 'tasting_notes', 'roast_profile', 'roaster_notes',
+          'diedit_oleh', 'diedit_oleh_uid', 'diedit_oleh_role', 'updated_at'
+        ])
+        && hasRequiredFields(data, ['nama_barang', 'stok_jogja', 'stok_lombok', 'total_stok', 'harga'])
+        && isValidProductFields(data)
+        && (!changed.hasAny(['updated_at']) || ('updated_at' in data && data.updated_at is timestamp));
+    }
+
+    // Allows POS cashiers (staff/admin) to deduct stock atomically during invoice transactions
+    // without tampering with product names, prices, or catalog metadata.
+    function isValidCashierStockUpdate(data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      return changed.hasOnly([
+          'stok_jogja',
+          'stok_lombok',
+          'total_stok',
+          'diedit_oleh',
+          'diedit_oleh_uid',
+          'diedit_oleh_role',
+          'updated_at'
+        ])
+        && 'stok_jogja' in data && isBoundedNonNegNum(data.stok_jogja, 10000000)
+        && 'stok_lombok' in data && isBoundedNonNegNum(data.stok_lombok, 10000000)
+        && 'total_stok' in data && isBoundedNonNegNum(data.total_stok, 20000000)
+        && (!changed.hasAny(['diedit_oleh']) || ('diedit_oleh' in data && isStr(data.diedit_oleh, 0, 150)))
+        && (!changed.hasAny(['diedit_oleh_uid']) || ('diedit_oleh_uid' in data && data.diedit_oleh_uid is string && data.diedit_oleh_uid == request.auth.uid))
+        && (!changed.hasAny(['diedit_oleh_role']) || ('diedit_oleh_role' in data && isStr(data.diedit_oleh_role, 0, 40)))
+        && (!changed.hasAny(['updated_at']) || ('updated_at' in data && data.updated_at is timestamp));
+    }
+
+    function isValidInvoiceCreate(data) {
+      return hasRequiredFields(data, [
+          'no_invoice', 'tanggal', 'customer', 'items', 'total', 'jumlah_dibayar', 'sisa', 'status'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'no_invoice', 'tanggal', 'customer', 'nomor_rekening', 'stock_location',
+          'items', 'subtotal', 'diskon', 'total', 'jumlah_dibayar', 'sisa', 'status',
+          'dibuat_oleh', 'dibuat_oleh_uid', 'dibuat_oleh_role', 'created_at',
+          'is_printed', 'printed_at', 'printed_by', 'printed_by_uid', 'printed_by_role', 'print_count'
+        ])
+        && isStr(data.no_invoice, 1, 60)
+        && isStr(data.tanggal, 1, 40)
+        && isStr(data.customer, 1, 200)
+        && isOptStr(data, 'nomor_rekening', 150)
+        && (!('stock_location' in data) || data.stock_location in ['Jogja', 'Lombok'])
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
+        && (!('subtotal' in data) || isBoundedNonNegNum(data.subtotal, 100000000000))
+        && (!('diskon' in data) || isBoundedNonNegNum(data.diskon, 100000000000))
+        && isBoundedNonNegNum(data.total, 100000000000)
+        && isBoundedNonNegNum(data.jumlah_dibayar, 100000000000)
+        && data.sisa is number
+        && data.status in ['LUNAS', 'BELUM LUNAS', 'PENDING', 'BATAL']
+        && isOptStr(data, 'dibuat_oleh', 150)
+        && uidUnchanged(data, 'dibuat_oleh_uid')
+        && isOptStr(data, 'dibuat_oleh_role', 40)
+        && (!('created_at' in data) || data.created_at is timestamp)
+        && (!('is_printed' in data) || data.is_printed is bool)
+        && (!('printed_at' in data) || data.printed_at == null || data.printed_at is timestamp)
+        && isOptStr(data, 'printed_by', 150)
+        && isOptStr(data, 'printed_by_uid', 128)
+        && isOptStr(data, 'printed_by_role', 40)
+        && (!('print_count' in data) || isBoundedNonNegNum(data.print_count, 100000));
+    }
+
+    function isValidInvoiceUpdate(data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      return !changed.hasAny(['no_invoice', 'created_at', 'dibuat_oleh', 'dibuat_oleh_uid', 'dibuat_oleh_role'])
+        && changed.hasOnly([
+          'tanggal', 'customer', 'nomor_rekening', 'stock_location',
+          'items', 'subtotal', 'diskon', 'total', 'jumlah_dibayar', 'sisa', 'status',
+          'is_printed', 'printed_at', 'printed_by', 'printed_by_uid', 'printed_by_role', 'print_count',
+          'paid_at', 'paid_by', 'paid_by_uid', 'paid_by_role',
+          'edited_at', 'edited_by', 'edited_by_uid', 'edited_by_role',
+          'updated_at'
+        ])
+        && data.keys().hasAll(['no_invoice', 'customer', 'items', 'total', 'status'])
+        && (!changed.hasAny(['tanggal']) || ('tanggal' in data && isStr(data.tanggal, 1, 40)))
+        && (!changed.hasAny(['customer']) || ('customer' in data && isStr(data.customer, 1, 200)))
+        && (!changed.hasAny(['nomor_rekening']) || ('nomor_rekening' in data && isStr(data.nomor_rekening, 0, 150)))
+        && (!changed.hasAny(['stock_location']) || ('stock_location' in data && data.stock_location in ['Jogja', 'Lombok']))
+        && (!changed.hasAny(['items']) || ('items' in data && data.items is list && data.items.size() >= 1 && data.items.size() <= 100))
+        && (!changed.hasAny(['subtotal']) || ('subtotal' in data && isBoundedNonNegNum(data.subtotal, 100000000000)))
+        && (!changed.hasAny(['diskon']) || ('diskon' in data && isBoundedNonNegNum(data.diskon, 100000000000)))
+        && (!changed.hasAny(['total']) || ('total' in data && isBoundedNonNegNum(data.total, 100000000000)))
+        && (!changed.hasAny(['jumlah_dibayar']) || ('jumlah_dibayar' in data && isBoundedNonNegNum(data.jumlah_dibayar, 100000000000)))
+        && (!changed.hasAny(['sisa']) || ('sisa' in data && data.sisa is number))
+        && (!changed.hasAny(['status']) || ('status' in data && data.status in ['LUNAS', 'BELUM LUNAS', 'PENDING', 'BATAL']))
+        && (!changed.hasAny(['is_printed']) || ('is_printed' in data && data.is_printed is bool))
+        && (!changed.hasAny(['printed_at']) || ('printed_at' in data && (data.printed_at == null || data.printed_at is timestamp)))
+        && (!changed.hasAny(['printed_by']) || ('printed_by' in data && isStr(data.printed_by, 0, 150)))
+        && (!changed.hasAny(['printed_by_uid']) || ('printed_by_uid' in data && isStr(data.printed_by_uid, 0, 128)))
+        && (!changed.hasAny(['printed_by_role']) || ('printed_by_role' in data && isStr(data.printed_by_role, 0, 40)))
+        && (!changed.hasAny(['print_count']) || ('print_count' in data && isBoundedNonNegNum(data.print_count, 100000)))
+        && (!changed.hasAny(['paid_at']) || ('paid_at' in data && (data.paid_at == null || data.paid_at is timestamp)))
+        && (!changed.hasAny(['paid_by']) || ('paid_by' in data && isStr(data.paid_by, 0, 150)))
+        && (!changed.hasAny(['paid_by_uid']) || ('paid_by_uid' in data && isStr(data.paid_by_uid, 0, 128)))
+        && (!changed.hasAny(['paid_by_role']) || ('paid_by_role' in data && isStr(data.paid_by_role, 0, 40)))
+        && (!changed.hasAny(['edited_at']) || ('edited_at' in data && (data.edited_at == null || data.edited_at is timestamp)))
+        && (!changed.hasAny(['edited_by']) || ('edited_by' in data && isStr(data.edited_by, 0, 150)))
+        && (!changed.hasAny(['edited_by_uid']) || ('edited_by_uid' in data && isStr(data.edited_by_uid, 0, 128)))
+        && (!changed.hasAny(['edited_by_role']) || ('edited_by_role' in data && isStr(data.edited_by_role, 0, 40)))
+        && (!changed.hasAny(['updated_at']) || ('updated_at' in data && data.updated_at is timestamp));
+    }
+
+    function isValidWebOrderUpdate(data, prev) {
+      let changed = data.diff(prev).affectedKeys();
+      return !changed.hasAny([
+          'order_code', 'customer_name', 'customer_phone', 'customer_address',
+          'items', 'total_estimated', 'source', 'created_at'
+        ])
+        && changed.hasOnly(['status', 'notes', 'updated_at', 'updated_by'])
+        && (!changed.hasAny(['status']) || ('status' in data && data.status in ['BARU', 'DIPROSES', 'SELESAI', 'BATAL']))
+        && (!changed.hasAny(['notes']) || ('notes' in data && isStr(data.notes, 0, 1000)))
+        && (!changed.hasAny(['updated_at']) || ('updated_at' in data && data.updated_at is timestamp))
+        && (!changed.hasAny(['updated_by']) || ('updated_by' in data && isStr(data.updated_by, 1, 150)));
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'user_id', 'user_name', 'user_role', 'action', 'target_type',
+          'target_id', 'target_name', 'description', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'user_id', 'user_name', 'user_role', 'action', 'target_type',
+          'target_id', 'target_name', 'description', 'created_at'
+        ])
+        && data.user_id is string && data.user_id == request.auth.uid
+        && isStr(data.user_name, 1, 150)
+        && isStr(data.user_role, 1, 40)
+        && isStr(data.action, 1, 80)
+        && isStr(data.target_type, 1, 60)
+        && isStr(data.target_id, 0, 150)
+        && isStr(data.target_name, 0, 200)
+        && isStr(data.description, 1, 1000)
+        && data.created_at is timestamp;
+    }
+
+    function isValidStockMovement(data) {
+      return data.keys().hasAll([
+          'product_id', 'product_name', 'movement_type', 'location',
+          'quantity_change', 'stock_before', 'stock_after', 'source',
+          'description', 'user_id', 'user_name', 'user_role', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'product_id', 'product_name', 'movement_type', 'location',
+          'quantity_change', 'stock_before', 'stock_after', 'source',
+          'reference_id', 'reference_label', 'description',
+          'user_id', 'user_name', 'user_role', 'created_at'
+        ])
+        && isStr(data.product_id, 1, 128)
+        && isStr(data.product_name, 1, 200)
+        && data.movement_type in [
+          'STOCK_IN', 'STOCK_EDIT', 'STOCK_OUT_INVOICE',
+          'PRODUCT_CREATE', 'PRODUCT_DELETE', 'TRANSFER_STOCK'
+        ]
+        && data.location in ['Jogja', 'Lombok', 'Semua', 'System']
+        && data.quantity_change is number
+        && isBoundedNonNegNum(data.stock_before, 20000000)
+        && isBoundedNonNegNum(data.stock_after, 20000000)
+        && data.source in ['manual', 'invoice', 'product_create', 'product_update', 'product_delete']
+        && isOptStr(data, 'reference_id', 150)
+        && isOptStr(data, 'reference_label', 200)
+        && isStr(data.description, 1, 1000)
+        && data.user_id is string && data.user_id == request.auth.uid
+        && isStr(data.user_name, 1, 150)
+        && isStr(data.user_role, 1, 40)
+        && data.created_at is timestamp;
+    }
+
+    function isValidInvoiceCounter(data) {
+      return data.keys().hasAll(['last_number', 'year', 'month'])
+        && data.keys().hasOnly(['last_number', 'year', 'month', 'updated_at'])
+        && data.last_number is number && data.last_number >= 1 && data.last_number <= 1000000
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && isStr(data.month, 1, 2)
+        && (!('updated_at' in data) || data.updated_at is timestamp);
+    }
+
+    // ===============================================================
+    // Domain Validators — Tanabrew Studio (Preserved + Hardened)
+    // ===============================================================
+
+    function isStudioStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStudioOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isStudioList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isStudioNonNegNum(val) {
+      return val is number && val >= 0;
+    }
+
+    function isStudioValidPriority(val) {
+      return val in ['Rendah', 'Sedang', 'Tinggi'];
+    }
+
+    function isStudioValidPlatform(val) {
+      return val in ['instagram', 'tiktok', 'threads', 'facebook'];
+    }
+
+    function isStudioValidContentStatus(val) {
+      return val in [
+        'Ide',
+        'Direncanakan',
+        'Produksi',
+        'Editing',
+        'Siap Tayang',
+        'Terjadwal',
+        'Tayang',
+        'Ditunda',
+        'Batal'
+      ];
+    }
+
+    function isValidStudioIdea(data) {
+      return data.keys().hasOnly([
+          'title', 'description', 'pillarId', 'pillarName', 'mainIdea',
+          'referenceNote', 'referenceImageUrl', 'referenceLinks',
+          'platforms', 'formats', 'priority', 'proposedByUid', 'proposedByName',
+          'status', 'convertedContentId', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioStr(data.title, 1, 200)
+        && isStudioOptStr(data, 'description', 3000)
+        && isStudioOptStr(data, 'pillarId', 100)
+        && isStudioOptStr(data, 'pillarName', 100)
+        && isStudioOptStr(data, 'mainIdea', 3000)
+        && isStudioOptStr(data, 'referenceNote', 2000)
+        && isStudioOptStr(data, 'referenceImageUrl', 1000)
+        && (!('referenceLinks' in data) || isStudioList(data.referenceLinks, 20))
+        && (!('platforms' in data) || isStudioList(data.platforms, 10))
+        && (!('formats' in data) || isStudioList(data.formats, 20))
+        && isStudioValidPriority(data.priority)
+        && isStudioOptStr(data, 'proposedByUid', 128)
+        && isStudioOptStr(data, 'proposedByName', 150)
+        && data.status in ['Baru', 'Pilihan', 'Direncanakan', 'Arsip']
+        && isStudioOptStr(data, 'convertedContentId', 128)
+        && isStudioOptStr(data, 'createdBy', 150)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidStudioCampaign(data) {
+      return data.keys().hasOnly([
+          'name', 'description', 'coverUrl', 'startDate', 'endDate',
+          'status', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioStr(data.name, 1, 150)
+        && isStudioOptStr(data, 'description', 3000)
+        && isStudioOptStr(data, 'coverUrl', 1000)
+        && isStudioOptStr(data, 'startDate', 20)
+        && isStudioOptStr(data, 'endDate', 20)
+        && data.status in ['Rencana', 'Berjalan', 'Selesai', 'Arsip']
+        && isStudioOptStr(data, 'createdBy', 150)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidStudioContent(data) {
+      return data.keys().hasOnly([
+          'title', 'description', 'campaignId', 'campaignName', 'pillarId', 'pillarName',
+          'objective', 'targetAudience', 'priority', 'status', 'productionDeadline',
+          'thumbnailUrl', 'sourceIdeaId', 'brief', 'assignment', 'checklist',
+          'createdByUid', 'createdByName', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioStr(data.title, 1, 200)
+        && isStudioOptStr(data, 'description', 4000)
+        && isStudioOptStr(data, 'campaignId', 128)
+        && isStudioOptStr(data, 'campaignName', 150)
+        && isStudioOptStr(data, 'pillarId', 100)
+        && isStudioOptStr(data, 'pillarName', 100)
+        && isStudioOptStr(data, 'objective', 1000)
+        && isStudioOptStr(data, 'targetAudience', 500)
+        && isStudioValidPriority(data.priority)
+        && isStudioValidContentStatus(data.status)
+        && isStudioOptStr(data, 'productionDeadline', 20)
+        && isStudioOptStr(data, 'thumbnailUrl', 1000)
+        && isStudioOptStr(data, 'sourceIdeaId', 128)
+        && (!('brief' in data) || (data.brief is map && data.brief.size() <= 15))
+        && (!('assignment' in data) || (data.assignment is map && data.assignment.size() <= 12))
+        && (!('checklist' in data) || isStudioList(data.checklist, 50))
+        && isStudioOptStr(data, 'createdByUid', 128)
+        && isStudioOptStr(data, 'createdByName', 150)
+        && isStudioOptStr(data, 'createdBy', 150)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidContentVariant(data) {
+      return data.keys().hasOnly([
+          'contentId', 'contentTitle', 'platform', 'format', 'caption', 'hashtags',
+          'cta', 'relatedLink', 'publishNotes', 'finalAssetLink',
+          'publishingDate', 'publishingTime', 'status', 'publishedUrl',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioStr(data.contentId, 1, 128)
+        && isStudioOptStr(data, 'contentTitle', 200)
+        && isStudioValidPlatform(data.platform)
+        && isStudioOptStr(data, 'format', 100)
+        && isStudioOptStr(data, 'caption', 5000)
+        && isStudioOptStr(data, 'hashtags', 1000)
+        && isStudioOptStr(data, 'cta', 500)
+        && isStudioOptStr(data, 'relatedLink', 1000)
+        && isStudioOptStr(data, 'publishNotes', 2000)
+        && isStudioOptStr(data, 'finalAssetLink', 1000)
+        && isStudioOptStr(data, 'publishingDate', 20)
+        && isStudioOptStr(data, 'publishingTime', 20)
+        && isStudioValidContentStatus(data.status)
+        && isStudioOptStr(data, 'publishedUrl', 1000)
+        && isStudioOptStr(data, 'createdBy', 150)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidContentAsset(data) {
+      return data.keys().hasOnly([
+          'contentId', 'label', 'url', 'assetType', 'stage', 'note',
+          'addedByUid', 'addedByName', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioStr(data.contentId, 1, 128)
+        && isStudioStr(data.label, 1, 200)
+        && isStudioStr(data.url, 1, 1000)
+        && data.assetType in ['Gambar', 'Video', 'Audio', 'Dokumen', 'Canva / Desain']
+        && data.stage in ['Draft', 'Final']
+        && isStudioOptStr(data, 'note', 1000)
+        && isStudioOptStr(data, 'addedByUid', 128)
+        && isStudioOptStr(data, 'addedByName', 150)
+        && isStudioOptStr(data, 'createdBy', 150)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidContentComment(data) {
+      return data.keys().hasOnly([
+          'contentId', 'contentTitle', 'body', 'authorUid', 'authorName',
+          'createdAt', 'createdBy'
+        ])
+        && isStudioStr(data.contentId, 1, 128)
+        && isStudioOptStr(data, 'contentTitle', 200)
+        && isStudioStr(data.body, 1, 2000)
+        && data.authorUid is string && data.authorUid == request.auth.uid
+        && isStudioOptStr(data, 'authorName', 150)
+        && isStudioOptStr(data, 'createdBy', 150);
+    }
+
+    function isValidContentActivityLog(data) {
+      return data.keys().hasOnly([
+          'contentId', 'contentTitle', 'action', 'detail',
+          'actorUid', 'actorName', 'createdAt'
+        ])
+        && isStudioOptStr(data, 'contentId', 128)
+        && isStudioOptStr(data, 'contentTitle', 200)
+        && isStudioStr(data.action, 1, 120)
+        && isStudioOptStr(data, 'detail', 1000)
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && isStudioOptStr(data, 'actorName', 150);
+    }
+
+    function isValidContentPerformance(data) {
+      return data.keys().hasOnly([
+          'variantId', 'contentId', 'contentTitle', 'platform', 'format',
+          'pillarId', 'pillarName', 'campaignId', 'campaignName',
+          'views', 'reach', 'likes', 'comments', 'shares', 'saves',
+          'engagementRate', 'publishedUrl', 'recordedAt',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioStr(data.variantId, 1, 128)
+        && isStudioStr(data.contentId, 1, 128)
+        && isStudioOptStr(data, 'contentTitle', 200)
+        && isStudioValidPlatform(data.platform)
+        && isStudioOptStr(data, 'format', 100)
+        && isStudioOptStr(data, 'pillarId', 100)
+        && isStudioOptStr(data, 'pillarName', 100)
+        && isStudioOptStr(data, 'campaignId', 128)
+        && isStudioOptStr(data, 'campaignName', 150)
+        && isStudioNonNegNum(data.views)
+        && isStudioNonNegNum(data.reach)
+        && isStudioNonNegNum(data.likes)
+        && isStudioNonNegNum(data.comments)
+        && isStudioNonNegNum(data.shares)
+        && isStudioNonNegNum(data.saves)
+        && (!('engagementRate' in data) || data.engagementRate == null || isStudioNonNegNum(data.engagementRate))
+        && isStudioOptStr(data, 'publishedUrl', 1000)
+        && isStudioOptStr(data, 'recordedAt', 20)
+        && isStudioOptStr(data, 'createdBy', 150)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidStudioSettings(data) {
+      return data.keys().hasOnly([
+          'contentPillars', 'metaIntegration', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioList(data.contentPillars, 30)
+        && data.metaIntegration is map && data.metaIntegration.size() <= 20
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    // ===============================================================
+    // Core Operational Collections (Tanabrew Stok & Invoice)
+    // ===============================================================
+
+    match /users/{uid} {
+      // PII protection: regular Staff/Admin can only read their own doc;
+      // Owner/Webdev can read team user docs for GodMode & Studio management.
+      allow read: if isOwner(uid) || isOwnerOrDev();
+      // Self-registration strictly locked to role == 'staff'; prevents privilege escalation.
+      allow create: if isMasterDeveloper()
+        || (isOwner(uid) && isValidUserCreate(request.resource.data));
+      // Self-update strictly forbids role/uid/created_at/email tampering and validates payloads.
+      allow update: if isMasterDeveloper()
+        || (isOwner(uid) && isValidUserSelfUpdate(request.resource.data, resource.data));
+      allow delete: if isMasterDeveloper();
+    }
+
+    match /products/{productId} {
+      allow read: if isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (productId == 'config_pricelist' && isAdminOrAbove() && isValidPricelistConfig(request.resource.data))
+        || (productId != 'config_pricelist' && isOwnerOrDev() && isValidProductCreate(request.resource.data));
+      allow update: if isMasterDeveloper()
+        || (productId == 'config_pricelist' && isAdminOrAbove() && isValidPricelistConfig(request.resource.data))
+        || (productId != 'config_pricelist' && isSignedIn() && isValidCashierStockUpdate(request.resource.data, resource.data))
+        || (productId != 'config_pricelist' && isOwnerOrDev() && isValidProductUpdate(request.resource.data, resource.data));
+      allow delete: if isOwnerOrDev();
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidInvoiceCreate(request.resource.data));
+      allow update: if isMasterDeveloper()
+        || (isAdminOrAbove() && isValidInvoiceUpdate(request.resource.data, resource.data));
+      allow delete: if isOwnerOrDev();
+    }
+
+    match /web_orders/{orderId} {
+      allow read: if isSignedIn();
+      // Created exclusively server-side via /api/public-store Admin SDK.
+      allow create: if false;
+      allow update: if isMasterDeveloper()
+        || (isAdminOrAbove() && isValidWebOrderUpdate(request.resource.data, resource.data));
+      allow delete: if isAdminOrAbove();
+    }
+
+    match /activity_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidActivityLog(request.resource.data));
+      // Audit trail integrity: immutable for non-Master-Developer users.
+      allow update, delete: if isMasterDeveloper();
+    }
+
+    match /stock_movements/{movementId} {
+      allow read: if isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidStockMovement(request.resource.data));
+      // Audit trail integrity: immutable for non-Master-Developer users.
+      allow update, delete: if isMasterDeveloper();
+    }
+
+    match /invoice_counters/{counterId} {
+      allow read: if isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidInvoiceCounter(request.resource.data)
+          && request.resource.data.last_number == 1
+        );
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidInvoiceCounter(request.resource.data)
+          && request.resource.data.last_number == resource.data.get('last_number', 0) + 1
+          && (!('year' in resource.data) || request.resource.data.year == resource.data.year)
+          && (!('month' in resource.data) || request.resource.data.month == resource.data.month)
+        );
+      allow delete: if isMasterDeveloper();
+    }
+
+    // ===============================================================
+    // Tanabrew Studio Collections (Content Planner)
+    // ===============================================================
+
+    match /studio_ideas/{ideaId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidStudioIdea(request.resource.data)
+          && uidUnchanged(request.resource.data, 'proposedByUid')
+        );
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidStudioIdea(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
+          && uidNotModified(request.resource.data, resource.data, 'proposedByUid')
+        );
+      allow delete: if isMasterDeveloper()
+        || (isSignedIn() && 'proposedByUid' in resource.data && resource.data.proposedByUid == request.auth.uid)
+        || isAdminOrAbove();
+    }
+
+    match /studio_campaigns/{campaignId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidStudioCampaign(request.resource.data));
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidStudioCampaign(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
+        );
+      allow delete: if isAdminOrAbove();
+    }
+
+    match /studio_contents/{contentId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidStudioContent(request.resource.data)
+          && uidUnchanged(request.resource.data, 'createdByUid')
+        );
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidStudioContent(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt', 'createdBy', 'createdByUid'])
+        );
+      allow delete: if isMasterDeveloper()
+        || (isSignedIn() && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
+        || isAdminOrAbove();
+    }
+
+    match /content_variants/{variantId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidContentVariant(request.resource.data));
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidContentVariant(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
+        );
+      allow delete: if isAdminOrAbove();
+    }
+
+    match /content_assets/{assetId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidContentAsset(request.resource.data)
+          && uidUnchanged(request.resource.data, 'addedByUid')
+        );
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidContentAsset(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt', 'createdBy', 'addedByUid'])
+        );
+      allow delete: if isMasterDeveloper()
+        || (isSignedIn() && 'addedByUid' in resource.data && resource.data.addedByUid == request.auth.uid)
+        || isAdminOrAbove();
+    }
+
+    match /content_comments/{commentId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidContentComment(request.resource.data));
+      allow update: if isMasterDeveloper();
+      allow delete: if isMasterDeveloper()
+        || (isSignedIn() && 'authorUid' in resource.data && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /content_activity_logs/{logId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidContentActivityLog(request.resource.data));
+      allow update: if isMasterDeveloper();
+      allow delete: if isMasterDeveloper();
+    }
+
+    match /content_performance/{perfId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create: if isMasterDeveloper()
+        || (isSignedIn() && isValidContentPerformance(request.resource.data));
+      allow update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && isValidContentPerformance(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
+        );
+      allow delete: if isAdminOrAbove();
+    }
+
+    match /studio_settings/{settingId} {
+      allow read: if isMasterDeveloper() || isSignedIn();
+      allow create, update: if isMasterDeveloper()
+        || (
+          isSignedIn()
+          && settingId == 'workspace'
+          && isValidStudioSettings(request.resource.data)
+        );
+      allow delete: if isMasterDeveloper();
+    }
+
+    // ===============================================================
+    // Explicit Server-Only Deny Blocks (Admin SDK Only — Defense in Depth)
+    // ===============================================================
+
+    match /studio_private_tokens/{docId} {
+      allow read, write: if false;
+    }
+
+    match /system_settings/{docId} {
+      allow read, write: if false;
+    }
+
+    match /team_messages/{docId} {
+      allow read, write: if false;
+    }
+
+    match /system/{docId} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Default Deny Catch-All
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.21.1",
-  versionLabel: "v3.21.1",
+  version: "3.21.2",
+  versionLabel: "v3.21.2",
   releaseDate: "25 Desember 2026",
-  title: "Penguatan Keamanan Server, Autentikasi & Proteksi Akun Developer (Tahap 1)",
-  subtitle: "Menutup akses publik cron laporan, mengamankan sinkronisasi daemon WhatsApp dengan secret acak, mengunci pendaftaran mandiri ke role Staff, serta melindungi akun Master Developer",
+  title: "Penguncian Live Firestore Security Rules Berbasis Role (Tahap 2)",
+  subtitle: "Menyimpan dan men-deploy Firestore Security Rules berbasis role (RBAC), mengunci anti-ubah role di users, melindungi produk & invoice di level database, serta mengamankan aturan default-deny koleksi privat",
   highlights: [
     {
-      title: "Proteksi Autentikasi Cron Laporan & Anti-Kebocoran Email",
-      desc: "Endpoint laporan otomatis kini wajib memakai verifikasi Vercel CRON_SECRET atau token login Developer/Owner dari God Mode, serta tidak lagi mengembalikan daftar email mentah.",
+      title: "Proteksi Anti-Ubah Role pada Koleksi Users di Level Database",
+      desc: "Pendaftar baru di Firestore Rules kini mutlak dibatasi sebagai staff dan tidak ada pengguna yang dapat menaikkan role dirinya sendiri via konsol browser.",
       badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Kunci Sinkronisasi WhatsApp, Notifikasi Siaran & CORS Ketat",
-      desc: "Menghapus secret cadangan hardcoded di server WhatsApp, menyinkronkan API key acak di Vercel & laptop kasir, membatasi aksi pair-code dan siaran APP_UPDATE hanya untuk role berwenang.",
+      title: "Pembatasan Role pada Produk, Invoice, Pesanan Web & Studio",
+      desc: "Hapus produk/invoice dan perubahan harga kini dikunci khusus Owner/Developer di database, sementara transaksi kasir potong stok dan log aktivitas tetap berjalan lancar tanpa hambatan.",
       badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
     },
     {
-      title: "Registrasi Aman (Default Staff) & Perlindungan Master Developer",
-      desc: "Menghapus kode akses role dari halaman daftar publik, menonaktifkan preview_mode di production, serta melindungi akun Master Developer dari modifikasi atau impersonation pihak lain.",
-      badge: "Peningkatan",
-      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      title: "Version Control firestore.rules & Isolasi Koleksi Server-Only",
+      desc: "Aturan keamanan Firestore & Storage kini tercatat rapi di repositori bersama salinan cadangan rules lama untuk rollback instan, serta memblokir akses klien ke token privat server.",
+      badge: "Fitur",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.21.1",
+    versionLabel: "v3.21.1",
+    releaseDate: "25 Desember 2026",
+    title: "Penguatan Keamanan Server, Autentikasi & Proteksi Akun Developer (Tahap 1)",
+    subtitle: "Menutup akses publik cron laporan, mengamankan sinkronisasi daemon WhatsApp dengan secret acak, mengunci pendaftaran mandiri ke role Staff, serta melindungi akun Master Developer",
+    highlights: [
+      {
+        title: "Proteksi Autentikasi Cron Laporan & Anti-Kebocoran Email",
+        desc: "Endpoint laporan otomatis kini wajib memakai verifikasi Vercel CRON_SECRET atau token login Developer/Owner dari God Mode, serta tidak lagi mengembalikan daftar email mentah.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Kunci Sinkronisasi WhatsApp, Notifikasi Siaran & CORS Ketat",
+        desc: "Menghapus secret cadangan hardcoded di server WhatsApp, menyinkronkan API key acak di Vercel & laptop kasir, membatasi aksi pair-code dan siaran APP_UPDATE hanya untuk role berwenang.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Registrasi Aman (Default Staff) & Perlindungan Master Developer",
+        desc: "Menghapus kode akses role dari halaman daftar publik, menonaktifkan preview_mode di production, serta melindungi akun Master Developer dari modifikasi atau impersonation pihak lain.",
+        badge: "Peningkatan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.21.0",
     versionLabel: "v3.21.0",

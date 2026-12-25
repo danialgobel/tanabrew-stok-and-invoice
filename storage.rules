@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Firebase Storage tidak digunakan di Tanabrew (foto produk memakai Cloudinary CDN).
+// Default-deny total agar bucket Storage tidak bisa disalahgunakan dari klien.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
