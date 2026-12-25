@@ -35,24 +35,30 @@ Aturan ini wajib dipatuhi oleh setiap AI Coding Agent dan Developer sebelum meny
 
 ---
 
-## 3. Batas Serverless Vercel Hobby (12/12 PENUH — 0 Slot Tersisa!)
+## 3. Batas Serverless Vercel Hobby (12/12 PENUH, 0 Slot Tersisa!)
 
 1. Direktori `api/` sudah terisi **12 dari 12** slot fungsi Vercel Hobby (**PENUH**).
 2. **DILARANG KERAS membuat file baru di `api/`**:
    - Fitur AI & oEmbed Studio masuk ke `api/studio-ai.ts` (`GEMINI_API_KEY_CONTENT_PLANNER`).
    - Fitur Live API Instagram, Threads, TikTok, OAuth exchange TikTok, dan auto-refresh token (`action: "refresh-tokens"`) masuk ke `api/meta-sync.ts`.
+   - Jika suatu saat perlu memecah helper server yang panjang, letakkan di folder luar `api/` (misal `server-lib/`) agar jumlah endpoint di `api/` tetap `12`.
    - Jangan pernah expose token/secret ke frontend (`VITE_*`) atau log konsol.
 
 ---
 
-## 4. Filosofi Operasional & UX Studio
+## 4. Filosofi Operasional, Struktur 5 Tab & UX Studio
 
-1. **Tanpa Approval Gate Kaku**: Penugasan PIC bersifat fleksibel dan opsional.
-2. **Input 1 Langkah & Sinkron Real-Time**: Performa menggabungkan data Live API (IG, Threads, TikTok) + Firestore secara real-time, dengan rumus ER fallback ke `views` bila `reach` kosong.
-3. **Mobile-First & Anti-Slop**:
-   - Tab platform (`TabPillGlide` `scrollable` `size="lg"`) wajib menampilkan label penuh (`Semua`, `Instagram`, `Threads`, `TikTok`) dengan target sentuh 44px tanpa terpotong di layar HP.
-   - Hindari karakter em dash (`—`) di copy UI dan hindari teks pengulangan ganda.
-   - Modal/dialog wajib memakai `createPortal(..., document.body)`.
+1. **Identitas Visual Tetap Neobrutalism Editorial**:
+   - Pertahankan tema `#0B4F19`, `#F6F3EB`, `#F6D658`, `2px solid #161614` (redesign ke tema pastel dibatalkan agar panggung thumbnail tetap lega dan tegas).
+2. **Navigasi 5 Tab Linear (`StudioSection`)**:
+   - Studio memakai 5 tab utama yang seluruhnya langsung tampil di Bottom Nav HP tanpa drawer tersembunyi: `dashboard` (Beranda), `production` (Ide & Produksi, sub-tab `Bank Ide` | `Ruang Produksi`), `calendar` (Kalender + badge Views/ER & total Views harian), `performance` (Performa & Arsip, sub-tab `Performa Live` | `Arsip Konten`), dan `settings` (Pengaturan).
+3. **Tanpa Approval Gate Kaku & Input 1 Langkah**:
+   - Penugasan PIC fleksibel/opsional. Performa menggabungkan data Live API (IG, Threads, TikTok) + Firestore secara real-time dengan ID deterministik (`ig_<id>`, `th_<id>`, `tt_<id>`) agar bebas duplikat, dan rumus ER fallback ke `views` bila `reach` kosong.
+4. **Mobile-First, Kontras AAA & Anti-Slop**:
+   - `StudioShell` memakai `overflow-x-clip`, `100dvh`, `self-start` pada `<aside>` desktop, dan 1 `<h1>` tunggal responsif.
+   - Jangan memasang `min-w-[200px]` pada `<SearchExpand>` karena menimbulkan area klik mati saat tertutup.
+   - `HoldToConfirmButton` (`#FFFFFF` di `#991B1B` saat aktif) dan `ButtonToProgress` (`#F6F3EB` di `#0B4F19` saat berjalan) wajib menjaga kontras AAA di seluruh fase progres dan mendukung keyboard (`Enter`/`Space`).
+   - Pesan error API/Firestore/Scan AI wajib tampil jujur memakai warna error merah (`#F3C1C1` + `role="alert"`), bukan hijau sukses. Hindari ikon `Sparkles` generik pada aksi non-AI, karakter em dash di teks UI, dan pastikan seluruh modal memakai `createPortal(..., document.body)` + tombol `Escape`.
 
 ---
 

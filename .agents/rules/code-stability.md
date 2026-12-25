@@ -16,3 +16,16 @@ Setiap kode React dan TypeScript di repositori ini wajib mematuhi panduan keaman
 
 4. **Verifikasi Import React Hooks**:
    - Pastikan `useState`, `useEffect`, `useMemo`, `useCallback`, dan `useRef` selalu diimpor dengan benar dari paket `"react"` di bagian paling atas file.
+
+5. **Aturan Root `overflow-x: clip` (Anti Sticky Patah)**:
+   - Di `src/index.css`, `html, body, #root` wajib mempertahankan `overflow-x: clip;` setelah fallback `overflow-x: hidden;`. Jangan hanya memakai `overflow-x: hidden` di root atau wrapper halaman, karena mematahkan `position: sticky` pada sidebar Studio, header mobile, dan panel pratinjau Riwayat.
+
+6. **Kontras Dark Mode, BottomSheet GPU & Performa HP**:
+   - Tombol berlatar `bg-primary` wajib memakai `text-primary-foreground` (bukan `text-white`), karena di Dark Mode `--primary` berwarna terang (`#f5f5f5`).
+   - Foto produk berlatar putih di kartu stok Dark Mode memakai bingkai gelap tipis + redup halus (`dark:brightness-[0.84] dark:contrast-[1.04]`).
+   - Popup mobile yang menyambung ke bagian bawah layar wajib memakai komponen bersama `src/components/BottomSheet.tsx` (transisi GPU slide-up 380ms / slide-down 240ms, tanpa `backdrop-blur`, sudah mendukung `Escape` dan `role="dialog"`).
+   - Hindari `transition-all` dan `backdrop-blur` massal di Web App utama; gunakan utilitas `transition-ui` di `tailwind.config.ts` dan jaga transisi ganti tema tetap berbasis View Transitions API 780ms tanpa kelas global yang memicu ulang animasi halaman.
+
+7. **Kejujuran Data Produksi (Anti Data Dummy)**:
+   - Dilarang menampilkan data contoh fiktif (`demoActivities`, `sampleInvoices`, dll.) saat Firestore gagal memuat atau koleksi kosong di produksi. Tampilkan error state / empty state jujur + tombol muat ulang (`preview_mode` khusus `import.meta.env.DEV`).
+   - Dilarang memakai `user-scalable=no` atau `maximum-scale=1.0` di `index.html`, serta pastikan karakter em dash tidak muncul pada teks UI.
