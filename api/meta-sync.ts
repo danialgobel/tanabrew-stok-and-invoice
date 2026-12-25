@@ -15,6 +15,7 @@ type ApiResponse = {
 };
 
 const GRAPH_BASE = "https://graph.facebook.com/v22.0";
+const THREADS_BASE = "https://graph.threads.net/v1.0";
 
 const ALLOWED_ORIGINS = new Set([
   "https://tanabrew-stok-and-invoice.vercel.app",
@@ -93,6 +94,21 @@ const deriveFormat = (mediaType?: string, productType?: string): string => {
   if (mediaType === "CAROUSEL_ALBUM") return "Carousel";
   if (mediaType === "VIDEO") return "Reels";
   return "Feed Foto";
+};
+
+const deriveThreadsTitle = (text?: string): string => {
+  const raw = String(text || "").trim();
+  if (!raw) return "Utas Threads";
+  const firstLine = raw.split(/\r?\n/)[0].trim();
+  return firstLine.length > 72 ? `${firstLine.slice(0, 69)}...` : firstLine;
+};
+
+const deriveThreadsFormat = (mediaType?: string): string => {
+  if (mediaType === "CAROUSEL_ALBUM") return "Utas Carousel";
+  if (mediaType === "VIDEO") return "Utas Video";
+  if (mediaType === "IMAGE") return "Utas Foto";
+  if (mediaType === "REPOST_FACADE") return "Repost";
+  return "Utas Teks";
 };
 
 interface DailyInsightPoint {
@@ -213,6 +229,215 @@ async function fetchMediaInsights(
   }
 }
 
+async function fetchThreadsPostInsights(
+  mediaId: string,
+  accessToken: string
+): Promise<{ ok: boolean; views: number; likes: number; replies: number; reposts: number; quotes: number }> {
+  try {
+    const url = `${THREADS_BASE}/${encodeURIComponent(
+      mediaId
+    )}/insights?metric=views,likes,replies,reposts,quotes&access_token=${encodeURIComponent(accessToken)}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      return { ok: false, views: 0, likes: 0, replies: 0, reposts: 0, quotes: 0 };
+    }
+    const json: any = await res.json().catch(() => ({}));
+    const list: any[] = Array.isArray(json?.data) ? json.data : [];
+    const map: Record<string, number> = {};
+    for (const item of list) {
+      const name = String(item?.name || "");
+      const val = item?.values?.[0]?.value ?? item?.total_value?.value ?? 0;
+      map[name] = safeNum(val);
+    }
+    return {
+      ok: true,
+      views: map.views || 0,
+      likes: map.likes || 0,
+      replies: map.replies || 0,
+      reposts: map.reposts || 0,
+      quotes: map.quotes || 0,
+    };
+  } catch {
+    return { ok: false, views: 0, likes: 0, replies: 0, reposts: 0, quotes: 0 };
+  }
+}
+
+async function fetchThreadsLiveData(limit: number) {
+  const threadsToken = (process.env.META_THREADS_ACCESS_TOKEN || "").trim();
+  const threadsUserId = (process.env.META_THREADS_USER_ID || "").trim();
+
+  if (!threadsToken || !threadsUserId) {
+    return {
+      connected: false,
+      reason: "MISSING_CONFIG",
+      account: null,
+      insightsAvailable: false,
+      dailyInsights: [] as DailyInsightPoint[],
+      posts: [] as any[],
+    };
+  }
+
+  try {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const sinceSec = nowSec - 14 * 24 * 60 * 60;
+
+    const profileUrl = `${THREADS_BASE}/${encodeURIComponent(
+      threadsUserId
+    )}?fields=id,username,name,threads_profile_picture_url,threads_biography&access_token=${encodeURIComponent(
+      threadsToken
+    )}`;
+    const postsUrl = `${THREADS_BASE}/${encodeURIComponent(
+      threadsUserId
+    )}/threads?fields=id,media_product_type,media_type,media_url,thumbnail_url,children{media_url,thumbnail_url,media_type},permalink,text,timestamp,is_quote_post&limit=${limit}&access_token=${encodeURIComponent(
+      threadsToken
+    )}`;
+    const accountInsightsUrl = `${THREADS_BASE}/${encodeURIComponent(
+      threadsUserId
+    )}/threads_insights?metric=views,followers_count&since=${sinceSec}&until=${nowSec}&access_token=${encodeURIComponent(
+      threadsToken
+    )}`;
+
+    const [profileRes, postsRes, insightsRes] = await Promise.all([
+      fetch(profileUrl),
+      fetch(postsUrl),
+      fetch(accountInsightsUrl).catch(() => null),
+    ]);
+
+    if (!profileRes.ok) {
+      return {
+        connected: false,
+        reason: "THREADS_API_ERROR",
+        error: "Gagal mengambil profil dari Threads API.",
+        account: null,
+        insightsAvailable: false,
+        dailyInsights: [] as DailyInsightPoint[],
+        posts: [] as any[],
+      };
+    }
+
+    const profile: any = await profileRes.json();
+    const postsPayload: any = postsRes.ok ? await postsRes.json().catch(() => ({})) : {};
+    const rawItems: any[] = Array.isArray(postsPayload?.data) ? postsPayload.data : [];
+
+    // Parse followers_count & daily views dari threads_insights
+    let followersCount = 0;
+    const dailyMap = new Map<string, number>();
+    if (insightsRes && insightsRes.ok) {
+      const insJson: any = await insightsRes.json().catch(() => ({}));
+      const metrics: any[] = Array.isArray(insJson?.data) ? insJson.data : [];
+      for (const m of metrics) {
+        if (m?.name === "followers_count") {
+          followersCount = safeNum(m?.total_value?.value ?? m?.values?.[0]?.value ?? 0);
+        } else if (m?.name === "views" && Array.isArray(m?.values)) {
+          for (const v of m.values) {
+            const iso = String(v?.end_time || "").slice(0, 10);
+            if (iso) dailyMap.set(iso, safeNum(v?.value));
+          }
+        }
+      }
+    }
+
+    const formatter = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
+    const dailyInsights: DailyInsightPoint[] = Array.from(dailyMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, views]) => {
+        const [y, m, d] = date.split("-").map(Number);
+        const label = y && m && d ? formatter.format(new Date(y, m - 1, d)) : date;
+        return { date, label, reach: views, views };
+      });
+
+    // Probe insights per utas
+    let insightsAvailable = false;
+    const insightsMap = new Map<
+      string,
+      { views: number; likes: number; replies: number; reposts: number; quotes: number }
+    >();
+
+    if (rawItems.length > 0) {
+      const first = await fetchThreadsPostInsights(String(rawItems[0].id), threadsToken);
+      if (first.ok) {
+        insightsAvailable = true;
+        insightsMap.set(String(rawItems[0].id), first);
+        const rest = rawItems.slice(1, 16);
+        const restRes = await Promise.all(
+          rest.map(async (item) => ({
+            id: String(item.id),
+            data: await fetchThreadsPostInsights(String(item.id), threadsToken),
+          }))
+        );
+        for (const r of restRes) {
+          if (r.data.ok) insightsMap.set(r.id, r.data);
+        }
+      }
+    }
+
+    const posts = rawItems.map((item) => {
+      const id = String(item.id || "");
+      const ins = insightsMap.get(id);
+      const ts = String(item.timestamp || "");
+      const child0 = Array.isArray(item?.children?.data) ? item.children.data[0] : null;
+      const thumb = String(
+        item.thumbnail_url ||
+          item.media_url ||
+          child0?.thumbnail_url ||
+          child0?.media_url ||
+          ""
+      );
+      const reposts = ins?.reposts || 0;
+      const quotes = ins?.quotes || 0;
+      const replies = ins?.replies || 0;
+      const views = ins?.views || 0;
+      return {
+        id,
+        platform: "threads" as const,
+        title: deriveThreadsTitle(item.text),
+        caption: String(item.text || ""),
+        mediaType: String(item.media_type || "TEXT_POST"),
+        format: deriveThreadsFormat(item.media_type),
+        thumbnailUrl: thumb,
+        permalink: String(item.permalink || ""),
+        timestamp: ts,
+        recordedAt: ts.length >= 10 ? ts.slice(0, 10) : new Date().toISOString().slice(0, 10),
+        likes: ins?.likes || 0,
+        comments: replies,
+        views,
+        reach: views,
+        saves: 0,
+        shares: reposts + quotes,
+        reposts,
+        quotes,
+      };
+    });
+
+    return {
+      connected: true,
+      account: {
+        id: String(profile.id || threadsUserId),
+        username: String(profile.username || ""),
+        name: String(profile.name || profile.username || "Threads"),
+        followersCount,
+        followsCount: 0,
+        mediaCount: rawItems.length,
+        profilePictureUrl: String(profile.threads_profile_picture_url || ""),
+      },
+      insightsAvailable,
+      dailyInsights,
+      posts,
+    };
+  } catch (err: any) {
+    console.error("[meta-sync:threads] Error:", err?.message || err);
+    return {
+      connected: false,
+      reason: "THREADS_INTERNAL_ERROR",
+      error: "Gagal terhubung ke Threads API.",
+      account: null,
+      insightsAvailable: false,
+      dailyInsights: [] as DailyInsightPoint[],
+      posts: [] as any[],
+    };
+  }
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   applyCors(req, res);
 
@@ -236,19 +461,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const accessToken = (process.env.META_IG_ACCESS_TOKEN || "").trim();
   const igUserId = (process.env.META_IG_USER_ID || "").trim();
 
+  const rawLimit = Number(req.query?.limit ?? req.body?.limit ?? 12);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.round(rawLimit), 1), 24) : 12;
+
+  const threadsPromise = fetchThreadsLiveData(limit);
+
   if (!accessToken || !igUserId) {
+    const threads = await threadsPromise;
     return res.status(200).json({
       connected: false,
       reason: "MISSING_CONFIG",
       message: "META_IG_ACCESS_TOKEN atau META_IG_USER_ID belum diatur di Vercel.",
       account: null,
       insightsAvailable: false,
+      dailyInsights: [],
       posts: [],
+      threads,
     });
   }
-
-  const rawLimit = Number(req.query?.limit ?? req.body?.limit ?? 12);
-  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.round(rawLimit), 1), 24) : 12;
 
   try {
     const profileUrl = `${GRAPH_BASE}/${encodeURIComponent(
@@ -262,17 +492,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       accessToken
     )}`;
 
-    const [profileRes, mediaRes, dailyInsights] = await Promise.all([
+    const [profileRes, mediaRes, dailyInsights, threads] = await Promise.all([
       fetch(profileUrl),
       fetch(mediaUrl),
       fetchDailyAccountInsights(igUserId, accessToken, 14),
+      threadsPromise,
     ]);
 
     if (!profileRes.ok) {
-      return res.status(502).json({
+      return res.status(200).json({
         connected: false,
         reason: "META_API_ERROR",
         error: "Gagal mengambil data profil dari Meta Graph API.",
+        account: null,
+        insightsAvailable: false,
+        dailyInsights: [],
+        posts: [],
+        threads,
       });
     }
 
@@ -289,7 +525,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (firstInsight.ok) {
         insightsAvailable = true;
         insightsMap.set(String(rawItems[0].id), firstInsight);
-        const rest = rawItems.slice(1, 12);
+        const rest = rawItems.slice(1, 16);
         const restResults = await Promise.all(
           rest.map(async (item) => ({
             id: String(item.id),
@@ -308,6 +544,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const ts = String(item.timestamp || "");
       return {
         id,
+        platform: "instagram" as const,
         title: deriveTitle(item.caption),
         caption: String(item.caption || ""),
         mediaType: String(item.media_type || "IMAGE"),
@@ -341,6 +578,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       dailyInsights,
       syncedAt: new Date().toISOString(),
       posts,
+      threads,
     });
   } catch (error: any) {
     console.error("[meta-sync] Error:", error?.message || error);

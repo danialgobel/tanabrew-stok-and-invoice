@@ -8,6 +8,8 @@ import {
   Heart,
   Loader2,
   MessageCircle,
+  Quote,
+  Repeat2,
   Save,
   Share2,
   Users,
@@ -15,7 +17,7 @@ import {
 } from "lucide-react";
 import { calculateEngagementRate } from "@/lib/studioService";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
-import type { MetaLivePost } from "./StudioMetaLiveCard";
+import { ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
 
 interface StudioPostDetailModalProps {
   post: MetaLivePost | null;
@@ -45,22 +47,37 @@ export const StudioPostDetailModal = ({
 
   if (!post) return null;
 
+  const isThreads = post.platform === "threads";
   const er = calculateEngagementRate({
-    reach: post.reach,
+    reach: isThreads ? post.views : post.reach,
     likes: post.likes,
     comments: post.comments,
     shares: post.shares,
     saves: post.saves,
   });
 
-  const metrics = [
-    { label: "Views", value: post.views, icon: Eye, bg: "#A5E8F5" },
-    { label: "Reach", value: post.reach, icon: Users, bg: "#F6D658" },
-    { label: "Likes", value: post.likes, icon: Heart, bg: "#F4B6C2" },
-    { label: "Komentar", value: post.comments, icon: MessageCircle, bg: "#FFFFFF" },
-    { label: "Simpan", value: post.saves, icon: Bookmark, bg: "#E9F3E6" },
-    { label: "Bagikan", value: post.shares, icon: Share2, bg: "#F0EBFE" },
-  ];
+  const metrics = isThreads
+    ? [
+        { label: "Views", value: post.views, icon: Eye, bg: "#A5E8F5" },
+        { label: "Likes", value: post.likes, icon: Heart, bg: "#F4B6C2" },
+        { label: "Replies", value: post.comments, icon: MessageCircle, bg: "#FFFFFF" },
+        { label: "Reposts", value: post.reposts ?? post.shares, icon: Repeat2, bg: "#E9F3E6" },
+        { label: "Quotes", value: post.quotes ?? 0, icon: Quote, bg: "#F0EBFE" },
+        {
+          label: "Interaksi",
+          value: post.likes + post.comments + post.shares,
+          icon: Users,
+          bg: "#F6D658",
+        },
+      ]
+    : [
+        { label: "Views", value: post.views, icon: Eye, bg: "#A5E8F5" },
+        { label: "Reach", value: post.reach, icon: Users, bg: "#F6D658" },
+        { label: "Likes", value: post.likes, icon: Heart, bg: "#F4B6C2" },
+        { label: "Komentar", value: post.comments, icon: MessageCircle, bg: "#FFFFFF" },
+        { label: "Simpan", value: post.saves, icon: Bookmark, bg: "#E9F3E6" },
+        { label: "Bagikan", value: post.shares, icon: Share2, bg: "#F0EBFE" },
+      ];
 
   return createPortal(
     <div
@@ -77,7 +94,7 @@ export const StudioPostDetailModal = ({
         <div className="flex items-start justify-between gap-2 border-b-2 border-[#161614] pb-2.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <PlatformTag platform="instagram" compact />
+              <PlatformTag platform={isThreads ? "threads" : "instagram"} compact />
               <span className="ts-tag bg-[#FFFFFF] text-[10px]">{post.format}</span>
               <span className="text-[11px] font-bold text-[#52524C]">{post.recordedAt}</span>
             </div>
@@ -95,7 +112,7 @@ export const StudioPostDetailModal = ({
           </button>
         </div>
 
-        {/* Cover Proporsional */}
+        {/* Cover Proporsional (IG Foto/Reels vs Threads Editorial Cover) */}
         <div className="border-2 border-[#161614] rounded-[4px] bg-[#161614] overflow-hidden flex items-center justify-center max-h-[280px]">
           {post.thumbnailUrl ? (
             <img
@@ -103,6 +120,10 @@ export const StudioPostDetailModal = ({
               alt={post.title}
               className="w-full max-h-[280px] object-contain bg-[#161614]"
             />
+          ) : isThreads ? (
+            <div className="w-full min-h-[160px]">
+              <ThreadsPostCover text={post.caption || post.title} format={post.format} />
+            </div>
           ) : (
             <div className="h-44 w-full flex items-center justify-center bg-[#FCE8EC] text-[#161614]">
               <StudioPlatformIcon platform="instagram" size={32} />
@@ -139,10 +160,12 @@ export const StudioPostDetailModal = ({
           </span>
         </div>
 
-        {/* Caption */}
+        {/* Caption / Isi Utas */}
         {post.caption && (
           <div className="ts-card-flat p-3 bg-[#FFFFFF] space-y-1">
-            <p className="text-[10px] font-black uppercase text-[#0B4F19]">Caption</p>
+            <p className="text-[10px] font-black uppercase text-[#0B4F19]">
+              {isThreads ? "Teks Utas" : "Caption"}
+            </p>
             <p className="text-xs text-[#161614] whitespace-pre-line leading-relaxed max-h-36 overflow-y-auto">
               {post.caption}
             </p>
@@ -183,7 +206,7 @@ export const StudioPostDetailModal = ({
             rel="noopener noreferrer"
             className="ts-btn ts-btn-primary min-h-[42px] px-3 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <span>Buka di Instagram</span>
+            <span>{isThreads ? "Buka di Threads" : "Buka di Instagram"}</span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>

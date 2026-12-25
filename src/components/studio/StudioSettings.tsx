@@ -14,6 +14,7 @@ interface StudioSettingsProps {
   campaigns: StudioCampaign[];
   contents: StudioContent[];
   metaLive: MetaLiveState;
+  threadsLive: MetaLiveState;
   postLimit?: 12 | 24;
   onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
@@ -31,6 +32,7 @@ export const StudioSettings = ({
   campaigns,
   contents,
   metaLive,
+  threadsLive,
   postLimit = 12,
   onChangePostLimit,
   onRefreshMeta,
@@ -260,26 +262,10 @@ export const StudioSettings = ({
       </section>
 
       {/* Status Integrasi Media Sosial (Live dari /api/meta-sync) */}
-      <section className="ts-card p-5 space-y-2.5 bg-[#FBF9F4]">
+      <section className="ts-card p-5 space-y-3.5 bg-[#FBF9F4]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-[#161614]">Integrasi Instagram (Meta API)</h2>
+          <h2 className="text-lg font-black text-[#161614]">Integrasi Media Sosial (Meta API)</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="ts-tag"
-              style={{ backgroundColor: metaLive.connected ? "#C8E6C3" : "#E2DFD7" }}
-            >
-              {metaLive.connected
-                ? `Terhubung (@${metaLive.account?.username || "instagram"})`
-                : "Belum Terhubung"}
-            </span>
-            {metaLive.connected && (
-              <span
-                className="ts-tag"
-                style={{ backgroundColor: metaLive.insightsAvailable ? "#A5E8F5" : "#F6D658" }}
-              >
-                {metaLive.insightsAvailable ? "Insights: Aktif" : "Insights: Dasar"}
-              </span>
-            )}
             {onChangePostLimit && (
               <button
                 type="button"
@@ -294,24 +280,77 @@ export const StudioSettings = ({
               onClick={onRefreshMeta}
               className="ts-btn h-8 px-2.5 bg-[#FFFFFF] text-[11px] inline-flex items-center gap-1 cursor-pointer"
             >
-              <RefreshCw size={12} className={metaLive.loading ? "animate-spin" : ""} aria-hidden="true" />
-              <span>Cek</span>
+              <RefreshCw
+                size={12}
+                className={metaLive.loading || threadsLive.loading ? "animate-spin" : ""}
+                aria-hidden="true"
+              />
+              <span>Cek Semua</span>
             </button>
           </div>
         </div>
-        {metaLive.connected && metaLive.account ? (
-          <p className="text-xs text-[#42423D] leading-relaxed">
-            Akun <strong>@{metaLive.account.username}</strong> aktif melalui endpoint <code>/api/meta-sync</code>{" "}
-            ({metaLive.account.followersCount.toLocaleString("id-ID")} pengikut, {metaLive.account.mediaCount} postingan).
-            Untuk mengganti akun ke Instagram resmi Tanabrew nanti, cukup perbarui <code>META_IG_ACCESS_TOKEN</code> dan{" "}
-            <code>META_IG_USER_ID</code> di Vercel Environment Variables.
-          </p>
-        ) : (
-          <p className="text-xs text-[#42423D] leading-relaxed">
-            Atur <code>META_IG_ACCESS_TOKEN</code> dan <code>META_IG_USER_ID</code> di Vercel Environment Variables
-            untuk menarik profil, thumbnail asli, dan metrik Instagram secara otomatis.
-          </p>
-        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Instagram */}
+          <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-sm font-black text-[#161614]">Instagram API</span>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="ts-tag"
+                  style={{ backgroundColor: metaLive.connected ? "#C8E6C3" : "#E2DFD7" }}
+                >
+                  {metaLive.connected
+                    ? `@${metaLive.account?.username || "instagram"}`
+                    : "Belum Terhubung"}
+                </span>
+                {metaLive.connected && (
+                  <span
+                    className="ts-tag"
+                    style={{ backgroundColor: metaLive.insightsAvailable ? "#A5E8F5" : "#F6D658" }}
+                  >
+                    {metaLive.insightsAvailable ? "Insights: Aktif" : "Dasar"}
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-[#42423D] leading-relaxed">
+              {metaLive.connected && metaLive.account
+                ? `${metaLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${metaLive.account.mediaCount} postingan tersambung via META_IG_ACCESS_TOKEN.`
+                : "Atur META_IG_ACCESS_TOKEN dan META_IG_USER_ID di Vercel Environment Variables."}
+            </p>
+          </div>
+
+          {/* Threads */}
+          <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-sm font-black text-[#161614]">Threads API</span>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="ts-tag"
+                  style={{ backgroundColor: threadsLive.connected ? "#D4C6FA" : "#E2DFD7" }}
+                >
+                  {threadsLive.connected
+                    ? `@${threadsLive.account?.username || "threads"}`
+                    : "Belum Terhubung"}
+                </span>
+                {threadsLive.connected && (
+                  <span
+                    className="ts-tag"
+                    style={{ backgroundColor: threadsLive.insightsAvailable ? "#A5E8F5" : "#F6D658" }}
+                  >
+                    {threadsLive.insightsAvailable ? "Insights: Aktif" : "Dasar"}
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-[#42423D] leading-relaxed">
+              {threadsLive.connected && threadsLive.account
+                ? `${threadsLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${threadsLive.posts.length} utas live tersambung via META_THREADS_ACCESS_TOKEN.`
+                : "Atur META_THREADS_ACCESS_TOKEN dan META_THREADS_USER_ID di Vercel Environment Variables."}
+            </p>
+          </div>
+        </div>
       </section>
     </div>
   );

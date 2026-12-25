@@ -15,27 +15,27 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.19.1",
-  versionLabel: "v3.19.1",
+  version: "3.20.0",
+  versionLabel: "v3.20.0",
   releaseDate: "25 Desember 2026",
-  title: "Fix Kalender Daftar, Anti-Duplikat Otomatis & Mode Malam Hitam Obsidian",
-  subtitle: "Memperbaiki tombol Bulan/Minggu/Daftar Kalender & Ruang Produksi, auto-bersihkan duplikat saat Sinkron IG, serta perombakan Mode Malam menjadi hitam obsidian mulus 60fps tanpa kartu putih",
+  title: "Tanabrew Studio Multi-Platform (IG + Threads Live + TikTok) & Reveal Mode Malam",
+  subtitle: "Menghubungkan Threads API (@tanabrew.tm) langsung di samping Instagram, desain cover khas Threads, switcher multi-platform di Dashboard/Kalender/Performa/Arsip, dan animasi Mode Malam real-time 560ms bebas lag",
   highlights: [
     {
-      title: "Fix Total Kalender (Bulan / Minggu / Daftar) & Tab Produksi",
-      desc: "Memperbaiki prop TabPillGlide dan tombol aksi di Kalender Konten, Ruang Produksi, dan Bank Ide sehingga perpindahan mode tidak pernah blank atau macet, plus menambah cover IG di mode Minggu & Daftar.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Integrasi Live Threads API (@tanabrew.tm) + Cover Khas Threads",
+      desc: "Menarik profil, daftar utas (teks/foto/carousel), views harian, likes, replies, reposts, dan quotes Threads langsung lewat /api/meta-sync dengan desain kartu kutipan khas Threads berwarna lavender.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Sinkron IG Anti-Duplikat Otomatis (Auto-Heal)",
-      desc: "Setiap kali Sinkron IG ditekan, data langsung menyatu ke ID unik ig_<postId> sekaligus menghapus otomatis catatan duplikat lama ber-ID acak di Firestore tanpa menumpuk.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Switcher Multi-Platform (Semua · Instagram · Threads · TikTok)",
+      desc: "Dashboard, Kalender Konten, Performa, Arsip, dan Pengaturan kini menampilkan Instagram, Threads, dan TikTok secara jelas, rapi, dan tersinkron tanpa duplikat (ig_* & th_*).",
+      badge: "Fitur",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Mode Malam Hitam Obsidian & Animasi Ringan 60/120fps",
-      desc: "Mengganti palet hijau neon menjadi hitam obsidian + charcoal monokrom, menghapus seluruh sisa kartu putih di Beranda, dan mengganti animasi pergantian tema ke GPU scale/opacity ripple tanpa lag.",
+      title: "Animasi Mode Malam Real-Time Circular Wipe (560ms Smooth Bezier)",
+      desc: "Setiap kartu, teks, grafik, dan sidebar kini berubah langsung mengikuti garis lingkaran yang membesar dari tombol pojok kanan atas dengan durasi santai 560ms dan rem anti-lag backdrop-filter.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
@@ -43,6 +43,27 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.19.1",
+    versionLabel: "v3.19.1",
+    releaseDate: "25 Desember 2026",
+    title: "Fix Kalender Daftar, Anti-Duplikat Otomatis & Mode Malam Hitam Obsidian",
+    subtitle: "Memperbaiki tombol Bulan/Minggu/Daftar Kalender & Ruang Produksi, auto-bersihkan duplikat saat Sinkron IG, serta perombakan Mode Malam menjadi hitam obsidian mulus 60fps tanpa kartu putih",
+    highlights: [
+      {
+        title: "Fix Total Kalender (Bulan / Minggu / Daftar) & Tab Produksi",
+        desc: "Memperbaiki prop TabPillGlide dan tombol aksi di Kalender Konten, Ruang Produksi, dan Bank Ide sehingga perpindahan mode tidak pernah blank atau macet.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Sinkron IG Anti-Duplikat Otomatis & Mode Malam Obsidian",
+        desc: "Auto-heal duplikat saat Sinkron IG dan ganti palet Mode Malam ke hitam obsidian tanpa kartu putih di Beranda.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.19.0",
     versionLabel: "v3.19.0",

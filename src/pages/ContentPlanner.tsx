@@ -127,6 +127,14 @@ const ContentPlanner = () => {
     dailyInsights: [],
     posts: [],
   });
+  const [threadsLive, setThreadsLive] = useState<MetaLiveState>({
+    loading: true,
+    connected: false,
+    account: null,
+    insightsAvailable: false,
+    dailyInsights: [],
+    posts: [],
+  });
   const [metaPostLimit, setMetaPostLimit] = useState<12 | 24>(12);
   const [selectedMetaPost, setSelectedMetaPost] = useState<MetaLivePost | null>(null);
   const [syncProgress, setSyncProgress] = useState<number | null>(null);
@@ -134,6 +142,7 @@ const ContentPlanner = () => {
   const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24) => {
     const targetLimit = limitOverride ?? metaPostLimit;
     setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
+    setThreadsLive((prev) => ({ ...prev, loading: true, error: undefined }));
     try {
       const res = await studioAuthFetch(`/api/meta-sync?limit=${targetLimit}`);
       const data = await res.json().catch(() => ({}));
@@ -157,8 +166,38 @@ const ContentPlanner = () => {
           posts: [],
         });
       }
+
+      const th = data?.threads;
+      if (res.ok && th?.connected) {
+        setThreadsLive({
+          loading: false,
+          connected: true,
+          account: th.account || null,
+          insightsAvailable: Boolean(th.insightsAvailable),
+          dailyInsights: Array.isArray(th.dailyInsights) ? th.dailyInsights : [],
+          posts: Array.isArray(th.posts) ? th.posts : [],
+        });
+      } else {
+        setThreadsLive({
+          loading: false,
+          connected: false,
+          error: th?.error,
+          account: null,
+          insightsAvailable: false,
+          dailyInsights: [],
+          posts: [],
+        });
+      }
     } catch {
       setMetaLive({
+        loading: false,
+        connected: false,
+        account: null,
+        insightsAvailable: false,
+        dailyInsights: [],
+        posts: [],
+      });
+      setThreadsLive({
         loading: false,
         connected: false,
         account: null,
@@ -524,30 +563,32 @@ const ContentPlanner = () => {
   };
 
   const handleSaveMetaPost = async (post: MetaLivePost) => {
+    const isThreads = post.platform === "threads";
+    const prefix = isThreads ? "th" : "ig";
     const freshRecords = await loadStudioPerformance().catch(() => performance);
-    const targetId = `ig_${post.id}`;
+    const targetId = `${prefix}_${post.id}`;
     const postUrlKey = normalizePerformanceUrl(post.permalink);
     const existing = freshRecords.find(
       (r) =>
         r.id === targetId ||
         (postUrlKey && normalizePerformanceUrl(r.publishedUrl) === postUrlKey) ||
-        r.variantId === `ig-${post.id}`
+        r.variantId === `${prefix}-${post.id}`
     );
     try {
       await upsertStudioPerformanceById(
         targetId,
         {
-          variantId: `ig-${post.id}`,
-          contentId: existing?.contentId || "meta-ig",
+          variantId: `${prefix}-${post.id}`,
+          contentId: existing?.contentId || (isThreads ? "meta-threads" : "meta-ig"),
           contentTitle: post.title,
-          platform: "instagram",
+          platform: isThreads ? "threads" : "instagram",
           format: post.format,
           pillarId: existing?.pillarId || "",
           pillarName: existing?.pillarName || "",
           campaignId: existing?.campaignId || "",
           campaignName: existing?.campaignName || "",
           views: post.views || existing?.views || 0,
-          reach: post.reach || existing?.reach || 0,
+          reach: post.reach || post.views || existing?.reach || 0,
           likes: post.likes,
           comments: post.comments,
           shares: post.shares || existing?.shares || 0,
@@ -559,49 +600,53 @@ const ContentPlanner = () => {
         },
         actor
       );
-      // Bersihkan duplikat lama (ID acak) untuk postingan ini otomatis
       const afterUpsert = await loadStudioPerformance();
       await cleanupDuplicatePerformance(afterUpsert, actor, true);
       const next = await loadStudioPerformance();
       setPerformance(next);
       await refreshLogs();
-      notify("Data postingan IG tersimpan");
+      notify(isThreads ? "Data utas Threads tersimpan" : "Data postingan IG tersimpan");
     } catch (err) {
-      notify("Gagal menyimpan performa IG", err instanceof Error ? err.message : undefined);
+      notify("Gagal menyimpan performa", err instanceof Error ? err.message : undefined);
     }
   };
 
   const handleSyncAllMetaPosts = async () => {
-    if (!metaLive.posts.length || syncProgress !== null) return;
+    const allLivePosts: MetaLivePost[] = [
+      ...metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const })),
+      ...threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const })),
+    ];
+    if (!allLivePosts.length || syncProgress !== null) return;
     setSyncProgress(5);
     try {
-      // Ambil snapshot terbaru dari Firestore agar tidak memakai state lama
       const freshRecords = await loadStudioPerformance();
-      const total = metaLive.posts.length;
+      const total = allLivePosts.length;
       for (let i = 0; i < total; i++) {
-        const post = metaLive.posts[i];
-        const targetId = `ig_${post.id}`;
+        const post = allLivePosts[i];
+        const isThreads = post.platform === "threads";
+        const prefix = isThreads ? "th" : "ig";
+        const targetId = `${prefix}_${post.id}`;
         const postUrlKey = normalizePerformanceUrl(post.permalink);
         const existing = freshRecords.find(
           (r) =>
             r.id === targetId ||
             (postUrlKey && normalizePerformanceUrl(r.publishedUrl) === postUrlKey) ||
-            r.variantId === `ig-${post.id}`
+            r.variantId === `${prefix}-${post.id}`
         );
         await upsertStudioPerformanceById(
           targetId,
           {
-            variantId: `ig-${post.id}`,
-            contentId: existing?.contentId || "meta-ig",
+            variantId: `${prefix}-${post.id}`,
+            contentId: existing?.contentId || (isThreads ? "meta-threads" : "meta-ig"),
             contentTitle: post.title,
-            platform: "instagram",
+            platform: isThreads ? "threads" : "instagram",
             format: post.format,
             pillarId: existing?.pillarId || "",
             pillarName: existing?.pillarName || "",
             campaignId: existing?.campaignId || "",
             campaignName: existing?.campaignName || "",
             views: post.views || existing?.views || 0,
-            reach: post.reach || existing?.reach || 0,
+            reach: post.reach || post.views || existing?.reach || 0,
             likes: post.likes,
             comments: post.comments,
             shares: post.shares || existing?.shares || 0,
@@ -615,7 +660,6 @@ const ContentPlanner = () => {
         );
         setSyncProgress(Math.round(((i + 1) / total) * 90));
       }
-      // Hapus otomatis seluruh dokumen duplikat lama (ID acak) dari Firestore
       const afterUpsert = await loadStudioPerformance();
       const removed = await cleanupDuplicatePerformance(afterUpsert, actor, true);
       setSyncProgress(100);
@@ -624,11 +668,11 @@ const ContentPlanner = () => {
       await refreshLogs();
       notify(
         removed > 0
-          ? `${total} postingan IG tersinkron & ${removed} duplikat dibersihkan`
-          : `${total} postingan Instagram tersinkron tanpa duplikat`
+          ? `${total} postingan IG & Threads tersinkron (${removed} duplikat dibersihkan)`
+          : `${total} postingan IG & Threads tersinkron tanpa duplikat`
       );
     } catch (err) {
-      notify("Gagal menyinkronkan postingan IG", err instanceof Error ? err.message : undefined);
+      notify("Gagal menyinkronkan postingan live", err instanceof Error ? err.message : undefined);
     } finally {
       window.setTimeout(() => setSyncProgress(null), 650);
     }
@@ -737,6 +781,7 @@ const ContentPlanner = () => {
               records={performance}
               logs={logs}
               metaLive={metaLive}
+              threadsLive={threadsLive}
               postLimit={metaPostLimit}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
@@ -818,6 +863,7 @@ const ContentPlanner = () => {
               pillars={settings.contentPillars}
               members={members}
               metaPosts={metaLive.posts}
+              threadsPosts={threadsLive.posts}
               onOpenContent={openContent}
               onSelectMetaPost={setSelectedMetaPost}
               onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
@@ -831,6 +877,7 @@ const ContentPlanner = () => {
               pillars={settings.contentPillars}
               campaigns={campaigns}
               metaPosts={metaLive.posts}
+              threadsPosts={threadsLive.posts}
               onOpenContent={openContent}
               onSelectMetaPost={setSelectedMetaPost}
             />
@@ -840,7 +887,9 @@ const ContentPlanner = () => {
             <StudioPerformance
               records={performance}
               metaPosts={metaLive.posts}
+              threadsPosts={threadsLive.posts}
               metaConnected={metaLive.connected}
+              threadsConnected={threadsLive.connected}
               syncProgress={syncProgress}
               onSyncAllMeta={handleSyncAllMetaPosts}
               onCleanupDuplicates={handleCleanupDuplicates}
@@ -857,6 +906,7 @@ const ContentPlanner = () => {
               campaigns={campaigns}
               contents={contents}
               metaLive={metaLive}
+              threadsLive={threadsLive}
               postLimit={metaPostLimit}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
@@ -933,8 +983,10 @@ const ContentPlanner = () => {
           selectedMetaPost &&
             performance.some(
               (r) =>
-                r.publishedUrl === selectedMetaPost.permalink ||
-                r.variantId === `ig-${selectedMetaPost.id}`
+                normalizePerformanceUrl(r.publishedUrl) ===
+                  normalizePerformanceUrl(selectedMetaPost.permalink) ||
+                r.variantId === `ig-${selectedMetaPost.id}` ||
+                r.variantId === `th-${selectedMetaPost.id}`
             )
         )}
         onClose={() => setSelectedMetaPost(null)}

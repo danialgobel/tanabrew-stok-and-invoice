@@ -18,7 +18,7 @@ import {
 } from "@/types/studio";
 import { calculateEngagementRate } from "@/lib/studioService";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
-import type { MetaLivePost } from "./StudioMetaLiveCard";
+import { ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
 import {
   ButtonToProgress,
   HoldToConfirmButton,
@@ -29,7 +29,9 @@ import {
 interface StudioPerformanceProps {
   records: ContentPerformance[];
   metaPosts: MetaLivePost[];
+  threadsPosts: MetaLivePost[];
   metaConnected: boolean;
+  threadsConnected: boolean;
   syncProgress: number | null;
   onSyncAllMeta: () => Promise<void>;
   onCleanupDuplicates: () => Promise<void>;
@@ -44,7 +46,9 @@ const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 export const StudioPerformance = ({
   records,
   metaPosts,
+  threadsPosts,
   metaConnected,
+  threadsConnected,
   syncProgress,
   onSyncAllMeta,
   onCleanupDuplicates,
@@ -65,10 +69,17 @@ export const StudioPerformance = ({
     const map = new Map<string, MetaLivePost>();
     for (const p of metaPosts) {
       const k = normalizeUrlKey(p.permalink);
-      if (k) map.set(k, p);
+      if (k) map.set(k, { ...p, platform: "instagram" });
+    }
+    for (const p of threadsPosts) {
+      const k = normalizeUrlKey(p.permalink);
+      if (k) map.set(k, { ...p, platform: "threads" });
     }
     return map;
-  }, [metaPosts]);
+  }, [metaPosts, threadsPosts]);
+
+  const totalLiveSyncCount = metaPosts.length + threadsPosts.length;
+  const anyLiveConnected = (metaConnected && metaPosts.length > 0) || (threadsConnected && threadsPosts.length > 0);
 
   // Deteksi jumlah duplikat yang tersisa di Firestore (dari sinkronisasi lama)
   const duplicateCount = useMemo(() => {
@@ -204,10 +215,10 @@ export const StudioPerformance = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {metaConnected && metaPosts.length > 0 && (
+          {anyLiveConnected && (
             <ButtonToProgress
               progress={syncProgress}
-              label={`Sinkron IG (${metaPosts.length})`}
+              label={`Sinkron Live (${totalLiveSyncCount})`}
               icon={<RefreshCw size={13} aria-hidden="true" />}
               onClick={() => void onSyncAllMeta()}
             />
@@ -290,7 +301,14 @@ export const StudioPerformance = ({
                   className="text-left block w-full cursor-pointer group"
                 >
                   <div className="relative aspect-[4/5] max-h-[150px] w-full bg-[#E6E1D6] border-b-2 border-[#161614] overflow-hidden">
-                    {thumb ? (
+                    {r.platform === "threads" ? (
+                      <ThreadsPostCover
+                        text={livePost?.caption || r.contentTitle}
+                        thumbnailUrl={thumb}
+                        format={r.format}
+                        compact
+                      />
+                    ) : thumb ? (
                       <img
                         src={thumb}
                         alt={r.contentTitle}
@@ -306,12 +324,14 @@ export const StudioPerformance = ({
                         <span className="text-[10px] font-black text-[#161614]">{r.format}</span>
                       </div>
                     )}
-                    <span
-                      className="absolute top-1.5 left-1.5 ts-tag text-[9px] py-0.5 px-1"
-                      style={{ backgroundColor: PLATFORM_META[r.platform].bg }}
-                    >
-                      {PLATFORM_META[r.platform].short}
-                    </span>
+                    {r.platform !== "threads" && (
+                      <span
+                        className="absolute top-1.5 left-1.5 ts-tag text-[9px] py-0.5 px-1"
+                        style={{ backgroundColor: PLATFORM_META[r.platform].bg }}
+                      >
+                        {PLATFORM_META[r.platform].short}
+                      </span>
+                    )}
                     {multiplier && (
                       <span
                         className="absolute top-1.5 right-1.5 ts-tag text-[9px] py-0.5 px-1 bg-[#161614] tabular-nums"
