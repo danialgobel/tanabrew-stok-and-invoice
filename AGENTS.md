@@ -9,6 +9,7 @@ Untuk rincian arsitektur mendalam, silakan rujuk modul dokumentasi berikut:
 * [Kamus Basis Data & Skema Firestore](docs/DATABASE_SCHEMA.md)
 * [Sistem Notifikasi & Pelacakan Pengunjung](docs/NOTIFICATION_SYSTEM.md)
 * [Panduan Deployment & Operasional Jangka Panjang](docs/DEPLOYMENT_AND_OPERATIONS.md)
+* [Runbook Keamanan, Pemeliharaan & Checklist Tugas Manual](docs/SECURITY_AND_MAINTENANCE_RUNBOOK.md)
 * [Aturan Kestabilan Kode & Anti-Crash](.agents/rules/code-stability.md)
 * [Aturan Kueri & Optimasi Kuota Firestore](.agents/rules/firestore-best-practices.md)
 * [Standar & SOP Multi-Platform (Web, Android, iOS)](.agents/rules/cross-platform-standards.md)
@@ -151,19 +152,23 @@ Repositori Tanabrew mengelola 3 platform sekaligus (*Web/Web PWA, Android App, d
 
 ---
 
-## 7. Batas Serverless Vercel (Maksimal 12 Fungsi) & Integritas Dokumen Faktur WhatsApp
+## 7. Batas Serverless Vercel (12/12 PENUH!), Keamanan RBAC & Integritas Dokumen Faktur
 
-1. **Batas Keras 12 Fungsi Vercel Hobby**:
-   - **Dilarang keras** membuat file serverless baru di direktori `api/` secara sembarangan.
-   - Gunakan selalu endpoint terpadu `api/whatsapp.ts` dengan parameter routing `action` (`status`, `config`, `pair-code`, `disconnect`, `sync_url`).
-2. **Proteksi Strict Security Whitelist**:
+1. **Batas Keras 12 Fungsi Vercel Hobby (PENUH — 0 Slot Tersisa)**:
+   - **Dilarang keras** membuat file serverless baru di direktori `api/`. Saat ini seluruh 12 slot sudah terpakai (lihat inventaris lengkap di [SECURITY_AND_MAINTENANCE_RUNBOOK.md](docs/SECURITY_AND_MAINTENANCE_RUNBOOK.md)).
+   - Gabungkan fitur baru ke endpoint yang relevan memakai parameter `action` (`api/whatsapp.ts`, `api/meta-sync.ts`, `api/studio-ai.ts`, `api/cron-dispatcher.ts`).
+2. **Keamanan Live RBAC & Disiplin Titik Balik (Rollback Checkpoints)**:
+   - Aturan keamanan Firestore live tercatat di `firestore.rules` (dan `storage.rules` default-deny). Setiap perubahan `firestore.rules` wajib didelegasikan ke subagent `firestore-rules-author`.
+   - Untuk perubahan besar/berisiko, selalu buat tag Git checkpoint (`checkpoint/<nama>`) setelah `npm run typecheck`, `npm test -- --run`, dan `npm run build` lulus.
+   - Jangan pernah menaruh token/secret di kode, log konsol, atau repositori publik.
+3. **Proteksi Strict Security Whitelist WhatsApp**:
    - Akun pengirim WhatsApp menggunakan nomor operasional kasir.
    - Pengiriman hanya diizinkan ke ID resmi yang telah diaudit:
      - Testing: `120363406655043675@g.us` (`aniv 7 mei`)
      - Produksi: `120363422161770936@g.us` (`Tanabrew transaksi`)
-3. **Integritas Dokumen Faktur (100% Presisi)**:
+4. **Integritas Dokumen Faktur (100% Presisi)**:
    - Dokumen PDF lunas wajib memakai `generateInvoicePdfBlob` tanpa mengubah layout, margin (14 mm), warna *Sage Green* (`#A5D6A7`), atau rekening bank.
    - Hanya status yang berganti menjadi LUNAS hijau (`#2E7D32`), jumlah dibayar = total, dan sisa = 0.
-4. **Standardisasi Pengecekan Otorisasi Pengguna**:
-   - Wajib menggunakan `isAdminRole(userProfile?.role, currentUser?.email)` dari `src/lib/roleUtils.ts` untuk hak pelunasan atau administrasi invoice.
+5. **Standardisasi Pengecekan Otorisasi Pengguna**:
+   - Wajib menggunakan `isAdminRole` / `isOwnerRole` dari `src/lib/roleUtils.ts` untuk hak pelunasan atau administrasi.
    - Hindari pengecekan string manual kaku seperti `role !== "admin" && role !== "owner"` yang memblokir peran Developer/Webdev.

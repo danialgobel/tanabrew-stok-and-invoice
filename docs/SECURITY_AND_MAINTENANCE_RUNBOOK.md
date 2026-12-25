@@ -1,0 +1,123 @@
+# Runbook Keamanan, Pemeliharaan & Checklist Tugas Manual (Tanabrew)
+
+Dokumen ini adalah panduan operasional terstruktur pasca pengerjaan hardening dan optimasi menyeluruh **Tahap 1 s/d Tahap 5 (`v3.21.1` – `v3.22.1`)**. Gunakan dokumen ini sebagai rujukan utama bagi Owner, Master Developer, dan AI Coding Agent ke depannya.
+
+---
+
+## 1. Ringkasan Status Keamanan & Ketahanan Sistem (`v3.22.1`)
+
+| Area | Status Saat Ini | Detail Terverifikasi |
+| :--- | :--- | :--- |
+| **Master Developer** | Aktif & Terverifikasi | `danialgobel26@gmail.com` (`role: "webdev"`, custom claim `developer: true`), dilindungi dari modifikasi/impersonation oleh pihak lain di `api/admin-users.ts` dan `firestore.rules`. |
+| **Autentikasi Endpoint Server** | Terkunci | `api/cron-dispatcher.ts` wajib `CRON_SECRET` atau Owner/Dev token; `api/whatsapp.ts` wajib `WHATSAPP_SERVICE_API_KEY` acak tanpa fallback hardcoded; `api/send-notification.ts` membatasi broadcast ke Owner/Dev; `api/meta-sync.ts` wajib Firebase ID Token (dan `CRON_SECRET` / Owner+Dev untuk `refresh-tokens`). |
+| **Firestore Security Rules** | Live RBAC (`firestore.rules`) | Dideploy ke proyek `tanabrew`: self-register dikunci `role == 'staff'`, `users/{uid}.role` immutable untuk non-Master Dev, hapus produk/invoice dikunci Owner/Dev, transaksi kasir potong stok aman, dan koleksi privat server (`studio_private_tokens`, `system_settings`, `team_messages`, `system`) dikunci `allow read, write: if false`. |
+| **Firebase Storage Rules** | Siaga (`storage.rules`) | Proyek `tanabrew` saat ini tidak mengaktifkan Firebase Storage (foto produk memakai Cloudinary CDN / aset statis `/public/`). File `storage.rules` default-deny tersedia di repo jika Storage suatu saat diaktifkan. |
+| **Obrolan Tim (`/obrolan`)** | Dinonaktifkan Sementara | Halaman tetap bisa dibuka dengan keterangan status; 0 polling, 0 Firestore reads, `api/team-chat.ts` mengembalikan `503` kecuali `ENABLE_TEAM_CHAT=true`. |
+| **Efisiensi Kuota Spark Plan** | Dioptimalkan | Listener badge disatukan di `src/hooks/useNavBadges.ts`, `products/config_pricelist` (~205 KB base64) dikecualikan di query `useProducts.ts` & `api/public-store.ts`, `AutoUpdateBanner.tsx` murni memakai `/version.json`, dan `dismissed_activity_ids` dibatasi 50 item terakhir. |
+| **Auto-Refresh Token Studio** | Aktif (Threads & TikTok) | Threads (`th_refresh_token`) dan TikTok (`refresh_token`) diperpanjang otomatis di server lewat `studio_private_tokens` + cron harian. Instagram (`EAA...`) dipantau kesehatannya harian dan memberi alert bila <= 10 hari / gagal. |
+| **Full Backup & Restore v2** | Teruji Live | Export & restore 16 koleksi (7 operasional inti + 9 Tanabrew Studio) secara batch dengan preservasi tipe `Timestamp` Firestore dan pengecualian koleksi rahasia server. |
+| **Keamanan Repo Publik** | Bersih (0 Secret) | Hasil pemindaian seluruh file terlacak Git memastikan tidak ada token Meta, kunci TikTok, private key Firebase, atau `.env` yang masuk ke repositori publik. |
+
+---
+
+## 2. Checklist Tugas Manual Owner / Master Developer (Tidak Bisa Dilakukan AI Agent)
+
+Hal-hal di bawah ini melibatkan akun pribadi, dashboard eksternal (Meta, TikTok, Firebase, Vercel, Google Drive), atau perangkat fisik (laptop kasir / Android / iOS), sehingga harus dieksekusi langsung oleh **Bel (Master Developer / Owner)**.
+
+### A. Prioritas Tinggi (Lakukan Minggu Ini)
+
+- [ ] **1. Pindahkan File Backup JSON ke Penyimpanan Cloud Pribadi (Off-Site)**
+  - File backup terverifikasi (`tanabrew-full-backup-v2-2026-12-25T15-23-23-762Z.json`, ~2,25 MB, 2.716 dokumen, 3.270 Timestamp utuh, 0 secret server) saat ini berada di folder `D:\Downloads\`.
+  - Pindahkan/salin ke folder **Google Drive pribadi Tanabrew** (akses restricted/hanya Owner & Developer).
+  - **LARANGAN KERAS**: Jangan pernah memindahkan file backup ke dalam folder repositori Git karena repositori bersifat **publik** dan file backup memuat data transaksi pelanggan serta email tim.
+
+- [ ] **2. Verifikasi Daemon WhatsApp di Laptop Kasir**
+  - Di Tahap 1, `WHATSAPP_SERVICE_API_KEY` baru telah disinkronkan antara Vercel dan `whatsapp-service/.env` lalu daemon sudah di-build ulang.
+  - Jalankan shortcut `Nyalakan WhatsApp Tanabrew.lnk` dan `Cek Status WhatsApp Tanabrew.lnk` di laptop kasir, lalu lakukan 1 tes kirim faktur/cek status di **Developer Center (`/god-mode`) > WhatsApp** untuk memastikan koneksi tunnel & auth berjalan 100% mulus.
+
+- [ ] **3. Rotasi Opsional Kredensial yang Pernah Terlihat di Chat / Screenshot Setup**
+  - Selama proses setup integrasi awal, beberapa token/kredensial sempat terkirim di obrolan/screenshot sesi kerja (bukan di GitHub). Demi kebersihan keamanan jangka panjang:
+    1. **TikTok Sandbox Client Secret**: Jika ingin merotasi, buka **TikTok for Developers > Tanabrew Studio (Sandbox) > App details**, regenerate Client Secret, perbarui `TIKTOK_CLIENT_SECRET` di Vercel Production, redeploy, lalu klik **Hubungkan TikTok** 1 kali di Studio.
+    2. **Token Threads (`META_THREADS_ACCESS_TOKEN`)**: Akan otomatis ter-rotasi ke string token baru oleh server setelah usia >24 jam lewat `th_refresh_token` di `studio_private_tokens/threads`.
+    3. **Token Instagram (`META_IG_ACCESS_TOKEN`)**: Disarankan sekalian diganti ke **Meta Business System User Token (Never Expires)** pada poin #4 di bawah.
+
+### B. Prioritas Menengah (Sebelum ~23 Februari 2027 / Sisa < 55 Hari)
+
+- [ ] **4. Upgrade Token Instagram ke Meta Business System User Token (Agar Permanen / Never Expires)**
+  - Token Instagram saat ini berjenis Facebook Graph (`EAA...`) dengan estimasi masa aktif ~60 hari (dibuat 25 Desember 2026). Meta tidak menyediakan auto-refresh tanpa batas untuk user token Facebook biasa.
+  - Langkah di **Meta Business Portfolio** (`business.facebook.com/settings`):
+    1. Masuk ke **Users > System Users** -> buat System User baru (role **Admin**).
+    2. Klik **Assign Assets** -> berikan akses ke **Facebook Page Tanabrew** dan **Akun Instagram `@tanabrew.tm`**.
+    3. Klik **Generate New Token** -> pilih aplikasi **Tanabrew Studio**, pilih masa berlaku **Never**, centang izin `instagram_basic`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement`.
+    4. Ganti nilai `META_IG_ACCESS_TOKEN` di **Vercel > Settings > Environment Variables (Production)** lalu redeploy. Server akan otomatis mendeteksi sidik jari token baru (`sourceHash`).
+  - *Opsional tambahan*: Tambahkan `META_APP_ID` dan `META_APP_SECRET` di Vercel Production agar server bisa memanggil endpoint resmi `debug_token` dan menampilkan badge **Permanen** (atau tanggal expired pasti) di **Tanabrew Studio > Pengaturan**.
+
+- [ ] **5. Bersihkan `activity_logs` Lebih Dari 90 Hari Secara Berkala**
+  - Audit backup 25 Des 2026 menunjukkan `activity_logs` sudah mencapai **1.506 dokumen** (terbesar di database, disusul `stock_movements` 881 dokumen).
+  - Setelah mengunduh backup bulanan, buka `/god-mode` > tab **Console / Log** -> klik **Bersihkan Log > 90 Hari** agar ukuran database tetap ramping di bawah batas 1 GiB Spark Plan.
+
+- [ ] **6. Pastikan Akun Threads `@tanabrew.tm` Tetap Publik**
+  - Aturan Meta Threads API: auto-refresh (`th_refresh_token`) otomatis memperpanjang izin 90 hari secara berkelanjutan **hanya jika profil Threads bersifat publik**. Jika diubah menjadi akun privat, izin wajib OAuth ulang setiap 90 hari.
+
+### C. Rutin Bulanan & Saat Rilis Native
+
+- [ ] **7. Jadwal Backup Penuh Bulanan (Setiap Tanggal 1)**
+  - Buka **Developer Center (`/god-mode`) > Backup** -> klik **Export Full Backup JSON v2 (16 Koleksi)** -> simpan ke Google Drive pribadi Tanabrew (pertahankan minimal 3 arsip bulan terakhir).
+
+- [ ] **8. Pantau Kuota Gratis Firebase Spark & Vercel Hobby**
+  - **Firebase Console > Firestore > Usage**: pastikan harian tetap jauh di bawah 50.000 reads, 20.000 writes, 20.000 deletes, dan total penyimpanan < 1 GiB.
+  - **Vercel Dashboard > Usage**: pastikan penggunaan Serverless Function dan bandwidth bulanan aman di batas Hobby Tier.
+  - **TikTok Sandbox vs Production**: Selama hanya dipakai internal oleh tim Tanabrew untuk akun `@tanabrew.tm`, mode **Sandbox** gratis selamanya tanpa App Review. Jika suatu saat ingin dibuka untuk pengguna publik di luar tim, baru perlu mengajukan App Review Production di TikTok Developer Portal.
+
+- [ ] **9. Sinkronisasi Build Aplikasi Android / iOS (`npx cap sync`)**
+  - Jika perubahan `v3.21.1`–`v3.22.1` ingin langsung masuk ke aplikasi Android APK / iOS, jalankan secara lokal:
+    ```bash
+    npm run build
+    npx cap sync
+    ```
+    lalu build ulang paket instalasi di Android Studio / Xcode.
+
+- [ ] **10. Catatan Pembersihan Opsional (Kode Legacy)**
+  - Folder `src/components/content-planner/` saat ini memiliki **0 referensi aktif** (seluruh fitur `/content-planner` sudah dipindahkan ke `src/components/studio/`). Aman dibiarkan untuk referensi sementara, atau dihapus dalam commit pembersihan khusus di kemudian hari.
+
+---
+
+## 3. Inventaris Resmi 12/12 Vercel Serverless Functions (PENUH)
+
+Paket Vercel Hobby membatasi maksimal **12 file** di direktori `api/`. Saat ini seluruh **12 slot sudah terisi penuh (0 slot tersisa)**. Setiap fitur backend baru **wajib** digabung memakai parameter `action` pada endpoint terkait:
+
+| No | File Endpoint | Peran & Proteksi Autentikasi |
+| :---: | :--- | :--- |
+| 1 | `api/admin-users.ts` | Manajemen user & impersonation Developer Center (Firebase Auth Admin SDK, proteksi Master Developer). |
+| 2 | `api/cron-dispatcher.ts` | Master Cron harian 23:00 WIB (laporan email omzet PDF + maintenance token Studio; wajib `CRON_SECRET` atau Owner/Dev). |
+| 3 | `api/meta-sync.ts` | Live API Instagram + Threads + TikTok + OAuth exchange TikTok + `action=refresh-tokens` (wajib Firebase Token / `CRON_SECRET`). |
+| 4 | `api/pricelist.ts` | Layanan data pricelist publik & katalog. |
+| 5 | `api/public-store.ts` | Etalase publik `/menu` & pembuatan `web_orders` server-side (mengecualikan `config_pricelist` 205 KB, cache CDN 60 detik). |
+| 6 | `api/send-notification.ts` | Gateway push notification OneSignal (`GET` -> `405`, broadcast `APP_UPDATE`/`OWNER_ANNOUNCEMENT` khusus Owner/Dev). |
+| 7 | `api/studio-ai.ts` | Helper AI Gemini untuk Tanabrew Studio (ide, brief, caption, scan insight, TikTok oEmbed). |
+| 8 | `api/team-chat.ts` | Gateway Obrolan Tim (sementara dimatikan via kill-switch `503` kecuali `ENABLE_TEAM_CHAT=true`). |
+| 9 | `api/user-avatar.ts` | Layanan avatar/foto profil pengguna. |
+| 10 | `api/visitor-event.ts` | Pelacakan event kunjungan menu publik & klik marketplace. |
+| 11 | `api/whatsapp-send.ts` | Pengiriman faktur PDF WhatsApp via daemon kasir (whitelist grup ketat + CORS ketat + role Admin+). |
+| 12 | `api/whatsapp.ts` | Endpoint terpadu status, konfigurasi, pair-code (Admin+), disconnect, dan sync URL tunnel (`WHATSAPP_SERVICE_API_KEY`). |
+
+---
+
+## 4. Peta Titik Balik (Git Rollback Checkpoints)
+
+Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke kondisi sebelumnya dapat dilakukan kapan saja tanpa kehilangan riwayat:
+
+| Tag Checkpoint | Versi | Cakupan |
+| :--- | :---: | :--- |
+| `checkpoint/pre-hardening-v3.21.0` | `v3.21.0` | Baseline sebelum hardening (TikTok Live API + 7 upgrade audit Studio). |
+| `checkpoint/tahap-1-v3.21.1` | `v3.21.1` | Hardening server (`cron`, `whatsapp`, `notification`, `admin-users`), register default `staff`, DEV-only `preview_mode`. |
+| `checkpoint/tahap-2-v3.21.2` | `v3.21.2` | Live RBAC `firestore.rules`, `storage.rules`, dan `firebase.json` ter-deploy ke Firebase `tanabrew`. |
+| `checkpoint/tahap-3-v3.21.3` | `v3.21.3` | Nonaktifkan data/polling Obrolan Tim, satukan `useNavBadges`, kecualikan banner 205 KB, bersihkan `AutoUpdateBanner`. |
+| `checkpoint/tahap-4-v3.22.0` | `v3.22.0` | Tab platform mobile utuh, kartu 3 akun besar (HP & Desktop), dan kartu Threads native 1:1. |
+| `checkpoint/tahap-5-v3.22.1` | `v3.22.1` | Auto-refresh token Threads/IG/TikTok di server + panel Token Health + Full Backup/Restore v2 (16 koleksi + Timestamp utuh). |
+
+> **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
+> ```bash
+> git checkout -b rollback/dari-tahap-X checkpoint/tahap-4-v3.22.0
+> ```
+> Untuk rollback khusus `firestore.rules`, salinan cadangan rules sebelum Tahap 2 tersimpan secara lokal di folder scratch sesi hardening (dan versi saat ini selalu terlacak di Git file `firestore.rules`).
