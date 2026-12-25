@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -7,35 +7,47 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import BottomNav from "@/components/BottomNav";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import Beranda from "@/pages/Beranda";
-import UpdateStok from "@/pages/UpdateStok";
-import CetakInvoice from "@/pages/CetakInvoice";
-import Riwayat from "@/pages/Riwayat";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import NotFound from "@/pages/NotFound";
-import Akun from "@/pages/Akun";
-import GodMode from "@/pages/GodMode";
-import Obrolan from "@/pages/Obrolan";
-import PesananWeb from "@/pages/PesananWeb";
-import PriceListPublic from "@/pages/PriceListPublic";
-import Tools from "@/pages/Tools";
-import ContentPlanner from "@/pages/ContentPlanner";
 import { logoutOneSignalUser, syncOneSignalUserIdentity } from "@/lib/onesignal";
-
-const queryClient = new QueryClient();
-
 import { ImpersonationBanner } from "@/components/ImpersonationBanner";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { AppUpdateAnnouncementModal } from "@/components/AppUpdateAnnouncementModal";
 import { AutoUpdateBanner } from "@/components/AutoUpdateBanner";
-import PriceListManagerModal from "@/components/PriceListManagerModal";
 import { DesktopSidebar } from "@/components/DesktopSidebar";
 import WebOrderLiveNotifier from "@/components/WebOrderLiveNotifier";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { initTheme } from "@/lib/themeUtils";
 import { Analytics } from "@vercel/analytics/react";
+
+const Beranda = lazy(() => import("@/pages/Beranda"));
+const UpdateStok = lazy(() => import("@/pages/UpdateStok"));
+const CetakInvoice = lazy(() => import("@/pages/CetakInvoice"));
+const Riwayat = lazy(() => import("@/pages/Riwayat"));
+const Login = lazy(() => import("@/pages/Login"));
+const Register = lazy(() => import("@/pages/Register"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const Akun = lazy(() => import("@/pages/Akun"));
+const GodMode = lazy(() => import("@/pages/GodMode"));
+const Obrolan = lazy(() => import("@/pages/Obrolan"));
+const PesananWeb = lazy(() => import("@/pages/PesananWeb"));
+const PriceListPublic = lazy(() => import("@/pages/PriceListPublic"));
+const Tools = lazy(() => import("@/pages/Tools"));
+const ContentPlanner = lazy(() => import("@/pages/ContentPlanner"));
+const PriceListManagerModal = lazy(() => import("@/components/PriceListManagerModal"));
+
+const queryClient = new QueryClient();
+
+const RouteFallback = () => (
+  <div className="flex min-h-[55vh] w-full items-center justify-center px-4">
+    <div className="flex flex-col items-center gap-2.5 text-center">
+      <div
+        aria-hidden="true"
+        className="h-7 w-7 animate-spin rounded-full border-2 border-primary/25 border-t-primary"
+      />
+      <p className="text-xs font-medium text-muted-foreground">Memuat halaman...</p>
+    </div>
+  </div>
+);
 
 const ProtectedPage = ({ children }: { children: ReactNode }) => (
   <ProtectedRoute>{children}</ProtectedRoute>
@@ -126,25 +138,27 @@ const AppRoutes = () => {
           <ThemeToggleButton />
         </div>
       )}
-      <div className={`min-h-screen transition-all duration-300 ${showNav ? (sidebarCollapsed ? "lg:pl-20" : "lg:pl-64") : ""}`}>
+      <div className={`min-h-screen transition-[padding] duration-300 ${showNav ? (sidebarCollapsed ? "lg:pl-20" : "lg:pl-64") : ""}`}>
         <div key={location.pathname} className="tanabrew-route-enter">
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/pricelist" element={<PriceListPublic />} />
-            <Route path="/menu" element={<PriceListPublic />} />
-            <Route path="/" element={<ProtectedPage><Beranda /></ProtectedPage>} />
-            <Route path="/update-stok" element={<ProtectedPage><UpdateStok /></ProtectedPage>} />
-            <Route path="/cetak-invoice" element={<ProtectedPage><CetakInvoice /></ProtectedPage>} />
-            <Route path="/riwayat" element={<ProtectedPage><Riwayat /></ProtectedPage>} />
-            <Route path="/pesanan-web" element={<ProtectedPage><PesananWeb /></ProtectedPage>} />
-            <Route path="/obrolan" element={<ProtectedPage><Obrolan /></ProtectedPage>} />
-            <Route path="/tools" element={<ProtectedPage><Tools /></ProtectedPage>} />
-            <Route path="/content-planner" element={<ProtectedPage><ContentPlanner /></ProtectedPage>} />
-            <Route path="/akun" element={<ProtectedPage><Akun /></ProtectedPage>} />
-            <Route path="/god-mode" element={<ProtectedPage><GodMode /></ProtectedPage>} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/pricelist" element={<PriceListPublic />} />
+              <Route path="/menu" element={<PriceListPublic />} />
+              <Route path="/" element={<ProtectedPage><Beranda /></ProtectedPage>} />
+              <Route path="/update-stok" element={<ProtectedPage><UpdateStok /></ProtectedPage>} />
+              <Route path="/cetak-invoice" element={<ProtectedPage><CetakInvoice /></ProtectedPage>} />
+              <Route path="/riwayat" element={<ProtectedPage><Riwayat /></ProtectedPage>} />
+              <Route path="/pesanan-web" element={<ProtectedPage><PesananWeb /></ProtectedPage>} />
+              <Route path="/obrolan" element={<ProtectedPage><Obrolan /></ProtectedPage>} />
+              <Route path="/tools" element={<ProtectedPage><Tools /></ProtectedPage>} />
+              <Route path="/content-planner" element={<ProtectedPage><ContentPlanner /></ProtectedPage>} />
+              <Route path="/akun" element={<ProtectedPage><Akun /></ProtectedPage>} />
+              <Route path="/god-mode" element={<ProtectedPage><GodMode /></ProtectedPage>} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </div>
       </div>
       {showNav && <BottomNav />}
@@ -152,8 +166,12 @@ const AppRoutes = () => {
       {!isPublicMenu && <AppUpdateAnnouncementModal />}
       {!isPublicMenu && <AutoUpdateBanner />}
       {!isPublicMenu && <WebOrderLiveNotifier />}
-      {/* Global Price List Modal — triggered by 5-tap logo on any page/device */}
-      <PriceListManagerModal open={showPriceListModal} onOpenChange={setShowPriceListModal} />
+      {/* Global Price List Modal: triggered by 5-tap logo on any page/device */}
+      {showPriceListModal && (
+        <Suspense fallback={null}>
+          <PriceListManagerModal open={showPriceListModal} onOpenChange={setShowPriceListModal} />
+        </Suspense>
+      )}
     </>
   );
 };

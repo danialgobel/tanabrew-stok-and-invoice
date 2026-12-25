@@ -51,7 +51,7 @@ export function ExpandableSearch({
     <div
       onClick={!expanded ? open : undefined}
       className={cn(
-        "inline-flex h-9 items-center overflow-hidden rounded-lg border bg-background transition-[width,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "inline-flex h-9 items-center overflow-hidden rounded-lg border bg-background transition-[width,border-color,box-shadow] duration-300 ease-tb-out",
         expanded
           ? cn(expandedWidthClass, "border-primary/60 px-2.5 ring-1 ring-primary/20")
           : "w-9 cursor-pointer justify-center border-input px-0 hover:border-primary/40 tanabrew-press",

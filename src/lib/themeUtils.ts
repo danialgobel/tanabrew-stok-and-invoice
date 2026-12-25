@@ -39,11 +39,10 @@ export const initTheme = (): AppTheme => {
 /**
  * Mengganti Mode Terang <-> Mode Malam dengan efek Circular Wipe Real-Time:
  * Setiap kartu, teks, grafik, dan sidebar berubah persis mengikuti garis batas
- * lingkaran yang membesar dari tombol pemicu (560ms ease-out bezier).
+ * lingkaran yang membesar dari tombol pemicu (780ms ease-in-out bezier).
  *
- * Optimasi anti-lag: kelas `html.theme-switching` dipasang SEBELUM snapshot diambil
- * untuk mematikan sementara `backdrop-filter` & child CSS transitions sehingga
- * GPU menangkap tekstur datar secara instan tanpa frame drop.
+ * Tanpa menambahkan kelas global `theme-switching *` yang sebelumnya memicu
+ * hitung-ulang DOM 3 kali dan mengulang animasi masuk halaman saat selesai.
  */
 export const toggleThemeWithReveal = (
   triggerEl?: HTMLElement | null
@@ -83,8 +82,6 @@ export const toggleThemeWithReveal = (
   if (typeof docWithVT.startViewTransition === "function") {
     isTransitioning = true;
     const root = document.documentElement;
-    // Matikan backdrop-filter & transisi anak sebelum snapshot agar 0ms & 0 lag
-    root.classList.add("theme-switching");
 
     const transition = docWithVT.startViewTransition(() => {
       applyThemeClass(next);
@@ -100,8 +97,8 @@ export const toggleThemeWithReveal = (
             ],
           },
           {
-            duration: 560,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            duration: 780,
+            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
             pseudoElement: "::view-transition-new(root)",
           }
         );
@@ -115,7 +112,6 @@ export const toggleThemeWithReveal = (
         // Abaikan jika dibatalkan
       })
       .finally(() => {
-        root.classList.remove("theme-switching");
         isTransitioning = false;
       });
 

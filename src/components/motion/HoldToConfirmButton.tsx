@@ -103,7 +103,7 @@ export function HoldToConfirmButton({
       onPointerLeave={handleRelease}
       onPointerCancel={handleRelease}
       className={cn(
-        "relative inline-flex items-center justify-center overflow-hidden rounded-lg border border-destructive/60 bg-background px-3 py-1.5 text-xs font-semibold select-none touch-none transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
+        "relative inline-flex items-center justify-center overflow-hidden rounded-lg border border-destructive/60 bg-background px-3 py-1.5 text-xs font-semibold select-none touch-none transition-transform duration-200 ease-tb-spring active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
         highContrast ? "text-destructive-foreground" : "text-destructive",
         className,
       )}

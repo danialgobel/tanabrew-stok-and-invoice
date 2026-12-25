@@ -32,10 +32,10 @@ const Tools = () => {
       {enteringStudio && (
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-[120] bg-[#FFFDF5] nb-transition-overlay flex items-center justify-center"
+          className="fixed inset-0 z-[120] bg-[#F6F3EB] ts-transition-overlay flex items-center justify-center"
         >
-          <div className="border-[3px] border-[#111111] bg-[#86EFAC] px-6 py-4 shadow-[6px_6px_0px_#111111] rounded-[6px] nb-transition-badge">
-            <p className="text-sm font-black uppercase tracking-wide text-[#111111]">
+          <div className="border-2 border-[#161614] bg-[#F6D658] px-6 py-4 shadow-[4px_4px_0px_#161614] rounded-[4px] ts-transition-badge">
+            <p className="text-sm font-black uppercase tracking-wide text-[#161614]">
               Membuka Tanabrew Studio...
             </p>
           </div>

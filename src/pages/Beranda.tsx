@@ -15,6 +15,7 @@ import { CardSkeleton, Skeleton } from "@/components/Skeleton";
 import { PillTabs } from "@/components/motion/PillTabs";
 import PullToRefresh from "@/components/PullToRefresh";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
+import { addActivityLog } from "@/lib/activityLog";
 import { triggerHaptic } from "@/lib/haptics";
 import { openReportWindow, printMonthlyProductsReport, writeReportError } from "@/lib/reportPrint";
 import {
@@ -1047,7 +1048,6 @@ const Beranda = () => {
       setAnnouncementMessage("");
       
       try {
-        const { addActivityLog } = await import("@/lib/activityLog");
         await addActivityLog({
           user: {
             uid: currentUser.uid,

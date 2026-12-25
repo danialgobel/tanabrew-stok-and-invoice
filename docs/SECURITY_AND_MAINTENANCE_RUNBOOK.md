@@ -77,8 +77,8 @@ Hal-hal di bawah ini melibatkan akun pribadi, dashboard eksternal (Meta, TikTok,
     ```
     lalu build ulang paket instalasi di Android Studio / Xcode.
 
-- [ ] **10. Catatan Pembersihan Opsional (Kode Legacy)**
-  - Folder `src/components/content-planner/` saat ini memiliki **0 referensi aktif** (seluruh fitur `/content-planner` sudah dipindahkan ke `src/components/studio/`). Aman dibiarkan untuk referensi sementara, atau dihapus dalam commit pembersihan khusus di kemudian hari.
+- [x] **10. Pembersihan Kode Legacy (Selesai di `v3.22.2`)**
+  - Folder legacy `src/components/content-planner/` (6 file, ~2.560 baris) dan file snippet lama `firestore.studio.rules` telah dihapus bersih. Seluruh Studio kini terpusat di `src/components/studio/` dan aturan live menyatu di `firestore.rules`.
 
 ---
 
@@ -115,6 +115,7 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 | `checkpoint/tahap-3-v3.21.3` | `v3.21.3` | Nonaktifkan data/polling Obrolan Tim, satukan `useNavBadges`, kecualikan banner 205 KB, bersihkan `AutoUpdateBanner`. |
 | `checkpoint/tahap-4-v3.22.0` | `v3.22.0` | Tab platform mobile utuh, kartu 3 akun besar (HP & Desktop), dan kartu Threads native 1:1. |
 | `checkpoint/tahap-5-v3.22.1` | `v3.22.1` | Auto-refresh token Threads/IG/TikTok di server + panel Token Health + Full Backup/Restore v2 (16 koleksi + Timestamp utuh). |
+| `checkpoint/tahap-6-fondasi-v3.22.2` | `v3.22.2` | Fondasi UI & Motion: Dark Mode circular wipe 780ms ease-in-out bebas replay/refresh, `React.lazy` code splitting + vendor chunks, bersih warning build & kode legacy. |
 
 > **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
 > ```bash

@@ -54,7 +54,7 @@ export function MagneticButton({
         transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
       }}
       className={cn(
-        "inline-flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center transition-transform duration-300 ease-tb-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
       {...props}
@@ -63,7 +63,7 @@ export function MagneticButton({
         style={{
           transform: `translate3d(${offset.x * 0.4}px, ${offset.y * 0.4}px, 0)`,
         }}
-        className="inline-flex items-center justify-center gap-2 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="inline-flex items-center justify-center gap-2 transition-transform duration-300 ease-tb-out"
       >
         {children}
       </span>
