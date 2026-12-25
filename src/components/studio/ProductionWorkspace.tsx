@@ -1,0 +1,1189 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  ExternalLink,
+  Plus,
+  Send,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import {
+  CONTENT_STATUS_ORDER,
+  PLATFORM_FORMATS,
+  PLATFORM_META,
+  type ContentAssetLink,
+  type ContentComment,
+  type ContentPillar,
+  type ContentStatus,
+  type ContentVariant,
+  type PriorityLevel,
+  type StudioCampaign,
+  type StudioChecklistItem,
+  type StudioContent,
+  type StudioMember,
+  type StudioPlatform,
+} from "@/types/studio";
+import {
+  checklistCompletionPercent,
+  createContentAssetLink,
+  createContentComment,
+  deleteContentAssetLink,
+  formatStudioDate,
+  formatTimestampLabel,
+  loadContentAssets,
+  loadContentComments,
+  sanitizeLinks,
+} from "@/lib/studioService";
+import type { ContentActivityLog } from "@/types/studio";
+import { PlatformTag, PriorityTag, StatusTag, StudioPlatformIcon, contentStatusColor } from "./StudioBadges";
+import { triggerHaptic } from "@/lib/haptics";
+
+interface ProductionWorkspaceProps {
+  contents: StudioContent[];
+  variants: ContentVariant[];
+  logs: ContentActivityLog[];
+  pillars: ContentPillar[];
+  campaigns: StudioCampaign[];
+  members: StudioMember[];
+  currentUser: { uid: string; name: string };
+  selectedContentId: string | null;
+  onSelectContent: (id: string | null) => void;
+  onCreateContent: (title: string) => Promise<void>;
+  onUpdateContent: (
+    id: string,
+    title: string,
+    patch: Partial<StudioContent>,
+    logAction?: string,
+    logDetail?: string
+  ) => Promise<void>;
+  onDeleteContent: (content: StudioContent) => Promise<void>;
+  onAddVariant: (data: Omit<ContentVariant, "id" | "createdAt" | "updatedAt">) => Promise<void>;
+  onUpdateVariant: (
+    id: string,
+    patch: Partial<ContentVariant>,
+    logAction?: string,
+    logDetail?: string
+  ) => Promise<void>;
+  onDeleteVariant: (variant: ContentVariant) => Promise<void>;
+  onOpenAiBrief: (content: StudioContent) => void;
+  onOpenAiCaption: (variant: ContentVariant) => void;
+  onNotify: (title: string, description?: string) => void;
+}
+
+export const ProductionWorkspace = ({
+  contents,
+  variants,
+  logs,
+  pillars,
+  campaigns,
+  members,
+  currentUser,
+  selectedContentId,
+  onSelectContent,
+  onCreateContent,
+  onUpdateContent,
+  onDeleteContent,
+  onAddVariant,
+  onUpdateVariant,
+  onDeleteVariant,
+  onOpenAiBrief,
+  onOpenAiCaption,
+  onNotify,
+}: ProductionWorkspaceProps) => {
+  const [newTitle, setNewTitle] = useState("");
+  const [activeTab, setActiveTab] = useState<
+    "brief" | "team" | "checklist" | "assets" | "variants" | "comments" | "history"
+  >("brief");
+
+  const [assets, setAssets] = useState<ContentAssetLink[]>([]);
+  const [comments, setComments] = useState<ContentComment[]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [newChecklistLabel, setNewChecklistLabel] = useState("");
+
+  // Asset link form
+  const [assetLabel, setAssetLabel] = useState("");
+  const [assetUrl, setAssetUrl] = useState("");
+  const [assetType, setAssetType] = useState<ContentAssetLink["assetType"]>("Video");
+  const [assetStage, setAssetStage] = useState<ContentAssetLink["stage"]>("Draft");
+  const [assetNote, setAssetNote] = useState("");
+
+  // New variant form
+  const [varPlatform, setVarPlatform] = useState<StudioPlatform>("instagram");
+  const [varFormat, setVarFormat] = useState(PLATFORM_FORMATS.instagram[0]);
+  const [confirmDelete, setConfirmDelete] = useState<StudioContent | null>(null);
+
+  const selected = contents.find((c) => c.id === selectedContentId) || null;
+  const contentVariants = selected ? variants.filter((v) => v.contentId === selected.id) : [];
+  const contentLogs = selected ? logs.filter((l) => l.contentId === selected.id) : [];
+
+  // Draft brief state agar nyaman diketik tanpa spam write Firestore
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftDesc, setDraftDesc] = useState("");
+  const [draftObjective, setDraftObjective] = useState("");
+  const [draftAudience, setDraftAudience] = useState("");
+  const [draftDeadline, setDraftDeadline] = useState("");
+  const [draftPillarId, setDraftPillarId] = useState("");
+  const [draftCampaignId, setDraftCampaignId] = useState("");
+  const [draftPriority, setDraftPriority] = useState<PriorityLevel>("Sedang");
+  const [draftBrief, setDraftBrief] = useState({
+    mainIdea: "",
+    keyMessage: "",
+    contentAngle: "",
+    hook: "",
+    storyline: "",
+    visualDirection: "",
+    callToAction: "",
+    referenceLinksText: "",
+    notes: "",
+  });
+
+  useEffect(() => {
+    if (!selected) return;
+    setDraftTitle(selected.title);
+    setDraftDesc(selected.description || "");
+    setDraftObjective(selected.objective || "");
+    setDraftAudience(selected.targetAudience || "");
+    setDraftDeadline(selected.productionDeadline || "");
+    setDraftPillarId(selected.pillarId || "");
+    setDraftCampaignId(selected.campaignId || "");
+    setDraftPriority(selected.priority || "Sedang");
+    setDraftBrief({
+      mainIdea: selected.brief.mainIdea || "",
+      keyMessage: selected.brief.keyMessage || "",
+      contentAngle: selected.brief.contentAngle || "",
+      hook: selected.brief.hook || "",
+      storyline: selected.brief.storyline || "",
+      visualDirection: selected.brief.visualDirection || "",
+      callToAction: selected.brief.callToAction || "",
+      referenceLinksText: (selected.brief.referenceLinks || []).join("\n"),
+      notes: selected.brief.notes || "",
+    });
+  }, [selected]);
+
+  useEffect(() => {
+    if (!selected) {
+      setAssets([]);
+      setComments([]);
+      return;
+    }
+    void loadContentAssets(selected.id).then(setAssets).catch(() => setAssets([]));
+    void loadContentComments(selected.id).then(setComments).catch(() => setComments([]));
+  }, [selected?.id]);
+
+  useEffect(() => {
+    setVarFormat(PLATFORM_FORMATS[varPlatform][0]);
+  }, [varPlatform]);
+
+  const handleQuickCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    await onCreateContent(newTitle.trim());
+    setNewTitle("");
+  };
+
+  // === LIST VIEW (saat belum pilih konten) ===
+  if (!selected) {
+    return (
+      <div className="space-y-5">
+        <form onSubmit={handleQuickCreate} className="ts-card p-4 flex flex-col sm:flex-row gap-2">
+          <input
+            className="ts-input flex-1"
+            placeholder="Judul konten baru untuk langsung diproduksi..."
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            required
+          />
+          <button
+            type="submit"
+            className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Buat Konten</span>
+          </button>
+        </form>
+
+        {contents.length === 0 ? (
+          <div className="ts-card p-10 text-center bg-[#FBF9F4] space-y-2">
+            <p className="text-base font-black">Belum ada konten produksi</p>
+            <p className="text-xs text-[#52524C]">
+              Buat konten baru di atas atau konversi dari Bank Ide.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {contents.map((c) => {
+              const pct = checklistCompletionPercent(c.checklist);
+              const vars = variants.filter((v) => v.contentId === c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onSelectContent(c.id);
+                  }}
+                  className="ts-card p-4 text-left space-y-3 hover:bg-[#FBF9F4] cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <StatusTag status={c.status} />
+                      <PriorityTag priority={c.priority} />
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-black uppercase text-[#0B4F19]">
+                        {c.pillarName || "Umum"}
+                      </p>
+                      <h3 className="text-base font-black text-[#161614] leading-snug mt-0.5">
+                        {c.title}
+                      </h3>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {vars.map((v) => (
+                        <PlatformTag key={v.id} platform={v.platform} compact />
+                      ))}
+                      {vars.length === 0 && (
+                        <span className="text-[11px] font-semibold text-[#6E6E66]">
+                          Belum ada variasi platform
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 pt-2 border-t border-[#161614]/15 w-full">
+                    <div className="flex justify-between text-[11px] font-bold text-[#52524C]">
+                      <span>Progres Checklist</span>
+                      <span className="tabular-nums text-[#161614]">{pct}%</span>
+                    </div>
+                    <div className="h-2.5 border border-[#161614] rounded-[2px] bg-[#F6F3EB] overflow-hidden">
+                      <div
+                        className="h-full bg-[#0B4F19]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] font-semibold text-[#52524C]">
+                      Batas produksi: {formatStudioDate(c.productionDeadline)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // === DETAIL VIEW ===
+  const saveBasicAndBrief = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pillar = pillars.find((p) => p.id === draftPillarId);
+    const campaign = campaigns.find((cp) => cp.id === draftCampaignId);
+    const changedDeadline = draftDeadline !== selected.productionDeadline;
+    await onUpdateContent(
+      selected.id,
+      draftTitle.trim() || selected.title,
+      {
+        title: draftTitle.trim() || selected.title,
+        description: draftDesc.trim(),
+        objective: draftObjective.trim(),
+        targetAudience: draftAudience.trim(),
+        productionDeadline: draftDeadline,
+        pillarId: pillar?.id || "",
+        pillarName: pillar?.name || "",
+        campaignId: campaign?.id || "",
+        campaignName: campaign?.name || "",
+        priority: draftPriority,
+        brief: {
+          mainIdea: draftBrief.mainIdea,
+          keyMessage: draftBrief.keyMessage,
+          contentAngle: draftBrief.contentAngle,
+          hook: draftBrief.hook,
+          storyline: draftBrief.storyline,
+          visualDirection: draftBrief.visualDirection,
+          callToAction: draftBrief.callToAction,
+          referenceLinks: sanitizeLinks(draftBrief.referenceLinksText),
+          notes: draftBrief.notes,
+        },
+      },
+      changedDeadline ? "Batas produksi diubah" : "Brief diperbarui",
+      changedDeadline
+        ? `Batas produksi "${draftTitle}" diatur ke ${formatStudioDate(draftDeadline)}.`
+        : `Memperbarui info & brief "${draftTitle}".`
+    );
+  };
+
+  const handleAssign = async (
+    roleKey: "planner" | "creator" | "editor" | "publisher",
+    uid: string
+  ) => {
+    const member = members.find((m) => m.uid === uid);
+    const name = member?.name || "";
+    const nextAssignment = {
+      ...selected.assignment,
+      [`${roleKey}Uid`]: uid,
+      [`${roleKey}Name`]: name,
+    };
+    const roleLabel =
+      roleKey === "planner"
+        ? "Planner"
+        : roleKey === "creator"
+          ? "Creator"
+          : roleKey === "editor"
+            ? "Editor"
+            : "Publisher";
+    await onUpdateContent(
+      selected.id,
+      selected.title,
+      { assignment: nextAssignment },
+      "PIC diperbarui",
+      `${roleLabel} diatur ke ${name || "kosong"}.`
+    );
+  };
+
+  const handleToggleChecklist = async (itemId: string) => {
+    const next = selected.checklist.map((it) =>
+      it.id === itemId ? { ...it, done: !it.done } : it
+    );
+    await onUpdateContent(selected.id, selected.title, { checklist: next });
+  };
+
+  const handleAddChecklist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newChecklistLabel.trim()) return;
+    const item: StudioChecklistItem = {
+      id: `chk-${Date.now()}`,
+      label: newChecklistLabel.trim(),
+      done: false,
+    };
+    await onUpdateContent(selected.id, selected.title, {
+      checklist: [...selected.checklist, item],
+    });
+    setNewChecklistLabel("");
+  };
+
+  const handleDeleteChecklist = async (itemId: string) => {
+    await onUpdateContent(selected.id, selected.title, {
+      checklist: selected.checklist.filter((it) => it.id !== itemId),
+    });
+  };
+
+  const handleAddAssetLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assetLabel.trim() || !assetUrl.trim()) return;
+    await createContentAssetLink(
+      {
+        contentId: selected.id,
+        label: assetLabel.trim(),
+        url: assetUrl.trim(),
+        assetType,
+        stage: assetStage,
+        note: assetNote.trim(),
+        addedByUid: currentUser.uid,
+        addedByName: currentUser.name,
+        createdBy: currentUser.name,
+        updatedBy: currentUser.name,
+      },
+      selected.title,
+      currentUser
+    );
+    setAssetLabel("");
+    setAssetUrl("");
+    setAssetNote("");
+    const refreshed = await loadContentAssets(selected.id);
+    setAssets(refreshed);
+    onNotify("Link aset tersimpan");
+  };
+
+  const handleDeleteAsset = async (asset: ContentAssetLink) => {
+    await deleteContentAssetLink(asset.id, selected.id, selected.title, asset.label, currentUser);
+    setAssets((prev) => prev.filter((a) => a.id !== asset.id));
+    onNotify("Link aset dihapus");
+  };
+
+  const handleSendComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    await createContentComment(
+      {
+        contentId: selected.id,
+        contentTitle: selected.title,
+        body: commentText.trim(),
+        authorUid: currentUser.uid,
+        authorName: currentUser.name,
+      },
+      currentUser
+    );
+    setCommentText("");
+    const refreshed = await loadContentComments(selected.id);
+    setComments(refreshed);
+  };
+
+  const pct = checklistCompletionPercent(selected.checklist);
+  const subTabs = [
+    { id: "brief", label: "Brief & Info" },
+    { id: "team", label: "Tim PIC" },
+    { id: "checklist", label: `Checklist (${pct}%)` },
+    { id: "variants", label: `Platform (${contentVariants.length})` },
+    { id: "assets", label: `Link Aset (${assets.length})` },
+    { id: "comments", label: `Komentar (${comments.length})` },
+    { id: "history", label: "Riwayat" },
+  ] as const;
+
+  return (
+    <div className="space-y-4">
+      {/* Top Bar Detail */}
+      <div className="ts-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FBF9F4]">
+        <div className="flex items-start gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectContent(null)}
+            className="ts-btn h-10 px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
+            <span>Daftar</span>
+          </button>
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-black text-[#161614] truncate">
+              {selected.title}
+            </h2>
+            <p className="text-xs font-semibold text-[#52524C]">
+              Dibuat oleh {selected.createdByName || "-"} · Batas produksi:{" "}
+              {formatStudioDate(selected.productionDeadline)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <select
+            aria-label="Status konten"
+            value={selected.status}
+            onChange={(e) => {
+              const next = e.target.value as ContentStatus;
+              void onUpdateContent(
+                selected.id,
+                selected.title,
+                { status: next },
+                "Status diperbarui",
+                `Status berubah dari "${selected.status}" ke "${next}".`
+              );
+            }}
+            style={{ backgroundColor: contentStatusColor(selected.status) }}
+            className="ts-btn min-h-[40px] px-3 text-xs cursor-pointer"
+          >
+            {CONTENT_STATUS_ORDER.map((s) => (
+              <option key={s} value={s} className="bg-white text-black">
+                {s}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(selected)}
+            aria-label="Hapus konten"
+            className="ts-btn h-10 w-10 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+          >
+            <Trash2 size={15} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Sub Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {subTabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`ts-btn shrink-0 min-h-[40px] px-3.5 text-xs cursor-pointer ${
+              activeTab === t.id ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Brief & Info */}
+      {activeTab === "brief" && (
+        <form onSubmit={saveBasicAndBrief} className="ts-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-black text-[#161614]">Informasi Dasar & Brief Kreatif</h3>
+            <button
+              type="button"
+              onClick={() => onOpenAiBrief(selected)}
+              className="ts-btn min-h-[38px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" />
+              <span>Bantu Brief AI</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs font-black">
+              <span>Judul Konten</span>
+              <input className="ts-input" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} required />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Batas Waktu Produksi</span>
+              <input type="date" className="ts-input" value={draftDeadline} onChange={(e) => setDraftDeadline(e.target.value)} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Content Pillar</span>
+              <select className="ts-input" value={draftPillarId} onChange={(e) => setDraftPillarId(e.target.value)}>
+                <option value="">Tanpa pilar</option>
+                {pillars.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Kampanye</span>
+              <select className="ts-input" value={draftCampaignId} onChange={(e) => setDraftCampaignId(e.target.value)}>
+                <option value="">Tanpa kampanye</option>
+                {campaigns.map((cp) => (
+                  <option key={cp.id} value={cp.id}>{cp.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Tujuan</span>
+              <input className="ts-input" value={draftObjective} onChange={(e) => setDraftObjective(e.target.value)} placeholder="Contoh: edukasi pelanggan baru" />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Target Audiens</span>
+              <input className="ts-input" value={draftAudience} onChange={(e) => setDraftAudience(e.target.value)} placeholder="Contoh: penikmat kopi manual brew" />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Prioritas</span>
+              <select className="ts-input" value={draftPriority} onChange={(e) => setDraftPriority(e.target.value as PriorityLevel)}>
+                <option value="Tinggi">Tinggi</option>
+                <option value="Sedang">Sedang</option>
+                <option value="Rendah">Rendah</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Deskripsi Singkat</span>
+              <input className="ts-input" value={draftDesc} onChange={(e) => setDraftDesc(e.target.value)} />
+            </label>
+          </div>
+
+          <hr className="border-t-2 border-[#161614]/15" />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs font-black">
+              <span>Ide Utama</span>
+              <textarea rows={2} className="ts-input" value={draftBrief.mainIdea} onChange={(e) => setDraftBrief((b) => ({ ...b, mainIdea: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Pesan Utama</span>
+              <textarea rows={2} className="ts-input" value={draftBrief.keyMessage} onChange={(e) => setDraftBrief((b) => ({ ...b, keyMessage: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Sudut Pandang (Angle)</span>
+              <input className="ts-input" value={draftBrief.contentAngle} onChange={(e) => setDraftBrief((b) => ({ ...b, contentAngle: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Hook (3 Detik Pertama)</span>
+              <input className="ts-input" value={draftBrief.hook} onChange={(e) => setDraftBrief((b) => ({ ...b, hook: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black md:col-span-2">
+              <span>Alur Cerita (Storyline)</span>
+              <textarea rows={3} className="ts-input" value={draftBrief.storyline} onChange={(e) => setDraftBrief((b) => ({ ...b, storyline: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Arahan Visual</span>
+              <textarea rows={2} className="ts-input" value={draftBrief.visualDirection} onChange={(e) => setDraftBrief((b) => ({ ...b, visualDirection: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Ajakan (Call To Action)</span>
+              <textarea rows={2} className="ts-input" value={draftBrief.callToAction} onChange={(e) => setDraftBrief((b) => ({ ...b, callToAction: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Link Referensi (satu per baris)</span>
+              <textarea rows={2} className="ts-input" value={draftBrief.referenceLinksText} onChange={(e) => setDraftBrief((b) => ({ ...b, referenceLinksText: e.target.value }))} />
+            </label>
+            <label className="space-y-1 text-xs font-black">
+              <span>Catatan Tambahan</span>
+              <textarea rows={2} className="ts-input" value={draftBrief.notes} onChange={(e) => setDraftBrief((b) => ({ ...b, notes: e.target.value }))} />
+            </label>
+          </div>
+
+          <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-5 text-xs cursor-pointer">
+            Simpan Info & Brief
+          </button>
+        </form>
+      )}
+
+      {/* Tab Tim PIC */}
+      {activeTab === "team" && (
+        <section className="ts-card p-5 space-y-4">
+          <div>
+            <h3 className="text-base font-black text-[#161614]">Penugasan Tim (PIC)</h3>
+            <p className="text-xs font-medium text-[#52524C] mt-0.5">
+              Satu orang boleh memegang lebih dari satu peran. Semua kolom boleh dikosongkan atau diganti kapan saja.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(
+              [
+                { key: "planner", label: "Planner (Konsep & Jadwal)", value: selected.assignment.plannerUid },
+                { key: "creator", label: "Creator (Ambil Foto / Video)", value: selected.assignment.creatorUid },
+                { key: "editor", label: "Editor (Edit & Revisi)", value: selected.assignment.editorUid },
+                { key: "publisher", label: "Publisher (Caption & Upload)", value: selected.assignment.publisherUid },
+              ] as const
+            ).map((role) => (
+              <label key={role.key} className="ts-card-soft p-3.5 space-y-1.5 text-xs font-black block">
+                <span>{role.label}</span>
+                <select
+                  className="ts-input"
+                  value={role.value}
+                  onChange={(e) => void handleAssign(role.key, e.target.value)}
+                >
+                  <option value="">Belum ditentukan</option>
+                  {members.map((m) => (
+                    <option key={m.uid} value={m.uid}>
+                      {m.name} ({m.role})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Tab Checklist */}
+      {activeTab === "checklist" && (
+        <section className="ts-card p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-black text-[#161614]">Checklist Produksi</h3>
+            <span className="ts-tag bg-[#C8E6C3] tabular-nums">{pct}% selesai</span>
+          </div>
+
+          <div className="h-3.5 border-2 border-[#161614] rounded-[3px] bg-[#F6F3EB] overflow-hidden">
+            <div className="h-full bg-[#0B4F19] transition-all duration-300" style={{ width: `${pct}%` }} />
+          </div>
+
+          <form onSubmit={handleAddChecklist} className="flex gap-2">
+            <input
+              className="ts-input flex-1"
+              placeholder="Tambah poin checklist baru..."
+              value={newChecklistLabel}
+              onChange={(e) => setNewChecklistLabel(e.target.value)}
+            />
+            <button type="submit" className="ts-btn ts-btn-primary px-4 text-xs cursor-pointer shrink-0">
+              Tambah
+            </button>
+          </form>
+
+          <div className="space-y-2">
+            {selected.checklist.map((item) => (
+              <div
+                key={item.id}
+                className="ts-card-flat p-3 flex items-center justify-between gap-2"
+                style={{ backgroundColor: item.done ? "#E9F3E6" : "#FFFFFF" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => void handleToggleChecklist(item.id)}
+                  className="flex items-center gap-2.5 flex-1 text-left cursor-pointer"
+                >
+                  <span
+                    className={`h-5 w-5 rounded-[3px] border-2 border-[#161614] inline-flex items-center justify-center shrink-0 ${
+                      item.done ? "bg-[#0B4F19] text-[#F6F3EB]" : "bg-[#FFFFFF]"
+                    }`}
+                  >
+                    {item.done && <Check size={13} strokeWidth={3} aria-hidden="true" />}
+                  </span>
+                  <span className={`text-sm font-bold ${item.done ? "line-through opacity-70" : ""}`}>
+                    {item.label}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteChecklist(item.id)}
+                  aria-label={`Hapus ${item.label}`}
+                  className="ts-btn h-8 w-8 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 size={13} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Tab Variasi Platform & Caption Studio */}
+      {activeTab === "variants" && (
+        <div className="space-y-4">
+          <div className="ts-card p-4 flex flex-col sm:flex-row gap-2">
+            <select
+              aria-label="Pilih platform variasi baru"
+              className="ts-input sm:w-44"
+              value={varPlatform}
+              onChange={(e) => setVarPlatform(e.target.value as StudioPlatform)}
+            >
+              {(["instagram", "tiktok", "threads", "facebook"] as StudioPlatform[]).map((pid) => (
+                <option key={pid} value={pid}>{PLATFORM_META[pid].label}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Pilih format variasi baru"
+              className="ts-input sm:w-44"
+              value={varFormat}
+              onChange={(e) => setVarFormat(e.target.value)}
+            >
+              {PLATFORM_FORMATS[varPlatform].map((f) => (
+                <option key={f} value={f}>{f}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() =>
+                void onAddVariant({
+                  contentId: selected.id,
+                  contentTitle: selected.title,
+                  platform: varPlatform,
+                  format: varFormat,
+                  caption: "",
+                  hashtags: "",
+                  cta: selected.brief.callToAction || "",
+                  relatedLink: "",
+                  publishNotes: "",
+                  finalAssetLink: "",
+                  publishingDate: "",
+                  publishingTime: "",
+                  status: "Direncanakan",
+                  publishedUrl: "",
+                  createdBy: currentUser.name,
+                  updatedBy: currentUser.name,
+                })
+              }
+              className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>Tambah Variasi</span>
+            </button>
+          </div>
+
+          {contentVariants.length === 0 ? (
+            <div className="ts-card p-8 text-center bg-[#FBF9F4]">
+              <p className="text-sm font-black">Belum ada variasi platform</p>
+              <p className="text-xs text-[#52524C] mt-1">
+                Tambahkan Instagram, TikTok, Threads, atau Facebook supaya tiap platform punya jadwal dan caption sendiri.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {contentVariants.map((variant) => (
+                <VariantEditorCard
+                  key={variant.id}
+                  variant={variant}
+                  onUpdate={onUpdateVariant}
+                  onDelete={onDeleteVariant}
+                  onOpenAiCaption={() => onOpenAiCaption(variant)}
+                  onNotify={onNotify}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab Link Aset (Google Drive / Canva / Figma) */}
+      {activeTab === "assets" && (
+        <section className="ts-card p-5 space-y-4">
+          <div>
+            <h3 className="text-base font-black text-[#161614]">Link Aset & File</h3>
+            <p className="text-xs font-medium text-[#52524C] mt-0.5">
+              Simpan tautan Google Drive, Canva, atau Figma agar kuota Firebase tetap aman untuk Invoice dan Stok.
+            </p>
+          </div>
+
+          <form onSubmit={handleAddAssetLink} className="ts-card-soft p-4 space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                className="ts-input"
+                placeholder="Nama aset (contoh: Footage Mentah Gayo)"
+                value={assetLabel}
+                onChange={(e) => setAssetLabel(e.target.value)}
+                required
+              />
+              <input
+                className="ts-input"
+                placeholder="Link Drive / Canva / Figma (https://...)"
+                value={assetUrl}
+                onChange={(e) => setAssetUrl(e.target.value)}
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <select className="ts-input" value={assetType} onChange={(e) => setAssetType(e.target.value as ContentAssetLink["assetType"])}>
+                <option value="Video">Video</option>
+                <option value="Gambar">Gambar</option>
+                <option value="Canva / Desain">Canva / Desain</option>
+                <option value="Audio">Audio</option>
+                <option value="Dokumen">Dokumen</option>
+              </select>
+              <select className="ts-input" value={assetStage} onChange={(e) => setAssetStage(e.target.value as ContentAssetLink["stage"])}>
+                <option value="Draft">Draft</option>
+                <option value="Final">Final</option>
+              </select>
+              <input
+                className="ts-input col-span-2 sm:col-span-1"
+                placeholder="Catatan (opsional)"
+                value={assetNote}
+                onChange={(e) => setAssetNote(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs cursor-pointer">
+              Simpan Link Aset
+            </button>
+          </form>
+
+          {assets.length === 0 ? (
+            <p className="text-xs font-semibold text-[#52524C]">Belum ada link aset.</p>
+          ) : (
+            <div className="space-y-2">
+              {assets.map((asset) => (
+                <div key={asset.id} className="ts-card-flat p-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span className="ts-tag bg-[#F6F3EB]">{asset.assetType}</span>
+                      <span
+                        className="ts-tag"
+                        style={{ backgroundColor: asset.stage === "Final" ? "#C8E6C3" : "#F6D658" }}
+                      >
+                        {asset.stage}
+                      </span>
+                    </div>
+                    <p className="text-sm font-black truncate">{asset.label}</p>
+                    <p className="text-[11px] font-semibold text-[#52524C]">
+                      Oleh {asset.addedByName} · {formatTimestampLabel(asset.createdAt)}
+                      {asset.note ? ` · ${asset.note}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <a
+                      href={asset.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ts-btn h-9 px-3 bg-[#A5E8F5] text-xs inline-flex items-center gap-1"
+                    >
+                      <span>Buka</span>
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteAsset(asset)}
+                      aria-label={`Hapus aset ${asset.label}`}
+                      className="ts-btn h-9 w-9 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Tab Komentar */}
+      {activeTab === "comments" && (
+        <section className="ts-card p-5 space-y-4">
+          <h3 className="text-base font-black text-[#161614]">Komentar & Koordinasi Tim</h3>
+          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            {comments.length === 0 ? (
+              <p className="text-xs font-semibold text-[#52524C]">Belum ada komentar.</p>
+            ) : (
+              comments.map((cm) => (
+                <div key={cm.id} className="ts-card-flat p-3 bg-[#FBF9F4]">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-black text-[#0B4F19]">{cm.authorName}</span>
+                    <span className="font-semibold text-[#6E6E66]">{formatTimestampLabel(cm.createdAt)}</span>
+                  </div>
+                  <p className="text-sm text-[#161614] mt-1 whitespace-pre-line">{cm.body}</p>
+                </div>
+              ))
+            )}
+          </div>
+          <form onSubmit={handleSendComment} className="flex gap-2">
+            <input
+              className="ts-input flex-1"
+              placeholder="Tulis catatan atau revisi..."
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="ts-btn ts-btn-primary px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Send size={14} aria-hidden="true" />
+              <span>Kirim</span>
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* Tab Riwayat Aktivitas */}
+      {activeTab === "history" && (
+        <section className="ts-card p-5 space-y-3">
+          <h3 className="text-base font-black text-[#161614]">Riwayat Aktivitas Konten</h3>
+          {contentLogs.length === 0 ? (
+            <p className="text-xs font-semibold text-[#52524C]">Belum ada riwayat tercatat.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {contentLogs.map((log) => (
+                <div key={log.id} className="border-l-2 border-[#0B4F19] pl-3 text-xs">
+                  <p className="font-black text-[#161614]">
+                    {log.actorName} <span className="font-semibold text-[#52524C]">({log.action})</span>
+                  </p>
+                  <p className="text-[#42423D] mt-0.5">{log.detail}</p>
+                  <p className="text-[10px] font-bold text-[#6E6E66] mt-0.5">
+                    {formatTimestampLabel(log.createdAt)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Modal Konfirmasi Hapus Konten */}
+      {confirmDelete &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[160] bg-[#161614]/60 flex items-center justify-center p-4"
+            onClick={() => setConfirmDelete(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi hapus konten"
+          >
+            <div className="ts-card w-full max-w-sm bg-[#F6F3EB] p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-base font-black">Hapus konten ini?</h3>
+              <p className="text-xs text-[#42423D]">
+                Konten &quot;{confirmDelete.title}&quot; akan dihapus dari Ruang Produksi.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setConfirmDelete(null)} className="ts-btn min-h-[42px] bg-[#FFFFFF] text-xs cursor-pointer">
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const target = confirmDelete;
+                    setConfirmDelete(null);
+                    await onDeleteContent(target);
+                  }}
+                  className="ts-btn min-h-[42px] bg-[#F3C1C1] text-xs cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};
+
+const VariantEditorCard = ({
+  variant,
+  onUpdate,
+  onDelete,
+  onOpenAiCaption,
+  onNotify,
+}: {
+  variant: ContentVariant;
+  onUpdate: (
+    id: string,
+    patch: Partial<ContentVariant>,
+    logAction?: string,
+    logDetail?: string
+  ) => Promise<void>;
+  onDelete: (v: ContentVariant) => Promise<void>;
+  onOpenAiCaption: () => void;
+  onNotify: (title: string) => void;
+}) => {
+  const [caption, setCaption] = useState(variant.caption || "");
+  const [hashtags, setHashtags] = useState(variant.hashtags || "");
+  const [cta, setCta] = useState(variant.cta || "");
+  const [relatedLink, setRelatedLink] = useState(variant.relatedLink || "");
+  const [publishNotes, setPublishNotes] = useState(variant.publishNotes || "");
+  const [finalAssetLink, setFinalAssetLink] = useState(variant.finalAssetLink || "");
+  const [publishingDate, setPublishingDate] = useState(variant.publishingDate || "");
+  const [publishingTime, setPublishingTime] = useState(variant.publishingTime || "");
+  const [publishedUrl, setPublishedUrl] = useState(variant.publishedUrl || "");
+  const [status, setStatus] = useState<ContentStatus>(variant.status);
+
+  useEffect(() => {
+    setCaption(variant.caption || "");
+    setHashtags(variant.hashtags || "");
+    setCta(variant.cta || "");
+    setRelatedLink(variant.relatedLink || "");
+    setPublishNotes(variant.publishNotes || "");
+    setFinalAssetLink(variant.finalAssetLink || "");
+    setPublishingDate(variant.publishingDate || "");
+    setPublishingTime(variant.publishingTime || "");
+    setPublishedUrl(variant.publishedUrl || "");
+    setStatus(variant.status);
+  }, [variant]);
+
+  const meta = PLATFORM_META[variant.platform];
+
+  const handleSave = async () => {
+    await onUpdate(
+      variant.id,
+      {
+        contentId: variant.contentId,
+        contentTitle: variant.contentTitle,
+        caption,
+        hashtags,
+        cta,
+        relatedLink,
+        publishNotes,
+        finalAssetLink,
+        publishingDate,
+        publishingTime,
+        publishedUrl,
+        status,
+      },
+      "Variasi platform diperbarui",
+      `Menyimpan caption & jadwal ${meta.label} (${variant.format}).`
+    );
+  };
+
+  const copyText = (text: string, label: string) => {
+    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(text);
+    onNotify(label);
+  };
+
+  return (
+    <article className="ts-card p-4 space-y-3" style={{ backgroundColor: meta.soft }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="ts-tag" style={{ backgroundColor: meta.bg }}>
+            <StudioPlatformIcon platform={variant.platform} size={14} />
+            <span>{meta.label} · {variant.format}</span>
+          </span>
+          <select
+            aria-label={`Status ${meta.label}`}
+            className="ts-btn h-8 px-2 text-[11px] cursor-pointer"
+            style={{ backgroundColor: contentStatusColor(status) }}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ContentStatus)}
+          >
+            {CONTENT_STATUS_ORDER.map((s) => (
+              <option key={s} value={s} className="bg-white text-black">{s}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenAiCaption}
+            className="ts-btn h-8 px-2.5 bg-[#F6D658] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Sparkles size={12} aria-hidden="true" />
+            <span>Bantu AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void onDelete(variant)}
+            aria-label={`Hapus variasi ${meta.label}`}
+            className="ts-btn h-8 w-8 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
+          >
+            <Trash2 size={13} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <label className="space-y-1 text-[11px] font-black">
+          <span>Tanggal Tayang</span>
+          <input type="date" className="ts-input" value={publishingDate} onChange={(e) => setPublishingDate(e.target.value)} />
+        </label>
+        <label className="space-y-1 text-[11px] font-black">
+          <span>Jam Tayang</span>
+          <input type="time" className="ts-input" value={publishingTime} onChange={(e) => setPublishingTime(e.target.value)} />
+        </label>
+        <label className="space-y-1 text-[11px] font-black">
+          <span>Link Postingan Tayang</span>
+          <input className="ts-input" placeholder="https://..." value={publishedUrl} onChange={(e) => setPublishedUrl(e.target.value)} />
+        </label>
+      </div>
+
+      <label className="block space-y-1 text-[11px] font-black">
+        <div className="flex justify-between">
+          <span>Caption {meta.label}</span>
+          <span className="tabular-nums text-[#52524C]">
+            {caption.length} / {meta.charLimit}
+          </span>
+        </div>
+        <textarea
+          rows={3}
+          className="ts-input"
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          placeholder={`Tulis caption khusus untuk ${meta.label}...`}
+        />
+      </label>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label className="space-y-1 text-[11px] font-black">
+          <span>Hashtag</span>
+          <input className="ts-input" value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#tanabrew #kopilokal" />
+        </label>
+        <label className="space-y-1 text-[11px] font-black">
+          <span>Link Aset Final (Drive/Canva)</span>
+          <input className="ts-input" value={finalAssetLink} onChange={(e) => setFinalAssetLink(e.target.value)} placeholder="https://..." />
+        </label>
+        <label className="space-y-1 text-[11px] font-black">
+          <span>CTA</span>
+          <input className="ts-input" value={cta} onChange={(e) => setCta(e.target.value)} />
+        </label>
+        <label className="space-y-1 text-[11px] font-black">
+          <span>Link Terkait / Catatan</span>
+          <input className="ts-input" value={relatedLink} onChange={(e) => setRelatedLink(e.target.value)} placeholder="Link produk atau promo" />
+        </label>
+      </div>
+
+      <label className="block space-y-1 text-[11px] font-black">
+        <span>Catatan Publikasi</span>
+        <input className="ts-input" value={publishNotes} onChange={(e) => setPublishNotes(e.target.value)} />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          className="ts-btn ts-btn-primary min-h-[40px] px-4 text-xs cursor-pointer"
+        >
+          Simpan {meta.label}
+        </button>
+        <button
+          type="button"
+          onClick={() => copyText(caption, `Caption ${meta.label} disalin`)}
+          className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+        >
+          <Copy size={12} aria-hidden="true" />
+          <span>Salin Caption</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => copyText(hashtags, `Hashtag ${meta.label} disalin`)}
+          className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+        >
+          <Copy size={12} aria-hidden="true" />
+          <span>Salin Hashtag</span>
+        </button>
+      </div>
+    </article>
+  );
+};

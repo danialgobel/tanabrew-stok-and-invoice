@@ -1,0 +1,270 @@
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import {
+  ArrowLeft,
+  BarChart3,
+  Calendar,
+  FolderKanban,
+  Layers,
+  LayoutDashboard,
+  Lightbulb,
+  Menu,
+  Settings,
+  X,
+} from "lucide-react";
+import type { StudioSection } from "@/types/studio";
+import { triggerHaptic } from "@/lib/haptics";
+
+interface StudioShellProps {
+  activeSection: StudioSection;
+  onSelectSection: (section: StudioSection) => void;
+  onBackToTools: () => void;
+  title: string;
+  breadcrumb?: string;
+  headerActions?: ReactNode;
+  children: ReactNode;
+}
+
+const NAV_ITEMS: { id: StudioSection; label: string; short: string; icon: typeof LayoutDashboard }[] = [
+  { id: "dashboard", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
+  { id: "ideas", label: "Bank Ide", short: "Ide", icon: Lightbulb },
+  { id: "workspace", label: "Ruang Produksi", short: "Produksi", icon: Layers },
+  { id: "calendar", label: "Kalender Konten", short: "Kalender", icon: Calendar },
+  { id: "library", label: "Arsip Konten", short: "Arsip", icon: FolderKanban },
+  { id: "performance", label: "Performa", short: "Performa", icon: BarChart3 },
+  { id: "settings", label: "Pengaturan", short: "Atur", icon: Settings },
+];
+
+export const StudioShell = ({
+  activeSection,
+  onSelectSection,
+  onBackToTools,
+  title,
+  breadcrumb,
+  headerActions,
+  children,
+}: StudioShellProps) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleNav = (id: StudioSection) => {
+    triggerHaptic(8);
+    onSelectSection(id);
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <div className="ts-scope flex min-h-screen w-full overflow-x-hidden">
+      {/* Sidebar Desktop Editorial */}
+      <aside className="hidden lg:flex sticky top-0 h-screen w-64 shrink-0 flex-col justify-between border-r-2 border-[#161614] bg-[#FFFFFF] p-4">
+        <div className="space-y-4">
+          <div className="border-2 border-[#161614] rounded-[4px] bg-[#0B4F19] p-3.5 shadow-[3px_3px_0px_#161614] flex items-center gap-3">
+            <img
+              src="/logo-tanabrew-hijau.png"
+              alt="Logo Tanabrew"
+              width={48}
+              height={48}
+              className="h-12 w-12 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
+            />
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#D4E8CE]">
+                Ruang Kerja
+              </p>
+              <p className="text-base font-black leading-tight text-[#F6F3EB] truncate">
+                Tanabrew Studio
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onBackToTools}
+            className="ts-btn w-full min-h-[40px] bg-[#F6F3EB] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
+            <span>Kembali ke Tools</span>
+          </button>
+
+          <nav className="space-y-1.5 pt-1" aria-label="Navigasi Tanabrew Studio">
+            {NAV_ITEMS.map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNav(item.id)}
+                  className={`ts-btn w-full min-h-[42px] px-3 py-2 text-left text-xs flex items-center gap-2.5 cursor-pointer ${
+                    active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
+                  }`}
+                >
+                  <item.icon size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="border-t-2 border-[#161614]/15 pt-3 text-[11px] font-semibold text-[#52524C]">
+          <p className="font-black text-[#0B4F19]">Tanabrew Roastery</p>
+          <p className="mt-0.5">Tersimpan langsung di Firestore.</p>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar Mobile */}
+        <header className="lg:hidden sticky top-0 z-30 border-b-2 border-[#161614] bg-[#FFFFFF] px-3 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onBackToTools}
+              aria-label="Kembali ke Tools"
+              className="ts-btn h-10 w-10 bg-[#F6F3EB] inline-flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <ArrowLeft size={16} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+            <img
+              src="/logo-tanabrew-hijau.png"
+              alt="Logo Tanabrew"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-[4px] border-2 border-[#161614] bg-[#F6F3EB] object-contain p-0.5"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-black leading-tight text-[#161614] truncate">
+                {title}
+              </p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#0B4F19] truncate">
+                Tanabrew Studio
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Buka semua menu Studio"
+            className="ts-btn h-10 px-2.5 bg-[#F6D658] inline-flex items-center gap-1 text-xs cursor-pointer shrink-0"
+          >
+            <Menu size={16} strokeWidth={2.5} aria-hidden="true" />
+            <span>Menu</span>
+          </button>
+        </header>
+
+        {/* Header Desktop */}
+        <header className="hidden lg:flex items-end justify-between gap-4 border-b-2 border-[#161614] bg-[#FBF9F4] px-7 py-5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#0B4F19]">
+              Tanabrew Studio{breadcrumb ? ` / ${breadcrumb}` : ""}
+            </p>
+            <h1 className="text-3xl font-black tracking-tight text-[#161614] mt-0.5 truncate">
+              {title}
+            </h1>
+          </div>
+          {headerActions && <div className="flex flex-wrap items-center gap-2 shrink-0">{headerActions}</div>}
+        </header>
+
+        {/* Mobile header actions row */}
+        {headerActions && (
+          <div className="lg:hidden flex flex-wrap items-center gap-2 px-4 pt-3">
+            {headerActions}
+          </div>
+        )}
+
+        <main className="flex-1 min-w-0 p-4 lg:p-7 pb-28 lg:pb-10">
+          {children}
+        </main>
+      </div>
+
+      {/* Bottom Nav Mobile Portal (5 menu utama, sisanya lewat tombol Menu di atas) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <nav
+            aria-label="Navigasi bawah Tanabrew Studio"
+            className="lg:hidden fixed bottom-0 left-0 right-0 z-[90] border-t-2 border-[#161614] bg-[#FFFFFF] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="grid grid-cols-5 gap-1.5 max-w-lg mx-auto">
+              {NAV_ITEMS.slice(0, 5).map((item) => {
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    className={`ts-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] cursor-pointer ${
+                      active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
+                    }`}
+                  >
+                    <item.icon size={16} strokeWidth={2.4} aria-hidden="true" />
+                    <span className="truncate max-w-full">{item.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>,
+          document.body
+        )}
+
+      {/* Drawer Menu Lengkap Mobile Portal (termasuk Performa & Pengaturan) */}
+      {mobileMenuOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="lg:hidden fixed inset-0 z-[130] bg-[#161614]/60 flex justify-end"
+            onClick={() => setMobileMenuOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Semua Menu Tanabrew Studio"
+          >
+            <div
+              className="w-72 max-w-[85vw] h-full border-l-2 border-[#161614] bg-[#F6F3EB] p-4 flex flex-col justify-between"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b-2 border-[#161614] pb-3">
+                  <span className="text-base font-black text-[#0B4F19]">Semua Menu</span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Tutup menu"
+                    className="ts-btn h-9 w-9 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <X size={16} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {NAV_ITEMS.map((item) => {
+                    const active = activeSection === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleNav(item.id)}
+                        className={`ts-btn w-full min-h-[44px] px-3 py-2 text-left text-xs flex items-center gap-2.5 cursor-pointer ${
+                          active ? "bg-[#F6D658] ts-btn-active" : "bg-[#FFFFFF]"
+                        }`}
+                      >
+                        <item.icon size={17} strokeWidth={2.4} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onBackToTools}
+                className="ts-btn w-full min-h-[44px] bg-[#0B4F19] text-[#F6F3EB] px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ArrowLeft size={15} strokeWidth={2.5} aria-hidden="true" />
+                <span>Kembali ke Tools</span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};

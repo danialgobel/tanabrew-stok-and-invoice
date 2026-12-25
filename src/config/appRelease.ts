@@ -15,34 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.14.0",
-  versionLabel: "v3.14.0",
+  version: "3.15.0",
+  versionLabel: "v3.15.0",
   releaseDate: "25 Desember 2026",
-  title: "Alur Kerja Baru Tanabrew Studio & Integrasi Gemini AI",
-  subtitle: "Navigasi dirapikan menjadi 3 tab lurus (Dashboard, Ide, Jadwal) dengan endpoint AI Gemini asli untuk membuat ide konten dan membaca screenshot Insight",
+  title: "Tanabrew Studio Workspace Produksi Konten (Firestore)",
+  subtitle: "Perombakan menyeluruh Tanabrew Studio menjadi 7 menu kolaborasi produksi konten permanen di Cloud Firestore tanpa beban upload file besar",
   highlights: [
     {
-      title: "Workflow 3 Tab Lurus (Dashboard, Ide, Jadwal)",
-      desc: "Daftar Konten dan Kalender disatukan di tab Jadwal dengan tombol List | Kalender serta filter Bulan Ini | Semua Bulan agar konten lintas bulan tidak terasa hilang.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Integrasi Gemini AI Server (/api/studio-ai)",
-      desc: "Menghubungkan fitur Buat Ide AI dan Scan Screenshot AI ke environment variable GEMINI_API_KEY_CONTENT_PLANNER di Vercel tanpa membocorkan API key ke browser.",
+      title: "7 Menu Workspace Editorial Neobrutalism",
+      desc: "Dashboard, Bank Ide, Ruang Produksi, Kalender Konten (Bulan/Minggu/Daftar), Arsip Konten, Performa, dan Pengaturan dengan palet hijau Tanabrew #0B4F19 dan off-white #F6F3EB.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Sinkronisasi Ide, Status Dropdown & Views Aktual",
-      desc: "Ide yang dijadwalkan otomatis tertanda Dijadwalkan dengan tombol Lihat Jadwal. Status konten kini dropdown jelas, dan memilih TAYANG otomatis mengajak mengisi Views Aktual.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Data Permanen Cloud Firestore & Link Aset Ringan",
+      desc: "Seluruh ide, brief, penugasan PIC fleksibel (Planner/Creator/Editor/Publisher), checklist, variasi multi-platform, komentar, dan angka performa tersimpan di koleksi studio_* terpisah. Aset memakai tautan Google Drive atau Canva agar kuota Firebase tetap aman.",
+      badge: "Fitur",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Bantuan AI Gemini untuk Ide, Brief & Caption",
+      desc: "Endpoint /api/studio-ai diperluas untuk membantu menyusun ide, creative brief, dan caption tanpa menimpa data pengguna secara otomatis.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.14.0",
+    versionLabel: "v3.14.0",
+    releaseDate: "25 Desember 2026",
+    title: "Alur Kerja Baru Tanabrew Studio & Integrasi Gemini AI",
+    subtitle: "Navigasi dirapikan menjadi 3 tab lurus (Dashboard, Ide, Jadwal) dengan endpoint AI Gemini asli untuk membuat ide konten dan membaca screenshot Insight",
+    highlights: [
+      {
+        title: "Integrasi Gemini AI Server (/api/studio-ai)",
+        desc: "Menghubungkan fitur Buat Ide AI dan Scan Screenshot AI ke environment variable GEMINI_API_KEY_CONTENT_PLANNER di Vercel tanpa membocorkan API key ke browser.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.13.0",
     versionLabel: "v3.13.0",

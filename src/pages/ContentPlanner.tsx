@@ -1,487 +1,678 @@
-import { useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Loader2, Plus } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { triggerHaptic } from "@/lib/haptics";
-import { ContentPlannerDesktop } from "@/components/content-planner/ContentPlannerDesktop";
-import { ContentPlannerMobile } from "@/components/content-planner/ContentPlannerMobile";
 import {
-  AiIdeaModal,
-  IdeaModal,
-  InputDataModal,
-  ScanScreenshotModal,
-  ScheduleModal,
-} from "@/components/content-planner/PlannerModals";
+  createContentVariant,
+  createDefaultChecklist,
+  createStudioCampaign,
+  createStudioContent,
+  createStudioIdea,
+  deleteContentVariant,
+  deleteStudioCampaign,
+  deleteStudioContent,
+  deleteStudioIdea,
+  loadStudioCampaigns,
+  loadStudioContents,
+  loadStudioIdeas,
+  loadStudioLogs,
+  loadStudioMembers,
+  loadStudioPerformance,
+  loadStudioSettings,
+  loadStudioVariants,
+  saveStudioPerformance,
+  saveStudioSettings,
+  updateContentVariant,
+  updateStudioContent,
+  updateStudioIdea,
+} from "@/lib/studioService";
 import {
-  INITIAL_IDEAS,
-  INITIAL_MONTHS,
-  INITIAL_SCHEDULE,
+  DEFAULT_CONTENT_PILLARS,
+  EMPTY_ASSIGNMENT,
+  EMPTY_BRIEF,
   PLATFORM_FORMATS,
-  PLATFORM_META,
-  buildWaRecapText,
-  getMonthDataSafe,
-  getMonthLabel,
-  shiftMonthKey,
-  type ContentScheduleItem,
-  type ContentStatus,
-  type IdeaItem,
-  type MonthlyTargets,
-  type PlannerMonthData,
-  type PlatformKey,
-  type PlatformNumericMetrics,
-  type ScheduleViewMode,
-  type SocialPlatform,
+  type ContentActivityLog,
+  type ContentPerformance,
+  type ContentPillar,
+  type ContentVariant,
+  type StudioCampaign,
+  type StudioContent,
+  type StudioIdea,
+  type StudioMember,
+  type StudioPlatform,
   type StudioSection,
-} from "@/components/content-planner/mockData";
+  type StudioSettings as StudioSettingsType,
+} from "@/types/studio";
+import { StudioShell } from "@/components/studio/StudioShell";
+import { StudioDashboard } from "@/components/studio/StudioDashboard";
+import { StudioIdeaBank } from "@/components/studio/StudioIdeaBank";
+import { ProductionWorkspace } from "@/components/studio/ProductionWorkspace";
+import { StudioCalendar } from "@/components/studio/StudioCalendar";
+import { StudioLibrary } from "@/components/studio/StudioLibrary";
+import { StudioPerformance } from "@/components/studio/StudioPerformance";
+import { StudioSettings } from "@/components/studio/StudioSettings";
+import { StudioAiModal, type GeneratedIdeaResult } from "@/components/studio/StudioAiModal";
 
-const cloneInitialMonths = (): Record<string, PlannerMonthData> =>
-  JSON.parse(JSON.stringify(INITIAL_MONTHS));
+const DEFAULT_SETTINGS: StudioSettingsType = {
+  id: "workspace",
+  contentPillars: DEFAULT_CONTENT_PILLARS,
+  metaIntegration: {
+    status: "belum_terhubung",
+    note: "Integrasi otomatis disiapkan untuk tahap berikutnya.",
+  },
+};
+
+const SECTION_TITLES: Record<StudioSection, string> = {
+  dashboard: "Dashboard",
+  ideas: "Bank Ide",
+  workspace: "Ruang Produksi",
+  calendar: "Kalender Konten",
+  library: "Arsip Konten",
+  performance: "Performa",
+  settings: "Pengaturan",
+};
 
 const ContentPlanner = () => {
   const navigate = useNavigate();
+  const { currentUser, userProfile } = useAuth();
   const { toast } = useToast();
 
-  // State in-memory sementara (reset saat refresh halaman)
-  const [activePlatform, setActivePlatform] = useState<SocialPlatform>("all");
-  const [activeSection, setActiveSection] = useState<StudioSection>("overview");
-  const [scheduleView, setScheduleView] = useState<ScheduleViewMode>("list");
-  const [showAllMonths, setShowAllMonths] = useState(false);
-  const [ideaFilter, setIdeaFilter] = useState<"unscheduled" | "scheduled" | "all">("unscheduled");
+  const actor = {
+    uid: currentUser?.uid || "",
+    name: userProfile?.name || currentUser?.displayName || currentUser?.email || "Tim Tanabrew",
+  };
 
-  const [monthKey, setMonthKey] = useState<string>("2026-12");
-  const [selectedDate, setSelectedDate] = useState<string>("2026-12-26");
-  const [monthsData, setMonthsData] = useState<Record<string, PlannerMonthData>>(cloneInitialMonths);
-  const [schedule, setSchedule] = useState<ContentScheduleItem[]>(INITIAL_SCHEDULE);
-  const [ideas, setIdeas] = useState<IdeaItem[]>(INITIAL_IDEAS);
-  const [statusFilter, setStatusFilter] = useState<ContentStatus | "ALL">("ALL");
+  const [section, setSection] = useState<StudioSection>("dashboard");
+  const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  const [showScanModal, setShowScanModal] = useState(false);
-  const [showAiIdeaModal, setShowAiIdeaModal] = useState(false);
-  const [showIdeaModal, setShowIdeaModal] = useState(false);
-  const [statsModalState, setStatsModalState] = useState<{ open: boolean; tab: "stats" | "target" }>({
-    open: false,
-    tab: "stats",
-  });
-  const [scheduleModalState, setScheduleModalState] = useState<{
+  const [settings, setSettings] = useState<StudioSettingsType>(DEFAULT_SETTINGS);
+  const [members, setMembers] = useState<StudioMember[]>([]);
+  const [ideas, setIdeas] = useState<StudioIdea[]>([]);
+  const [campaigns, setCampaigns] = useState<StudioCampaign[]>([]);
+  const [contents, setContents] = useState<StudioContent[]>([]);
+  const [variants, setVariants] = useState<ContentVariant[]>([]);
+  const [logs, setLogs] = useState<ContentActivityLog[]>([]);
+  const [performance, setPerformance] = useState<ContentPerformance[]>([]);
+
+  const [aiModal, setAiModal] = useState<{
     open: boolean;
-    editing: ContentScheduleItem | null;
-    presetDate: string;
-    sourceIdeaId?: string;
-  }>({ open: false, editing: null, presetDate: "2026-12-26" });
+    mode: "idea" | "brief" | "caption";
+    platform: StudioPlatform;
+    topic: string;
+    targetContent?: StudioContent;
+    targetVariant?: ContentVariant;
+  }>({ open: false, mode: "idea", platform: "instagram", topic: "" });
 
-  const monthData = getMonthDataSafe(monthsData, monthKey);
-  const prevMonthKey = shiftMonthKey(monthKey, -1);
-  const prevMonthData = monthsData[prevMonthKey];
-  const monthSchedule = schedule.filter((s) => s.date.startsWith(monthKey));
+  const notify = useCallback(
+    (title: string, description?: string) => {
+      toast({ title, description });
+    },
+    [toast]
+  );
 
-  const defaultModalPlatform: PlatformKey =
-    activePlatform === "all" ? "instagram" : activePlatform;
-
-  const changeMonth = (delta: number) => {
-    triggerHaptic(8);
-    const next = shiftMonthKey(monthKey, delta);
-    setMonthKey(next);
-    setSelectedDate(`${next}-01`);
-  };
-
-  const handleUpdateMetrics = (platform: PlatformKey, patch: Partial<PlatformNumericMetrics>) => {
-    setMonthsData((prev) => {
-      const base = getMonthDataSafe(prev, monthKey);
-      return {
-        ...prev,
-        [monthKey]: {
-          ...base,
-          metrics: {
-            ...base.metrics,
-            [platform]: {
-              ...base.metrics[platform],
-              ...patch,
-            },
-          },
-        },
-      };
-    });
-    toast({
-      title: `Statistik ${PLATFORM_META[platform].label} diperbarui`,
-      description: getMonthLabel(monthKey),
-    });
-  };
-
-  const handleUpdateTargets = (targets: MonthlyTargets) => {
-    setMonthsData((prev) => {
-      const base = getMonthDataSafe(prev, monthKey);
-      return {
-        ...prev,
-        [monthKey]: {
-          ...base,
-          targets,
-        },
-      };
-    });
-    toast({
-      title: "Target bulanan diperbarui",
-      description: getMonthLabel(monthKey),
-    });
-  };
-
-  const handleSaveSchedule = (data: Omit<ContentScheduleItem, "id">, editId?: string) => {
-    if (editId) {
-      setSchedule((prev) =>
-        prev.map((item) => (item.id === editId ? { ...data, id: editId } : item))
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const [sRes, mRes, iRes, cpRes, ctRes, vRes, lRes, pRes] = await Promise.all([
+        loadStudioSettings(),
+        loadStudioMembers().catch(() => []),
+        loadStudioIdeas().catch(() => []),
+        loadStudioCampaigns().catch(() => []),
+        loadStudioContents().catch(() => []),
+        loadStudioVariants().catch(() => []),
+        loadStudioLogs().catch(() => []),
+        loadStudioPerformance().catch(() => []),
+      ]);
+      setSettings(sRes);
+      setMembers(mRes);
+      setIdeas(iRes);
+      setCampaigns(cpRes);
+      setContents(ctRes);
+      setVariants(vRes);
+      setLogs(lRes);
+      setPerformance(pRes);
+    } catch (err) {
+      console.error("[TanabrewStudio] Gagal memuat data:", err);
+      setLoadError(
+        "Gagal memuat data dari Firestore. Pastikan aturan keamanan (Security Rules) untuk koleksi studio_* sudah diizinkan."
       );
-      toast({ title: "Konten diperbarui" });
-    } else {
-      const newId = `sch-${Date.now()}`;
-      const newItem: ContentScheduleItem = { ...data, id: newId };
-      setSchedule((prev) => [newItem, ...prev]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-      // Jika berasal dari Bank Ide, tandai otomatis ide tersebut sudah dijadwalkan
-      if (scheduleModalState.sourceIdeaId) {
-        const srcId = scheduleModalState.sourceIdeaId;
-        setIdeas((prev) =>
-          prev.map((it) =>
-            it.id === srcId
-              ? { ...it, scheduledItemId: newId, scheduledDate: data.date }
-              : it
-          )
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  const refreshLogs = async () => {
+    const nextLogs = await loadStudioLogs().catch(() => logs);
+    setLogs(nextLogs);
+  };
+
+  // === IDEA HANDLERS ===
+  const handleCreateIdea = async (data: Omit<StudioIdea, "id" | "createdAt" | "updatedAt">) => {
+    try {
+      await createStudioIdea(data, actor);
+      const next = await loadStudioIdeas();
+      setIdeas(next);
+      await refreshLogs();
+      notify("Ide tersimpan");
+    } catch (err) {
+      notify("Gagal menyimpan ide", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleUpdateIdea = async (id: string, patch: Partial<StudioIdea>) => {
+    try {
+      await updateStudioIdea(id, patch, actor);
+      const next = await loadStudioIdeas();
+      setIdeas(next);
+      notify("Ide diperbarui");
+    } catch (err) {
+      notify("Gagal memperbarui ide", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleDeleteIdea = async (idea: StudioIdea) => {
+    try {
+      await deleteStudioIdea(idea.id, idea.title, actor);
+      setIdeas((prev) => prev.filter((i) => i.id !== idea.id));
+      await refreshLogs();
+      notify("Ide dihapus");
+    } catch (err) {
+      notify("Gagal menghapus ide", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleDuplicateIdea = async (idea: StudioIdea) => {
+    const { id: _id, createdAt: _c, updatedAt: _u, convertedContentId: _cc, ...rest } = idea;
+    await handleCreateIdea({
+      ...rest,
+      title: `${idea.title} (Salinan)`,
+      status: "Baru",
+      proposedByUid: actor.uid,
+      proposedByName: actor.name,
+      createdBy: actor.name,
+      updatedBy: actor.name,
+    });
+  };
+
+  const handleConvertIdea = async (idea: StudioIdea) => {
+    try {
+      const contentId = await createStudioContent(
+        {
+          title: idea.title,
+          description: idea.description,
+          campaignId: "",
+          campaignName: "",
+          pillarId: idea.pillarId,
+          pillarName: idea.pillarName,
+          objective: "",
+          targetAudience: "",
+          priority: idea.priority,
+          status: "Direncanakan",
+          productionDeadline: "",
+          thumbnailUrl: idea.referenceImageUrl || "",
+          sourceIdeaId: idea.id,
+          brief: {
+            ...EMPTY_BRIEF,
+            mainIdea: idea.mainIdea || idea.description,
+            referenceLinks: idea.referenceLinks || [],
+          },
+          assignment: { ...EMPTY_ASSIGNMENT },
+          checklist: createDefaultChecklist(),
+          createdByUid: actor.uid,
+          createdByName: actor.name,
+          createdBy: actor.name,
+          updatedBy: actor.name,
+        },
+        actor
+      );
+
+      // Buat variasi platform otomatis sesuai pilihan platform di ide
+      for (const plat of idea.platforms || []) {
+        await createContentVariant(
+          {
+            contentId,
+            contentTitle: idea.title,
+            platform: plat,
+            format: idea.formats[0] || PLATFORM_FORMATS[plat][0],
+            caption: "",
+            hashtags: "",
+            cta: "",
+            relatedLink: "",
+            publishNotes: "",
+            finalAssetLink: "",
+            publishingDate: "",
+            publishingTime: "",
+            status: "Direncanakan",
+            publishedUrl: "",
+            createdBy: actor.name,
+            updatedBy: actor.name,
+          },
+          actor
         );
       }
-      toast({ title: "Konten ditambahkan ke Jadwal" });
-    }
 
-    if (/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
-      setMonthKey(data.date.slice(0, 7));
-      setSelectedDate(data.date);
-    }
-  };
+      await updateStudioIdea(idea.id, { status: "Direncanakan", convertedContentId: contentId }, actor);
 
-  const handleChangeStatus = (id: string, status: ContentStatus) => {
-    triggerHaptic(10);
-    const target = schedule.find((s) => s.id === id);
-    setSchedule((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
-    );
-    // Saat status diubah ke TAYANG tapi views belum diisi, buka modal agar user langsung isi Views Aktual
-    if (status === "TAYANG" && target && !target.views) {
-      setScheduleModalState({
-        open: true,
-        editing: { ...target, status: "TAYANG" },
-        presetDate: target.date,
-      });
-      toast({
-        title: "Status jadi TAYANG",
-        description: "Isi Views Aktual agar masuk ke Konten Performa Terbaik.",
-      });
+      const [nIdeas, nContents, nVars] = await Promise.all([
+        loadStudioIdeas(),
+        loadStudioContents(),
+        loadStudioVariants(),
+      ]);
+      setIdeas(nIdeas);
+      setContents(nContents);
+      setVariants(nVars);
+      await refreshLogs();
+      setSelectedContentId(contentId);
+      setSection("workspace");
+      notify("Ide dipindahkan ke Ruang Produksi");
+    } catch (err) {
+      notify("Gagal mengonversi ide", err instanceof Error ? err.message : undefined);
     }
   };
 
-  const handleDeleteSchedule = (id: string) => {
-    triggerHaptic(10);
-    setSchedule((prev) => prev.filter((item) => item.id !== id));
-    // Jika ada ide yang mengarah ke jadwal ini, kembalikan statusnya jadi Belum Dijadwalkan
-    setIdeas((prev) =>
-      prev.map((it) =>
-        it.scheduledItemId === id
-          ? { ...it, scheduledItemId: undefined, scheduledDate: undefined }
-          : it
-      )
-    );
-    toast({ title: "Konten dihapus" });
-  };
-
-  const handleCopyCaption = (text: string) => {
-    triggerHaptic(10);
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text);
+  // === CONTENT HANDLERS ===
+  const handleCreateContent = async (title: string, presetDeadline = "") => {
+    try {
+      const id = await createStudioContent(
+        {
+          title,
+          description: "",
+          campaignId: "",
+          campaignName: "",
+          pillarId: settings.contentPillars[0]?.id || "",
+          pillarName: settings.contentPillars[0]?.name || "",
+          objective: "",
+          targetAudience: "",
+          priority: "Sedang",
+          status: "Ide",
+          productionDeadline: presetDeadline,
+          brief: { ...EMPTY_BRIEF },
+          assignment: { ...EMPTY_ASSIGNMENT },
+          checklist: createDefaultChecklist(),
+          createdByUid: actor.uid,
+          createdByName: actor.name,
+          createdBy: actor.name,
+          updatedBy: actor.name,
+        },
+        actor
+      );
+      const next = await loadStudioContents();
+      setContents(next);
+      await refreshLogs();
+      setSelectedContentId(id);
+      setSection("workspace");
+      notify("Konten baru dibuat");
+    } catch (err) {
+      notify("Gagal membuat konten", err instanceof Error ? err.message : undefined);
     }
-    toast({ title: "Caption disalin" });
   };
 
-  const handleAddIdea = (idea: Omit<IdeaItem, "id">) => {
-    setIdeas((prev) => [{ ...idea, id: `id-${Date.now()}` }, ...prev]);
-    setIdeaFilter("unscheduled");
-    toast({ title: "Ide tersimpan di Bank Ide" });
+  const handleUpdateContent = async (
+    id: string,
+    title: string,
+    patch: Partial<StudioContent>,
+    logAction?: string,
+    logDetail?: string
+  ) => {
+    try {
+      await updateStudioContent(id, title, patch, actor, logAction, logDetail);
+      const next = await loadStudioContents();
+      setContents(next);
+      if (logAction) await refreshLogs();
+      if (logAction) notify("Perubahan tersimpan");
+    } catch (err) {
+      notify("Gagal menyimpan perubahan", err instanceof Error ? err.message : undefined);
+    }
   };
 
-  const handleDeleteIdea = (id: string) => {
-    triggerHaptic(10);
-    setIdeas((prev) => prev.filter((it) => it.id !== id));
-    toast({ title: "Ide dihapus" });
+  const handleDeleteContent = async (content: StudioContent) => {
+    try {
+      await deleteStudioContent(content.id, content.title, actor);
+      setContents((prev) => prev.filter((c) => c.id !== content.id));
+      setVariants((prev) => prev.filter((v) => v.contentId !== content.id));
+      setSelectedContentId(null);
+      await refreshLogs();
+      notify("Konten dihapus");
+    } catch (err) {
+      notify("Gagal menghapus konten", err instanceof Error ? err.message : undefined);
+    }
   };
 
-  const handlePromoteIdea = (idea: IdeaItem) => {
-    triggerHaptic(12);
-    setScheduleModalState({
-      open: true,
-      editing: {
-        id: "",
-        platform: idea.platform,
-        title: idea.title,
-        format: PLATFORM_FORMATS[idea.platform][0],
-        date: selectedDate,
-        status: "IDE",
-        caption: idea.caption,
-      },
-      presetDate: selectedDate,
-      sourceIdeaId: idea.id,
+  // === VARIANT HANDLERS ===
+  const handleAddVariant = async (data: Omit<ContentVariant, "id" | "createdAt" | "updatedAt">) => {
+    try {
+      await createContentVariant(data, actor);
+      const next = await loadStudioVariants();
+      setVariants(next);
+      await refreshLogs();
+      notify("Variasi platform ditambahkan");
+    } catch (err) {
+      notify("Gagal menambah variasi", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleUpdateVariant = async (
+    id: string,
+    patch: Partial<ContentVariant>,
+    logAction?: string,
+    logDetail?: string
+  ) => {
+    try {
+      await updateContentVariant(id, patch, actor, logAction, logDetail);
+      const next = await loadStudioVariants();
+      setVariants(next);
+      if (logAction) await refreshLogs();
+      notify("Variasi platform tersimpan");
+    } catch (err) {
+      notify("Gagal menyimpan variasi", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleDeleteVariant = async (variant: ContentVariant) => {
+    try {
+      await deleteContentVariant(
+        variant.id,
+        variant.contentId,
+        variant.contentTitle,
+        `${variant.platform} (${variant.format})`,
+        actor
+      );
+      setVariants((prev) => prev.filter((v) => v.id !== variant.id));
+      await refreshLogs();
+      notify("Variasi platform dihapus");
+    } catch (err) {
+      notify("Gagal menghapus variasi", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  // === CAMPAIGN & SETTINGS HANDLERS ===
+  const handleSavePillars = async (nextPillars: ContentPillar[]) => {
+    try {
+      await saveStudioSettings(
+        { contentPillars: nextPillars, metaIntegration: settings.metaIntegration },
+        actor.name
+      );
+      setSettings((prev) => ({ ...prev, contentPillars: nextPillars }));
+      notify("Daftar kategori diperbarui");
+    } catch (err) {
+      notify("Gagal menyimpan kategori", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleCreateCampaign = async (
+    data: Omit<StudioCampaign, "id" | "createdAt" | "updatedAt">
+  ) => {
+    try {
+      await createStudioCampaign(data, actor);
+      const next = await loadStudioCampaigns();
+      setCampaigns(next);
+      await refreshLogs();
+      notify("Kampanye dibuat");
+    } catch (err) {
+      notify("Gagal membuat kampanye", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleDeleteCampaign = async (camp: StudioCampaign) => {
+    try {
+      await deleteStudioCampaign(camp.id, camp.name, actor);
+      setCampaigns((prev) => prev.filter((c) => c.id !== camp.id));
+      await refreshLogs();
+      notify("Kampanye dihapus");
+    } catch (err) {
+      notify("Gagal menghapus kampanye", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  // === PERFORMANCE HANDLER ===
+  const handleSavePerformance = async (
+    data: Omit<ContentPerformance, "id" | "createdAt" | "updatedAt" | "engagementRate">,
+    existingId?: string
+  ) => {
+    try {
+      await saveStudioPerformance(data, actor, existingId);
+      const next = await loadStudioPerformance();
+      setPerformance(next);
+      await refreshLogs();
+      notify("Catatan performa tersimpan");
+    } catch (err) {
+      notify("Gagal menyimpan performa", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const openContent = (id: string) => {
+    setSelectedContentId(id);
+    setSection("workspace");
+  };
+
+  const handleApplyAiIdea = async (idea: GeneratedIdeaResult, platform: StudioPlatform) => {
+    await handleCreateIdea({
+      title: idea.title,
+      description: idea.caption,
+      mainIdea: idea.caption,
+      pillarId: settings.contentPillars[0]?.id || "",
+      pillarName: settings.contentPillars[0]?.name || "Umum",
+      referenceLinks: [],
+      platforms: [platform],
+      formats: [PLATFORM_FORMATS[platform][0]],
+      priority: "Sedang",
+      proposedByUid: actor.uid,
+      proposedByName: actor.name,
+      status: "Baru",
+      createdBy: actor.name,
+      updatedBy: actor.name,
     });
   };
 
-  const handleScheduleAiIdea = (idea: Omit<IdeaItem, "id">) => {
-    const newIdeaId = `id-${Date.now()}`;
-    setIdeas((prev) => [{ ...idea, id: newIdeaId }, ...prev]);
-    setScheduleModalState({
-      open: true,
-      editing: {
-        id: "",
-        platform: idea.platform,
-        title: idea.title,
-        format: PLATFORM_FORMATS[idea.platform][0],
-        date: selectedDate,
-        status: "IDE",
-        caption: idea.caption,
-      },
-      presetDate: selectedDate,
-      sourceIdeaId: newIdeaId,
-    });
-  };
-
-  const handleJumpToScheduled = (idea: IdeaItem) => {
-    triggerHaptic(10);
-    if (idea.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(idea.scheduledDate)) {
-      setMonthKey(idea.scheduledDate.slice(0, 7));
-      setSelectedDate(idea.scheduledDate);
-    }
-    setActiveSection("schedule");
-    setScheduleView("calendar");
-  };
-
-  const handleCopyRecap = () => {
-    triggerHaptic(12);
-    const text = buildWaRecapText(
-      activePlatform,
-      getMonthLabel(monthKey),
-      monthData,
-      monthSchedule
-    );
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text);
-    }
-    toast({
-      title:
-        activePlatform === "all"
-          ? "Rekap WA (Semua Platform) disalin"
-          : `Rekap WA ${PLATFORM_META[activePlatform].label} disalin`,
-    });
-  };
-
-  const handleResetDemo = () => {
-    triggerHaptic(14);
-    setMonthsData(cloneInitialMonths());
-    setSchedule(INITIAL_SCHEDULE);
-    setIdeas(INITIAL_IDEAS);
-    setStatusFilter("ALL");
-    setIdeaFilter("unscheduled");
-    setMonthKey("2026-12");
-    setSelectedDate("2026-12-26");
-    toast({ title: "Data contoh direset" });
-  };
-
-  const handleBackToTanabrew = () => {
-    triggerHaptic(10);
-    navigate("/tools");
-  };
-
-  const openNewSchedule = (presetDate?: string) => {
-    setScheduleModalState({
-      open: true,
-      editing: null,
-      presetDate: presetDate || selectedDate,
-      sourceIdeaId: undefined,
-    });
-  };
-
-  const openEditSchedule = (item: ContentScheduleItem) => {
-    setScheduleModalState({
-      open: true,
-      editing: item,
-      presetDate: item.date,
-      sourceIdeaId: undefined,
-    });
-  };
+  const headerActions =
+    section === "dashboard" ? (
+      <button
+        type="button"
+        onClick={() => void handleCreateContent("Konten Baru")}
+        className="ts-btn ts-btn-primary min-h-[42px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+      >
+        <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
+        <span>Konten Baru</span>
+      </button>
+    ) : undefined;
 
   return (
-    <div className="nb-scope nb-enter relative w-full overflow-x-hidden" data-theme="neobrutalism">
-      <ContentPlannerDesktop
-        activePlatform={activePlatform}
-        onSelectPlatform={setActivePlatform}
-        activeSection={activeSection}
-        onSelectSection={setActiveSection}
-        scheduleView={scheduleView}
-        onScheduleViewChange={setScheduleView}
-        showAllMonths={showAllMonths}
-        onToggleShowAllMonths={setShowAllMonths}
-        ideaFilter={ideaFilter}
-        onIdeaFilterChange={setIdeaFilter}
-        monthKey={monthKey}
-        monthData={monthData}
-        prevMonthData={prevMonthData}
-        onPrevMonth={() => changeMonth(-1)}
-        onNextMonth={() => changeMonth(1)}
-        selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
-        monthSchedule={monthSchedule}
-        allSchedule={schedule}
-        ideas={ideas}
-        statusFilter={statusFilter}
-        onStatusFilter={setStatusFilter}
-        onChangeStatus={handleChangeStatus}
-        onEditSchedule={openEditSchedule}
-        onDeleteSchedule={handleDeleteSchedule}
-        onOpenNewSchedule={openNewSchedule}
-        onCopyCaption={handleCopyCaption}
-        onPromoteIdea={handlePromoteIdea}
-        onJumpToScheduled={handleJumpToScheduled}
-        onDeleteIdea={handleDeleteIdea}
-        onOpenNewIdea={() => setShowIdeaModal(true)}
-        onOpenAiIdea={() => setShowAiIdeaModal(true)}
-        onCopyRecap={handleCopyRecap}
-        onOpenScan={() => setShowScanModal(true)}
-        onOpenStats={() => setStatsModalState({ open: true, tab: "stats" })}
-        onOpenTargets={() => setStatsModalState({ open: true, tab: "target" })}
-        onResetDemo={handleResetDemo}
-        onBackToTanabrew={handleBackToTanabrew}
-      />
-
-      <ContentPlannerMobile
-        activePlatform={activePlatform}
-        onSelectPlatform={setActivePlatform}
-        activeSection={activeSection}
-        onSelectSection={setActiveSection}
-        scheduleView={scheduleView}
-        onScheduleViewChange={setScheduleView}
-        showAllMonths={showAllMonths}
-        onToggleShowAllMonths={setShowAllMonths}
-        ideaFilter={ideaFilter}
-        onIdeaFilterChange={setIdeaFilter}
-        monthKey={monthKey}
-        monthData={monthData}
-        prevMonthData={prevMonthData}
-        onPrevMonth={() => changeMonth(-1)}
-        onNextMonth={() => changeMonth(1)}
-        selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
-        monthSchedule={monthSchedule}
-        allSchedule={schedule}
-        ideas={ideas}
-        statusFilter={statusFilter}
-        onStatusFilter={setStatusFilter}
-        onChangeStatus={handleChangeStatus}
-        onEditSchedule={openEditSchedule}
-        onDeleteSchedule={handleDeleteSchedule}
-        onOpenNewSchedule={openNewSchedule}
-        onCopyCaption={handleCopyCaption}
-        onPromoteIdea={handlePromoteIdea}
-        onJumpToScheduled={handleJumpToScheduled}
-        onDeleteIdea={handleDeleteIdea}
-        onOpenNewIdea={() => setShowIdeaModal(true)}
-        onOpenAiIdea={() => setShowAiIdeaModal(true)}
-        onCopyRecap={handleCopyRecap}
-        onOpenScan={() => setShowScanModal(true)}
-        onOpenStats={() => setStatsModalState({ open: true, tab: "stats" })}
-        onOpenTargets={() => setStatsModalState({ open: true, tab: "target" })}
-        onBackToTanabrew={handleBackToTanabrew}
-      />
-
-      {/* Modals */}
-      <ScanScreenshotModal
-        open={showScanModal}
-        onClose={() => setShowScanModal(false)}
-        defaultPlatform={defaultModalPlatform}
-        onApplyMetrics={handleUpdateMetrics}
-      />
-
-      <AiIdeaModal
-        open={showAiIdeaModal}
-        onClose={() => setShowAiIdeaModal(false)}
-        defaultPlatform={defaultModalPlatform}
-        onSaveIdea={handleAddIdea}
-        onScheduleIdea={handleScheduleAiIdea}
-      />
-
-      <InputDataModal
-        open={statsModalState.open}
-        initialTab={statsModalState.tab}
-        onClose={() => setStatsModalState((s) => ({ ...s, open: false }))}
-        defaultPlatform={defaultModalPlatform}
-        monthLabel={getMonthLabel(monthKey)}
-        currentMetrics={monthData.metrics}
-        currentTargets={monthData.targets}
-        onUpdateMetrics={handleUpdateMetrics}
-        onUpdateTargets={handleUpdateTargets}
-      />
-
-      <ScheduleModal
-        open={scheduleModalState.open}
-        onClose={() =>
-          setScheduleModalState((s) => ({
-            ...s,
-            open: false,
-            editing: null,
-            sourceIdeaId: undefined,
-          }))
-        }
-        defaultPlatform={defaultModalPlatform}
-        defaultDate={scheduleModalState.presetDate}
-        editingItem={scheduleModalState.editing}
-        onSave={(data, editId) =>
-          handleSaveSchedule(data, editId && editId.length > 0 ? editId : undefined)
-        }
-        onDelete={handleDeleteSchedule}
-      />
-
-      <IdeaModal
-        open={showIdeaModal}
-        onClose={() => setShowIdeaModal(false)}
-        defaultPlatform={defaultModalPlatform}
-        onSave={handleAddIdea}
-      />
-
-      {/* Watermark Portal Fixed */}
-      {typeof document !== "undefined" &&
-        createPortal(
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center overflow-hidden p-6 select-none"
+    <StudioShell
+      activeSection={section}
+      onSelectSection={(sec) => {
+        setSection(sec);
+        if (sec !== "workspace") setSelectedContentId(null);
+      }}
+      onBackToTools={() => navigate("/tools")}
+      title={SECTION_TITLES[section]}
+      breadcrumb={SECTION_TITLES[section]}
+      headerActions={headerActions}
+    >
+      {loading ? (
+        <div className="ts-card p-10 flex flex-col items-center justify-center gap-3 bg-[#FBF9F4]">
+          <Loader2 size={24} className="animate-spin text-[#0B4F19]" aria-hidden="true" />
+          <p className="text-sm font-black text-[#161614]">Memuat data Tanabrew Studio...</p>
+        </div>
+      ) : loadError ? (
+        <div className="ts-card p-6 bg-[#F3C1C1] space-y-3">
+          <p className="text-sm font-black">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void fetchAll()}
+            className="ts-btn bg-[#FFFFFF] px-4 py-2 text-xs cursor-pointer"
           >
-            <div className="-rotate-12 text-center">
-              <p
-                className="font-black uppercase tracking-[0.08em] leading-tight text-[clamp(2.2rem,8.5vw,5.8rem)] max-w-[92vw]"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(180deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.52) 55%, rgba(255,255,255,0.3) 100%)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  WebkitTextStroke: "2px rgba(17,17,17,0.42)",
-                  filter: "drop-shadow(0 6px 18px rgba(17,17,17,0.18))",
-                }}
-              >
-                SABAR YA PANTEKKK!!
-              </p>
-              <p
-                className="mt-2 font-black uppercase tracking-[0.2em] text-[clamp(0.7rem,1.8vw,1rem)]"
-                style={{
-                  color: "rgba(255,255,255,0.7)",
-                  textShadow: "0 2px 10px rgba(17,17,17,0.45)",
-                }}
-              >
-                Preview Interaktif • Data Tidak Disimpan
-              </p>
-            </div>
-          </div>,
-          document.body
-        )}
-    </div>
+            Coba Muat Ulang
+          </button>
+        </div>
+      ) : (
+        <>
+          {section === "dashboard" && (
+            <StudioDashboard
+              currentUid={actor.uid}
+              contents={contents}
+              variants={variants}
+              logs={logs}
+              onOpenContent={openContent}
+              onNavigate={setSection}
+              onCreateContent={() => void handleCreateContent("Konten Baru")}
+              onCreateIdea={() => setSection("ideas")}
+            />
+          )}
+
+          {section === "ideas" && (
+            <StudioIdeaBank
+              ideas={ideas}
+              pillars={settings.contentPillars}
+              currentUser={actor}
+              onCreateIdea={handleCreateIdea}
+              onUpdateIdea={handleUpdateIdea}
+              onDeleteIdea={handleDeleteIdea}
+              onDuplicateIdea={handleDuplicateIdea}
+              onConvertToContent={handleConvertIdea}
+              onOpenAiIdea={() =>
+                setAiModal({ open: true, mode: "idea", platform: "instagram", topic: "" })
+              }
+            />
+          )}
+
+          {section === "workspace" && (
+            <ProductionWorkspace
+              contents={contents}
+              variants={variants}
+              logs={logs}
+              pillars={settings.contentPillars}
+              campaigns={campaigns}
+              members={members}
+              currentUser={actor}
+              selectedContentId={selectedContentId}
+              onSelectContent={setSelectedContentId}
+              onCreateContent={(title) => handleCreateContent(title)}
+              onUpdateContent={handleUpdateContent}
+              onDeleteContent={handleDeleteContent}
+              onAddVariant={handleAddVariant}
+              onUpdateVariant={handleUpdateVariant}
+              onDeleteVariant={handleDeleteVariant}
+              onOpenAiBrief={(ct) =>
+                setAiModal({
+                  open: true,
+                  mode: "brief",
+                  platform: "instagram",
+                  topic: ct.title,
+                  targetContent: ct,
+                })
+              }
+              onOpenAiCaption={(vr) =>
+                setAiModal({
+                  open: true,
+                  mode: "caption",
+                  platform: vr.platform,
+                  topic: vr.contentTitle,
+                  targetVariant: vr,
+                })
+              }
+              onNotify={notify}
+            />
+          )}
+
+          {section === "calendar" && (
+            <StudioCalendar
+              contents={contents}
+              variants={variants}
+              pillars={settings.contentPillars}
+              members={members}
+              onOpenContent={openContent}
+              onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
+            />
+          )}
+
+          {section === "library" && (
+            <StudioLibrary
+              contents={contents}
+              variants={variants}
+              pillars={settings.contentPillars}
+              campaigns={campaigns}
+              onOpenContent={openContent}
+            />
+          )}
+
+          {section === "performance" && (
+            <StudioPerformance
+              contents={contents}
+              variants={variants}
+              records={performance}
+              onSaveRecord={handleSavePerformance}
+              currentUserName={actor.name}
+            />
+          )}
+
+          {section === "settings" && (
+            <StudioSettings
+              settings={settings}
+              campaigns={campaigns}
+              contents={contents}
+              onSavePillars={handleSavePillars}
+              onCreateCampaign={handleCreateCampaign}
+              onDeleteCampaign={handleDeleteCampaign}
+              onOpenContent={openContent}
+              currentUserName={actor.name}
+            />
+          )}
+        </>
+      )}
+
+      <StudioAiModal
+        open={aiModal.open}
+        mode={aiModal.mode}
+        defaultPlatform={aiModal.platform}
+        defaultTopic={aiModal.topic}
+        onClose={() => setAiModal((prev) => ({ ...prev, open: false }))}
+        onApplyIdea={(idea, platform) => void handleApplyAiIdea(idea, platform)}
+        onApplyBrief={(brief) => {
+          const target = aiModal.targetContent;
+          if (!target) return;
+          void handleUpdateContent(
+            target.id,
+            target.title,
+            {
+              brief: {
+                ...target.brief,
+                mainIdea: brief.mainIdea || target.brief.mainIdea,
+                keyMessage: brief.keyMessage || target.brief.keyMessage,
+                hook: brief.hook || target.brief.hook,
+                storyline: brief.storyline || target.brief.storyline,
+                visualDirection: brief.visualDirection || target.brief.visualDirection,
+                callToAction: brief.callToAction || target.brief.callToAction,
+              },
+            },
+            "Brief dibantu AI",
+            "Menambahkan saran AI ke creative brief."
+          );
+        }}
+        onApplyCaption={(cap) => {
+          const target = aiModal.targetVariant;
+          if (!target) return;
+          void handleUpdateVariant(
+            target.id,
+            {
+              contentId: target.contentId,
+              contentTitle: target.contentTitle,
+              caption: cap.caption,
+              hashtags: cap.hashtags || target.hashtags,
+            },
+            "Caption dibantu AI",
+            `Memperbarui caption ${target.platform} dari saran AI.`
+          );
+        }}
+      />
+    </StudioShell>
   );
 };
 

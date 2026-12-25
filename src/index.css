@@ -849,3 +849,113 @@
     transform: none !important;
   }
 }
+
+/* ================================================================
+   Neobrutalism Editorial — TANABREW STUDIO (#0B4F19 + #F6F3EB)
+   Terisolasi khusus di halaman /content-planner agar tidak mengubah
+   modul Stok, Invoice, Beranda, atau Riwayat.
+   ================================================================ */
+.ts-scope {
+  background-color: #f6f3eb;
+  color: #161614;
+  min-height: 100vh;
+}
+
+.ts-card {
+  background-color: #ffffff;
+  border: 2px solid #161614;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0px #161614;
+}
+
+.ts-card-soft {
+  background-color: #fbf9f4;
+  border: 2px solid #161614;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0px #161614;
+}
+
+.ts-card-flat {
+  background-color: #ffffff;
+  border: 2px solid #161614;
+  border-radius: 4px;
+}
+
+.ts-btn {
+  border: 2px solid #161614;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0px #161614;
+  font-weight: 800;
+  color: #161614;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.ts-btn-primary {
+  background-color: #0b4f19;
+  color: #f6f3eb;
+}
+
+.ts-btn-primary:hover:not(:disabled) {
+  background-color: #0e6320;
+}
+
+.ts-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #161614;
+}
+
+.ts-btn:active:not(:disabled),
+.ts-scope button:not(:disabled):not([data-no-press]):active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0px #161614;
+}
+
+.ts-btn-active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0px #161614;
+}
+
+.ts-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1.5px solid #161614;
+  border-radius: 3px;
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1.1;
+  padding: 3px 7px;
+  color: #161614;
+}
+
+.ts-input {
+  width: 100%;
+  min-height: 44px;
+  border: 2px solid #161614;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #161614;
+  padding: 0.5rem 0.75rem;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .ts-input {
+    font-size: 14px;
+  }
+}
+
+.ts-input:focus {
+  outline: 2px solid #0b4f19;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-btn,
+  .ts-btn:hover:not(:disabled),
+  .ts-btn:active:not(:disabled) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

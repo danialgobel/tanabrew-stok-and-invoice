@@ -221,6 +221,83 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     }
 
+    if (action === "generate-brief") {
+      const topic = String(body.topic || "").trim();
+      const tone = String(body.tone || "santai dan natural").trim();
+      if (!topic) {
+        return res.status(400).json({ error: "Topik atau judul konten wajib diisi." });
+      }
+      const prompt = [
+        `Kamu adalah content strategist untuk Tanabrew, roastery kopi spesialti Indonesia.`,
+        `Susun creative brief singkat untuk konten ${platformLabel} berjudul: "${topic}".`,
+        `Gaya bahasa: ${tone}, Bahasa Indonesia natural, jangan pakai karakter em dash.`,
+        `Kembalikan JSON object brief berisi: mainIdea, keyMessage, hook, storyline, visualDirection, callToAction.`,
+      ].join("\n");
+
+      const data = await callGemini(apiKey, {
+        input: prompt,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              mainIdea: { type: "string" },
+              keyMessage: { type: "string" },
+              hook: { type: "string" },
+              storyline: { type: "string" },
+              visualDirection: { type: "string" },
+              callToAction: { type: "string" },
+            },
+            required: ["mainIdea", "hook", "storyline"],
+          },
+        },
+      });
+      const parsed = parseJsonFromResponse(data);
+      if (!parsed) {
+        return res.status(502).json({ error: "AI tidak mengembalikan brief yang valid." });
+      }
+      return res.status(200).json({ brief: parsed });
+    }
+
+    if (action === "generate-caption") {
+      const topic = String(body.topic || "").trim();
+      const tone = String(body.tone || "santai dan natural").trim();
+      if (!topic) {
+        return res.status(400).json({ error: "Topik konten wajib diisi." });
+      }
+      const prompt = [
+        `Tulis caption siap tayang untuk ${platformLabel} akun Tanabrew (roastery kopi spesialti Indonesia).`,
+        `Topik: "${topic}".`,
+        `Gaya bahasa: ${tone}, Bahasa Indonesia natural, jangan pakai karakter em dash.`,
+        `Kembalikan JSON berisi: caption (teks caption utama) dan hashtags (string hashtag dipisah spasi).`,
+      ].join("\n");
+
+      const data = await callGemini(apiKey, {
+        input: prompt,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              caption: { type: "string" },
+              hashtags: { type: "string" },
+            },
+            required: ["caption"],
+          },
+        },
+      });
+      const parsed = parseJsonFromResponse(data);
+      if (!parsed?.caption) {
+        return res.status(502).json({ error: "AI tidak mengembalikan caption yang valid." });
+      }
+      return res.status(200).json({
+        caption: String(parsed.caption).trim(),
+        hashtags: String(parsed.hashtags || "").trim(),
+      });
+    }
+
     return res.status(400).json({ error: "Action tidak dikenali." });
   } catch (error: any) {
     console.error("[studio-ai] Error:", error?.message || error);

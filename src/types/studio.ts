@@ -1,0 +1,313 @@
+export type StudioSection =
+  | "dashboard"
+  | "ideas"
+  | "workspace"
+  | "calendar"
+  | "library"
+  | "performance"
+  | "settings";
+
+export type StudioPlatform = "instagram" | "tiktok" | "threads" | "facebook";
+
+export type IdeaStatus = "Baru" | "Pilihan" | "Direncanakan" | "Arsip";
+
+export type ContentStatus =
+  | "Ide"
+  | "Direncanakan"
+  | "Produksi"
+  | "Editing"
+  | "Siap Tayang"
+  | "Terjadwal"
+  | "Tayang"
+  | "Ditunda"
+  | "Batal";
+
+export type PriorityLevel = "Rendah" | "Sedang" | "Tinggi";
+
+export type CampaignStatus = "Rencana" | "Berjalan" | "Selesai" | "Arsip";
+
+export interface ContentPillar {
+  id: string;
+  name: string;
+  color: string;
+  archived?: boolean;
+}
+
+export interface StudioMetaIntegration {
+  status: "belum_terhubung";
+  note: string;
+}
+
+export interface StudioSettings {
+  id: "workspace";
+  contentPillars: ContentPillar[];
+  metaIntegration: StudioMetaIntegration;
+  updatedAt?: unknown;
+  updatedBy?: string;
+}
+
+export interface StudioMember {
+  uid: string;
+  name: string;
+  email: string;
+  role: string;
+  photo_url?: string;
+}
+
+export interface StudioIdea {
+  id: string;
+  title: string;
+  description: string;
+  pillarId: string;
+  pillarName: string;
+  mainIdea: string;
+  referenceNote?: string;
+  referenceImageUrl?: string;
+  referenceLinks: string[];
+  platforms: StudioPlatform[];
+  formats: string[];
+  priority: PriorityLevel;
+  proposedByUid: string;
+  proposedByName: string;
+  status: IdeaStatus;
+  convertedContentId?: string;
+  createdAt?: unknown;
+  createdBy: string;
+  updatedAt?: unknown;
+  updatedBy: string;
+}
+
+export interface StudioCampaign {
+  id: string;
+  name: string;
+  description: string;
+  coverUrl?: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  status: CampaignStatus;
+  createdAt?: unknown;
+  createdBy: string;
+  updatedAt?: unknown;
+  updatedBy: string;
+}
+
+export interface StudioChecklistItem {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
+export interface StudioTeamAssignment {
+  plannerUid: string;
+  plannerName: string;
+  creatorUid: string;
+  creatorName: string;
+  editorUid: string;
+  editorName: string;
+  publisherUid: string;
+  publisherName: string;
+}
+
+export interface StudioCreativeBrief {
+  mainIdea: string;
+  keyMessage: string;
+  contentAngle: string;
+  hook: string;
+  storyline: string;
+  visualDirection: string;
+  callToAction: string;
+  referenceLinks: string[];
+  notes: string;
+}
+
+export interface StudioContent {
+  id: string;
+  title: string;
+  description: string;
+  campaignId: string;
+  campaignName: string;
+  pillarId: string;
+  pillarName: string;
+  objective: string;
+  targetAudience: string;
+  priority: PriorityLevel;
+  status: ContentStatus;
+  productionDeadline: string; // YYYY-MM-DD atau ""
+  thumbnailUrl?: string;
+  sourceIdeaId?: string;
+  brief: StudioCreativeBrief;
+  assignment: StudioTeamAssignment;
+  checklist: StudioChecklistItem[];
+  createdByUid: string;
+  createdByName: string;
+  createdAt?: unknown;
+  createdBy: string;
+  updatedAt?: unknown;
+  updatedBy: string;
+}
+
+export interface ContentVariant {
+  id: string;
+  contentId: string;
+  contentTitle: string;
+  platform: StudioPlatform;
+  format: string;
+  caption: string;
+  hashtags: string;
+  cta: string;
+  relatedLink: string;
+  publishNotes: string;
+  finalAssetLink: string;
+  publishingDate: string; // YYYY-MM-DD atau ""
+  publishingTime: string; // HH:mm atau ""
+  status: ContentStatus;
+  publishedUrl: string;
+  createdAt?: unknown;
+  createdBy: string;
+  updatedAt?: unknown;
+  updatedBy: string;
+}
+
+export interface ContentAssetLink {
+  id: string;
+  contentId: string;
+  label: string;
+  url: string;
+  assetType: "Gambar" | "Video" | "Audio" | "Dokumen" | "Canva / Desain";
+  stage: "Draft" | "Final";
+  note: string;
+  addedByUid: string;
+  addedByName: string;
+  createdAt?: unknown;
+  createdBy: string;
+  updatedAt?: unknown;
+  updatedBy: string;
+}
+
+export interface ContentComment {
+  id: string;
+  contentId: string;
+  contentTitle: string;
+  body: string;
+  authorUid: string;
+  authorName: string;
+  createdAt?: unknown;
+  createdBy: string;
+}
+
+export interface ContentActivityLog {
+  id: string;
+  contentId?: string;
+  contentTitle?: string;
+  action: string;
+  detail: string;
+  actorUid: string;
+  actorName: string;
+  createdAt?: unknown;
+}
+
+export interface ContentPerformance {
+  id: string;
+  variantId: string;
+  contentId: string;
+  contentTitle: string;
+  platform: StudioPlatform;
+  format: string;
+  pillarId: string;
+  pillarName: string;
+  campaignId: string;
+  campaignName: string;
+  views: number;
+  reach: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  engagementRate: number | null; // null bila reach <= 0
+  publishedUrl: string;
+  recordedAt: string; // YYYY-MM-DD
+  createdAt?: unknown;
+  createdBy: string;
+  updatedAt?: unknown;
+  updatedBy: string;
+}
+
+export const DEFAULT_CONTENT_PILLARS: ContentPillar[] = [
+  { id: "coffee-education", name: "Coffee Education", color: "#D4E8CE" },
+  { id: "behind-the-scenes", name: "Behind The Scenes", color: "#F6D658" },
+  { id: "product-showcase", name: "Product Showcase", color: "#A5E8F5" },
+  { id: "community-story", name: "Community & Story", color: "#F4B6C2" },
+  { id: "campaign-promotion", name: "Campaign & Promotion", color: "#D4C6FA" },
+];
+
+export const DEFAULT_CHECKLIST_LABELS: string[] = [
+  "Brief selesai",
+  "Naskah atau poin selesai",
+  "Referensi terkumpul",
+  "Foto atau video diambil",
+  "Bahan mentah terkumpul",
+  "Proses edit selesai",
+  "Caption selesai",
+  "Hashtag siap",
+  "Link aset final tersedia",
+  "Siap tayang",
+];
+
+export const CONTENT_STATUS_ORDER: ContentStatus[] = [
+  "Ide",
+  "Direncanakan",
+  "Produksi",
+  "Editing",
+  "Siap Tayang",
+  "Terjadwal",
+  "Tayang",
+  "Ditunda",
+  "Batal",
+];
+
+export const IDEA_STATUS_ORDER: IdeaStatus[] = [
+  "Baru",
+  "Pilihan",
+  "Direncanakan",
+  "Arsip",
+];
+
+export const PLATFORM_FORMATS: Record<StudioPlatform, string[]> = {
+  instagram: ["Reels", "Carousel", "Feed Foto", "Story", "Live"],
+  tiktok: ["Video Pendek", "Slide Foto", "Live", "Duet / Stitch"],
+  threads: ["Utas Teks", "Foto + Teks", "Video + Teks", "Polling"],
+  facebook: ["Post Foto", "Reels", "Video", "Album", "Live"],
+};
+
+export const PLATFORM_META: Record<
+  StudioPlatform,
+  { label: string; short: string; bg: string; soft: string; charLimit: number }
+> = {
+  instagram: { label: "Instagram", short: "IG", bg: "#F4B6C2", soft: "#FCE8EC", charLimit: 2200 },
+  tiktok: { label: "TikTok", short: "TT", bg: "#A5E8F5", soft: "#E4F8FC", charLimit: 4000 },
+  threads: { label: "Threads", short: "TH", bg: "#D4C6FA", soft: "#F0EBFE", charLimit: 500 },
+  facebook: { label: "Facebook", short: "FB", bg: "#B7D3F2", soft: "#E8F2FC", charLimit: 5000 },
+};
+
+export const EMPTY_ASSIGNMENT: StudioTeamAssignment = {
+  plannerUid: "",
+  plannerName: "",
+  creatorUid: "",
+  creatorName: "",
+  editorUid: "",
+  editorName: "",
+  publisherUid: "",
+  publisherName: "",
+};
+
+export const EMPTY_BRIEF: StudioCreativeBrief = {
+  mainIdea: "",
+  keyMessage: "",
+  contentAngle: "",
+  hook: "",
+  storyline: "",
+  visualDirection: "",
+  callToAction: "",
+  referenceLinks: [],
+  notes: "",
+};
