@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.16.1",
-  versionLabel: "v3.16.1",
+  version: "3.16.2",
+  versionLabel: "v3.16.2",
   releaseDate: "25 Desember 2026",
-  title: "Perbaikan Gemini AI Tanabrew Studio (Auto-Fallback & Parser REST)",
-  subtitle: "Memperbaiki error 503 dan pembacaan respons Gemini API di endpoint /api/studio-ai agar fitur Bantu Ide, Brief, Caption, dan Scan Screenshot AI berjalan stabil",
+  title: "Tampilan Ringkas & Proporsional Tanabrew Studio",
+  subtitle: "Memperkecil ukuran kartu Sorotan Postingan (2 kolom di HP, 4 kolom di desktop), merapikan preview embed IG/TikTok, serta memadatkan seluruh kartu Dashboard dan Performa",
   highlights: [
     {
-      title: "Model Gemini Terbaru dengan Auto-Fallback",
-      desc: "Mengganti model tunggal yang sering penuh (503) ke gemini-helium dengan fallback otomatis ke gemini-3.5-flash-lite dan gemini-4-hydrogen.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Kartu Sorotan Postingan Lebih Ringkas (2–4 Kolom)",
+      desc: "Preview embed Instagram kini otomatis mengikuti lebar kartu secara proporsional di tinggi ringkas, tampil 2 kolom di HP dan hingga 4 kolom di desktop (Top Views, Top Likes, Top ER, Terbaru).",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Perbaikan Parser Respons Interactions REST API",
-      desc: "Memperbarui pembacaan JSON dari payload.steps agar hasil ide, brief, caption, dan scan screenshot selalu terbaca akurat di server Vercel.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      title: "Pemadatan Kartu Dashboard & Performa",
+      desc: "Ringkasan status konten menjadi 3x2 di HP dan 6x1 di desktop, rekap platform menjadi 2x2 di HP, serta padding header dan panel dirampingkan agar seluruh isi layar langsung terbaca.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.16.1",
+    versionLabel: "v3.16.1",
+    releaseDate: "25 Desember 2026",
+    title: "Perbaikan Gemini AI Tanabrew Studio (Auto-Fallback & Parser REST)",
+    subtitle: "Memperbaiki error 503 dan pembacaan respons Gemini API di endpoint /api/studio-ai agar fitur Bantu Ide, Brief, Caption, dan Scan Screenshot AI berjalan stabil",
+    highlights: [
+      {
+        title: "Model Gemini Terbaru dengan Auto-Fallback",
+        desc: "Mengganti model tunggal yang sering penuh (503) ke gemini-helium dengan fallback otomatis ke gemini-3.5-flash-lite dan gemini-4-hydrogen.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Perbaikan Parser Respons Interactions REST API",
+        desc: "Memperbarui pembacaan JSON dari payload.steps agar hasil ide, brief, caption, dan scan screenshot selalu terbaca akurat di server Vercel.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+    ],
+  },
   {
     version: "3.16.0",
     versionLabel: "v3.16.0",

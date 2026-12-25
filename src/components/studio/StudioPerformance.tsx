@@ -111,44 +111,44 @@ export const StudioPerformance = ({
       </section>
 
       {/* Ringkasan Aktual */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="ts-card p-4 bg-[#FFFFFF]">
-          <p className="text-[11px] font-black uppercase text-[#52524C]">Postingan Tercatat</p>
-          <p className="text-3xl font-black tabular-nums mt-2 text-[#161614]">{filteredRecords.length}</p>
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="ts-card p-3 sm:p-3.5 bg-[#FFFFFF]">
+          <p className="text-[10px] font-black uppercase text-[#52524C]">Postingan Tercatat</p>
+          <p className="text-2xl font-black tabular-nums mt-1.5 text-[#161614]">{filteredRecords.length}</p>
         </div>
-        <div className="ts-card p-4 bg-[#A5E8F5]">
-          <p className="text-[11px] font-black uppercase text-[#161614]">Total Views</p>
-          <p className="text-3xl font-black tabular-nums mt-2 text-[#161614]">{fmt(totals.tViews)}</p>
+        <div className="ts-card p-3 sm:p-3.5 bg-[#A5E8F5]">
+          <p className="text-[10px] font-black uppercase text-[#161614]">Total Views</p>
+          <p className="text-2xl font-black tabular-nums mt-1.5 text-[#161614]">{fmt(totals.tViews)}</p>
         </div>
-        <div className="ts-card p-4 bg-[#F4B6C2]">
-          <p className="text-[11px] font-black uppercase text-[#161614]">Total Likes</p>
-          <p className="text-3xl font-black tabular-nums mt-2 text-[#161614]">{fmt(totals.tLikes)}</p>
+        <div className="ts-card p-3 sm:p-3.5 bg-[#F4B6C2]">
+          <p className="text-[10px] font-black uppercase text-[#161614]">Total Likes</p>
+          <p className="text-2xl font-black tabular-nums mt-1.5 text-[#161614]">{fmt(totals.tLikes)}</p>
         </div>
         <div
-          className="ts-card p-4"
+          className="ts-card p-3 sm:p-3.5"
           style={{ backgroundColor: "#0B4F19", color: "#F6F3EB" }}
         >
-          <p className="text-[11px] font-black uppercase text-[#D4E8CE]">Engagement Rate</p>
-          <p className="text-3xl font-black tabular-nums mt-2 text-[#F6F3EB]">
+          <p className="text-[10px] font-black uppercase text-[#D4E8CE]">Engagement Rate</p>
+          <p className="text-2xl font-black tabular-nums mt-1.5 text-[#F6F3EB]">
             {totals.er === null ? "-" : `${totals.er}%`}
           </p>
         </div>
       </section>
 
-      <p className="text-xs font-semibold text-[#52524C]">
+      <p className="text-[11px] font-semibold text-[#52524C]">
         Rumus Engagement Rate: (Likes + Comments + Shares + Saves) / Reach x 100%. Jika Reach 0, nilai ditampilkan sebagai tanda strip (-).
       </p>
 
       {/* Rekap per Platform */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {byPlatform.map((item) => (
-          <div key={item.pid} className="ts-card-flat p-4 space-y-1.5" style={{ backgroundColor: PLATFORM_META[item.pid].soft }}>
-            <PlatformTag platform={item.pid} />
-            <p className="text-lg font-black tabular-nums text-[#161614]">{fmt(item.views)} views</p>
-            <p className="text-xs font-bold text-[#42423D] tabular-nums">
+          <div key={item.pid} className="ts-card-flat p-3 space-y-1" style={{ backgroundColor: PLATFORM_META[item.pid].soft }}>
+            <PlatformTag platform={item.pid} compact />
+            <p className="text-base font-black tabular-nums text-[#161614]">{fmt(item.views)} views</p>
+            <p className="text-[11px] font-bold text-[#42423D] tabular-nums">
               Likes: {fmt(item.likes)} · ER: {item.er === null ? "-" : `${item.er}%`}
             </p>
-            <p className="text-[11px] font-semibold text-[#52524C]">{item.count} postingan tercatat</p>
+            <p className="text-[10px] font-semibold text-[#52524C]">{item.count} data</p>
           </div>
         ))}
       </section>

@@ -152,12 +152,12 @@ export const StudioShell = ({
         </header>
 
         {/* Header Desktop */}
-        <header className="hidden lg:flex items-end justify-between gap-4 border-b-2 border-[#161614] bg-[#FBF9F4] px-7 py-5">
+        <header className="hidden lg:flex items-end justify-between gap-4 border-b-2 border-[#161614] bg-[#FBF9F4] px-6 py-3.5">
           <div className="min-w-0">
-            <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#0B4F19]">
+            <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#0B4F19]">
               Tanabrew Studio{breadcrumb ? ` / ${breadcrumb}` : ""}
             </p>
-            <h1 className="text-3xl font-black tracking-tight text-[#161614] mt-0.5 truncate">
+            <h1 className="text-2xl font-black tracking-tight text-[#161614] mt-0.5 truncate">
               {title}
             </h1>
           </div>
@@ -166,12 +166,12 @@ export const StudioShell = ({
 
         {/* Mobile header actions row */}
         {headerActions && (
-          <div className="lg:hidden flex flex-wrap items-center gap-2 px-4 pt-3">
+          <div className="lg:hidden flex flex-wrap items-center gap-2 px-3 pt-2.5">
             {headerActions}
           </div>
         )}
 
-        <main className="flex-1 min-w-0 p-4 lg:p-7 pb-28 lg:pb-10">
+        <main className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 pb-24 lg:pb-8">
           {children}
         </main>
       </div>
