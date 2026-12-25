@@ -1,18 +1,15 @@
 import { useEffect, useState, useRef, useLayoutEffect, useCallback, startTransition } from "react";
 import { Home, LayoutGrid, History, User, MessageSquare } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
 import { triggerHaptic } from "@/lib/haptics";
-import { collection, query, where, onSnapshot, limit } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useUnreadChat } from "@/hooks/useUnreadChat";
+import { useUnpaidInvoiceBadge } from "@/hooks/useNavBadges";
 
 const BottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { userProfile } = useAuth();
   const { hasUnreadChat } = useUnreadChat();
-  const [hasUnpaid, setHasUnpaid] = useState(false);
+  const hasUnpaid = useUnpaidInvoiceBadge();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevIdxRef = useRef<number>(-1);
   const [pill, setPill] = useState<{ left: number; width: number; animate: boolean }>({
@@ -20,24 +17,6 @@ const BottomNav = () => {
     width: 0,
     animate: false,
   });
-
-  useEffect(() => {
-    const q = query(
-      collection(db, "invoices"),
-      where("status", "in", ["BELUM LUNAS", "DRAFT", "Pending"]),
-      limit(1)
-    );
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        setHasUnpaid(!snapshot.empty);
-      },
-      (error) => {
-        console.warn("Unpaid badge listener error", error);
-      }
-    );
-    return () => unsubscribe();
-  }, []);
 
   const tabs = [
     { path: "/", label: "Beranda", icon: Home },

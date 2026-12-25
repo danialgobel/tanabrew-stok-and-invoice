@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
 import { ArrowRight, Globe, X } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
+import { useNewWebOrdersBadge } from "@/hooks/useNavBadges";
 import { triggerHaptic } from "@/lib/haptics";
-import type { WebOrder } from "@/types";
 
 const fmt = (n: number) => `Rp ${Math.max(0, Number(n || 0)).toLocaleString("id-ID")}`;
 
@@ -14,8 +12,9 @@ export default function WebOrderLiveNotifier() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [newOrders, setNewOrders] = useState<WebOrder[]>([]);
+  const newOrders = useNewWebOrdersBadge();
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+  const prevCountRef = useRef(0);
 
   const isPublicOrOrderPage =
     location.pathname === "/pesanan-web" ||
@@ -25,35 +24,11 @@ export default function WebOrderLiveNotifier() {
     location.pathname === "/menu";
 
   useEffect(() => {
-    if (!currentUser) {
-      setNewOrders([]);
-      return;
+    if (newOrders.length > prevCountRef.current && prevCountRef.current >= 0) {
+      triggerHaptic(30);
     }
-
-    const q = query(
-      collection(db, "web_orders"),
-      where("status", "==", "BARU"),
-      limit(10)
-    );
-
-    let prevCount = 0;
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as WebOrder));
-        setNewOrders(list);
-        if (list.length > prevCount && prevCount >= 0) {
-          triggerHaptic(30);
-        }
-        prevCount = list.length;
-      },
-      () => {
-        setNewOrders([]);
-      }
-    );
-
-    return () => unsub();
-  }, [currentUser]);
+    prevCountRef.current = newOrders.length;
+  }, [newOrders.length]);
 
   if (!currentUser || isPublicOrOrderPage) return null;
 

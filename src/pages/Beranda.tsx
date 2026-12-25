@@ -1,8 +1,9 @@
 import { useProducts } from "@/hooks/useProducts";
+import { useNewWebOrdersBadge } from "@/hooks/useNavBadges";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { arrayUnion, collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { Bell, LogOut, X, TrendingUp, DollarSign, ShoppingBag, Award, User as UserIcon, Calendar, ArrowRight, CheckCircle2, AlertCircle, Package, Receipt, ChevronRight, Sparkles, Plus, Printer, Globe } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
 import { useAuth } from "@/context/AuthContext";
@@ -97,21 +98,8 @@ const Beranda = () => {
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [showOwnerCommandMode, setShowOwnerCommandMode] = useState(false);
   const [showNotificationHelpModal, setShowNotificationHelpModal] = useState(false);
-  const [newWebOrdersCount, setNewWebOrdersCount] = useState(0);
-
-  useEffect(() => {
-    const q = query(
-      collection(db, "web_orders"),
-      where("status", "==", "BARU"),
-      limit(20)
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => setNewWebOrdersCount(snap.size),
-      () => setNewWebOrdersCount(0)
-    );
-    return () => unsub();
-  }, []);
+  const newWebOrders = useNewWebOrdersBadge();
+  const newWebOrdersCount = newWebOrders.length;
   const shouldShowWelcomeFromRoute = Boolean((location.state as { showWelcomeAnimation?: boolean } | null)?.showWelcomeAnimation);
   const shouldShowWelcome = shouldShowWelcomeFromRoute || hasWelcomeAnimationFlag();
   const [showWelcomeAnimation, setShowWelcomeAnimation] = useState(() => shouldShowWelcome);
@@ -1101,8 +1089,11 @@ const Beranda = () => {
     if (currentUser && !activityId.startsWith("demo-")) {
       try {
         const remainingActivities = newActivities.filter((item) => item.id !== activity.id);
+        const cappedDismissed = Array.from(
+          new Set([...profileDismissedActivityIds, activity.id])
+        ).slice(-50);
         const updatePayload: Record<string, unknown> = {
-          dismissed_activity_ids: arrayUnion(activity.id),
+          dismissed_activity_ids: cappedDismissed,
         };
 
         if (remainingActivities.length === 0) {

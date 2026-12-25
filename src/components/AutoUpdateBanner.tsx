@@ -2,10 +2,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { RefreshCw, Sparkles, X } from "lucide-react";
 import { CURRENT_RELEASE } from "@/config/appRelease";
 import { triggerHaptic } from "@/lib/haptics";
-import { doc, onSnapshot, setDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { useAuth } from "@/context/AuthContext";
-import { isAdminRole } from "@/lib/roleUtils";
 
 interface VersionResponse {
   version?: string;
@@ -33,7 +29,6 @@ export function isNewerVersion(remote?: string | null, local?: string | null): b
 }
 
 export const AutoUpdateBanner = () => {
-  const { currentUser, userProfile } = useAuth();
   const [newVersion, setNewVersion] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const lastCheckTime = useRef<number>(0);
@@ -95,54 +90,17 @@ export const AutoUpdateBanner = () => {
     }
   }, []);
 
-  // 1. Sinkronkan nomor versi ke Firestore 'system/app_version' jika user adalah role admin/owner/webdev
-  useEffect(() => {
-    if (!userProfile) return;
-    if (isAdminRole(userProfile.role, currentUser?.email)) {
-      void setDoc(
-        doc(db, "system", "app_version"),
-        {
-          version: CURRENT_RELEASE.version,
-          versionLabel: CURRENT_RELEASE.versionLabel,
-          releaseDate: CURRENT_RELEASE.releaseDate,
-          updated_at: serverTimestamp(),
-        },
-        { merge: true }
-      ).catch(() => {});
-    }
-  }, [userProfile, currentUser]);
-
-  // 2. Realtime Listener Firestore: Deteksi pembaruan jika versi di server strictly lebih baru
-  useEffect(() => {
-    try {
-      const unsub = onSnapshot(doc(db, "system", "app_version"), (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data?.version && isNewerVersion(data.version, CURRENT_RELEASE.version)) {
-            const v = data.versionLabel || `v${data.version}`;
-            const dismissed = sessionStorage.getItem("tanabrew_dismissed_update");
-            const applied = sessionStorage.getItem("tanabrew_applied_update");
-            if (dismissed !== v && applied !== v) {
-              setNewVersion(v);
-            }
-          }
-        }
-      });
-      return () => unsub();
-    } catch {
-      // Fallback ke HTTP polling
-    }
-  }, []);
-
-  // 3. Pengecekan berkala (interval 60 detik) dan saat fokus tab kembali
+  // Pengecekan berkala via /version.json (0 Firestore reads/writes, interval 5 menit + saat fokus tab)
   useEffect(() => {
     const initialTimer = setTimeout(() => {
       void checkForUpdate();
     }, 4000);
 
     const interval = setInterval(() => {
-      void checkForUpdate();
-    }, 60000);
+      if (document.visibilityState === "visible") {
+        void checkForUpdate();
+      }
+    }, 300000);
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {

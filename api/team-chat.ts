@@ -106,7 +106,21 @@ const verifyUser = async (authorization: string) => {
   return { uid, userData, email: decodedToken.email };
 };
 
+let chatCache: {
+  timestamp: number;
+  users: any[];
+  messages: any[];
+} | null = null;
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (process.env.ENABLE_TEAM_CHAT !== "true") {
+    return res.status(503).json({
+      success: false,
+      disabled: true,
+      error: "Fitur obrolan tim sedang dinonaktifkan sementara untuk optimasi kuota.",
+    });
+  }
+
   const authorization = getHeader(req, "authorization") || "";
   if (!authorization.startsWith("Bearer ") || authorization.length < 24) {
     return res.status(401).json({ success: false, error: "Authorization token is required." });
@@ -121,12 +135,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const db = await getAdminDb();
   const { FieldValue } = await import("firebase-admin/firestore");
-
-let chatCache: {
-  timestamp: number;
-  users: any[];
-  messages: any[];
-} | null = null;
 
   // GET: Load all team members and recent messages
   if (req.method === "GET") {

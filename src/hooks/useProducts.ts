@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, documentId, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product } from "@/types";
 
@@ -10,6 +10,7 @@ const productSubscribers = new Set<(prods: Product[]) => void>();
 
 let activeUnsubscribe: (() => void) | null = null;
 let activeRefCount = 0;
+let idleCleanupTimer: ReturnType<typeof setTimeout> | null = null;
 
 const MOCK_PRODUCTS: Product[] = [
   { id: "prod-1", nama_barang: "Toraja Sapan 200g (Filter)", kategori: "Kopi Biji (Beans)", divisi: "Roastery", stok_jogja: 24, stok_lombok: 12, total_stok: 36, harga: 120000, harga_b2b: 105000 },
@@ -45,11 +46,20 @@ export const useProducts = () => {
     };
     productSubscribers.add(updateHandler);
 
+    if (idleCleanupTimer) {
+      clearTimeout(idleCleanupTimer);
+      idleCleanupTimer = null;
+    }
+
     activeRefCount++;
 
-    // Jika belum ada listener aktif, buat satu listener terpusat
+    // Kecualikan dokumen config_pricelist (~205 KB base64) langsung di query Firestore agar hemat bandwidth egress
     if (!activeUnsubscribe) {
-      activeUnsubscribe = onSnapshot(collection(db, "products"), (snap) => {
+      const productsQuery = query(
+        collection(db, "products"),
+        where(documentId(), "!=", "config_pricelist")
+      );
+      activeUnsubscribe = onSnapshot(productsQuery, (snap) => {
         const data = snap.docs
           .filter((doc) => doc.id !== "config_pricelist" && !doc.data().is_system_config)
           .map((doc) => ({ id: doc.id, ...doc.data() } as Product));
@@ -65,9 +75,16 @@ export const useProducts = () => {
     return () => {
       productSubscribers.delete(updateHandler);
       activeRefCount--;
-      // Jika tidak ada komponen yang menggunakan produk selama 10 detik, bersihkan listener
+      // Jika tidak ada komponen yang menggunakan produk selama 10 detik, tutup listener agar hemat kuota
       if (activeRefCount <= 0) {
         activeRefCount = 0;
+        idleCleanupTimer = setTimeout(() => {
+          if (activeRefCount <= 0 && activeUnsubscribe) {
+            activeUnsubscribe();
+            activeUnsubscribe = null;
+          }
+          idleCleanupTimer = null;
+        }, 10000);
       }
     };
   }, []);

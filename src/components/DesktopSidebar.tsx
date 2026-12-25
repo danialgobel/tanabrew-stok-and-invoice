@@ -17,11 +17,10 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { triggerHaptic } from "@/lib/haptics";
-import { collection, query, where, onSnapshot, limit } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { CURRENT_RELEASE } from "@/config/appRelease";
 import { openAppChangelogModal } from "@/components/AppUpdateAnnouncementModal";
 import { useUnreadChat } from "@/hooks/useUnreadChat";
+import { useNewWebOrdersBadge, useUnpaidInvoiceBadge } from "@/hooks/useNavBadges";
 import { isOwnerRole, getCleanRoleLabel } from "@/lib/roleUtils";
 
 interface DesktopSidebarProps {
@@ -33,7 +32,9 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
   const navigate = useNavigate();
   const { currentUser, userProfile, logout } = useAuth();
   const { hasUnreadChat } = useUnreadChat();
-  const [hasUnpaid, setHasUnpaid] = useState(false);
+  const hasUnpaid = useUnpaidInvoiceBadge();
+  const newWebOrders = useNewWebOrdersBadge();
+  const hasNewWebOrder = newWebOrders.length > 0;
   const [currentTime, setCurrentTime] = useState<string>("");
   const [currentDate, setCurrentDate] = useState<string>("");
   const [logoClicks, setLogoClicks] = useState(0);
@@ -69,44 +70,6 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     updateTime();
     const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
-  }, []);
-
-  const [hasNewWebOrder, setHasNewWebOrder] = useState(false);
-
-  useEffect(() => {
-    const q = query(
-      collection(db, "invoices"),
-      where("status", "in", ["BELUM LUNAS", "DRAFT", "Pending"]),
-      limit(1)
-    );
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        setHasUnpaid(!snapshot.empty);
-      },
-      (error) => {
-        console.warn("Unpaid badge listener error", error);
-      }
-    );
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    const q = query(
-      collection(db, "web_orders"),
-      where("status", "==", "BARU"),
-      limit(1)
-    );
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        setHasNewWebOrder(!snapshot.empty);
-      },
-      () => {
-        setHasNewWebOrder(false);
-      }
-    );
-    return () => unsubscribe();
   }, []);
 
   const handleLogoClick = () => {

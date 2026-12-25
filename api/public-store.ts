@@ -164,12 +164,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
-  const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
+  const { getFirestore, FieldValue, FieldPath } = await import("firebase-admin/firestore");
   const db = getFirestore(adminApp);
 
   if (req.method === "GET") {
     try {
-      const snap = await db.collection("products").get();
+      const snap = await db
+        .collection("products")
+        .where(FieldPath.documentId(), "!=", "config_pricelist")
+        .get();
       const products = snap.docs
         .filter((doc) => {
           const data = doc.data();
@@ -221,7 +224,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .filter((p) => p.nama_barang.trim().length > 0)
         .sort((a, b) => a.nama_barang.localeCompare(b.nama_barang, "id"));
 
-      res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
+      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
       return res.status(200).json({
         success: true,
         count: products.length,

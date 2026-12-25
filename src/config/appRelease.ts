@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.21.2",
-  versionLabel: "v3.21.2",
+  version: "3.21.3",
+  versionLabel: "v3.21.3",
   releaseDate: "25 Desember 2026",
-  title: "Penguncian Live Firestore Security Rules Berbasis Role (Tahap 2)",
-  subtitle: "Menyimpan dan men-deploy Firestore Security Rules berbasis role (RBAC), mengunci anti-ubah role di users, melindungi produk & invoice di level database, serta mengamankan aturan default-deny koleksi privat",
+  title: "Optimasi Kuota Firestore, Nonaktifkan Data Obrolan & Penghematan Bandwidth (Tahap 3)",
+  subtitle: "Menonaktifkan polling & beban data Obrolan Tim sementara, menyatukan listener real-time duplikat, mengecualikan banner base64 dari query produk, dan membatasi pertumbuhan array notifikasi user",
   highlights: [
     {
-      title: "Proteksi Anti-Ubah Role pada Koleksi Users di Level Database",
-      desc: "Pendaftar baru di Firestore Rules kini mutlak dibatasi sebagai staff dan tidak ada pengguna yang dapat menaikkan role dirinya sendiri via konsol browser.",
+      title: "Obrolan Tim Dinonaktifkan Sementara (0 Polling & 0 Reads)",
+      desc: "Halaman Obrolan tetap bisa dibuka dengan keterangan status rapi, sementara polling 60 detik, listener Firestore, dan endpoint /api/team-chat dimatikan sementara untuk menghemat kuota dan menutup permukaan serangan.",
       badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    {
+      title: "Penyatuan Listener Duplikat & Penghentian Query Produk 205 KB",
+      desc: "Listener invoice belum lunas dan pesanan web kini memakai 1 langganan bersama di seluruh halaman, serta query produk tidak lagi ikut mengunduh gambar base64 pricelist (~205 KB) di setiap sesi.",
+      badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Pembatasan Role pada Produk, Invoice, Pesanan Web & Studio",
-      desc: "Hapus produk/invoice dan perubahan harga kini dikunci khusus Owner/Developer di database, sementara transaksi kasir potong stok dan log aktivitas tetap berjalan lancar tanpa hambatan.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    },
-    {
-      title: "Version Control firestore.rules & Isolasi Koleksi Server-Only",
-      desc: "Aturan keamanan Firestore & Storage kini tercatat rapi di repositori bersama salinan cadangan rules lama untuk rollback instan, serta memblokir akses klien ke token privat server.",
-      badge: "Fitur",
+      title: "Pembersihan Banner Update & Batas Array Aktivitas User",
+      desc: "Menghapus tulis/baca Firestore yang ditolak pada AutoUpdateBanner (cukup via /version.json) dan membatasi riwayat dismissed_activity_ids maksimal 50 item terakhir agar dokumen user tetap ramping.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.21.2",
+    versionLabel: "v3.21.2",
+    releaseDate: "25 Desember 2026",
+    title: "Penguncian Live Firestore Security Rules Berbasis Role (Tahap 2)",
+    subtitle: "Menyimpan dan men-deploy Firestore Security Rules berbasis role (RBAC), mengunci anti-ubah role di users, melindungi produk & invoice di level database, serta mengamankan aturan default-deny koleksi privat",
+    highlights: [
+      {
+        title: "Proteksi Anti-Ubah Role pada Koleksi Users di Level Database",
+        desc: "Pendaftar baru di Firestore Rules kini mutlak dibatasi sebagai staff dan tidak ada pengguna yang dapat menaikkan role dirinya sendiri via konsol browser.",
+        badge: "Peningkatan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Pembatasan Role pada Produk, Invoice, Pesanan Web & Studio",
+        desc: "Hapus produk/invoice dan perubahan harga kini dikunci khusus Owner/Developer di database, sementara transaksi kasir potong stok dan log aktivitas tetap berjalan lancar tanpa hambatan.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      },
+      {
+        title: "Version Control firestore.rules & Isolasi Koleksi Server-Only",
+        desc: "Aturan keamanan Firestore & Storage kini tercatat rapi di repositori bersama salinan cadangan rules lama untuk rollback instan, serta memblokir akses klien ke token privat server.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.21.1",
     versionLabel: "v3.21.1",
