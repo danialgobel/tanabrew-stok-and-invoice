@@ -206,7 +206,7 @@ export const PWAInstallPrompt = () => {
             <button
               type="button"
               onClick={handleDismiss}
-              className="flex-1 rounded-2xl bg-primary py-3 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 active:scale-98 transition-all"
+              className="flex-1 rounded-2xl bg-primary py-3 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 active:scale-98 transition-ui"
             >
               Saya Mengerti
             </button>
@@ -214,7 +214,7 @@ export const PWAInstallPrompt = () => {
             <button
               type="button"
               onClick={handleInstallClick}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 active:scale-98 transition-all"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 active:scale-98 transition-ui"
             >
               <Download size={14} />
               Tambahkan Sekarang

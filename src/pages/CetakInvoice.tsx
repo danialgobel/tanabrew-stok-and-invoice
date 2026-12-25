@@ -756,7 +756,7 @@ const CetakInvoice = () => {
               type="button"
               onClick={handlePrintManual}
               disabled={printing}
-              className="w-full rounded-xl border border-border bg-card hover:bg-muted py-3 px-4 text-sm font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full rounded-xl border border-border bg-card hover:bg-muted py-3 px-4 text-sm font-bold transition-ui duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Printer size={18} />
               <span>{printing ? "Membuka Printer..." : "Cetak Manual (Kertas)"}</span>

@@ -1123,7 +1123,7 @@ const Beranda = () => {
 
     return (
       <div
-        className={`tanabrew-card-enter rounded-2xl border p-4 shadow-sm transition-all ${
+        className={`tanabrew-card-enter rounded-2xl border p-4 shadow-sm transition-ui ${
           isDenied
             ? "border-destructive/30 bg-destructive/5"
             : "border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20"
@@ -1177,7 +1177,7 @@ const Beranda = () => {
                 type="button"
                 onClick={handleEnableNotifications}
                 disabled={notificationLoading}
-                className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition-all active:scale-95 cursor-pointer ${
+                className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition-ui active:scale-95 cursor-pointer ${
                   isDenied
                     ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     : "bg-amber-600 hover:bg-amber-700 text-white"
@@ -1246,7 +1246,7 @@ const Beranda = () => {
                 triggerHaptic(10);
                 navigate("/cetak-invoice");
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 text-xs font-bold shadow-md shadow-primary/25 transition-all cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 text-xs font-bold shadow-md shadow-primary/25 transition-ui cursor-pointer active:scale-95"
             >
               <Plus size={15} />
               Buat Invoice Baru
@@ -1257,7 +1257,7 @@ const Beranda = () => {
                 triggerHaptic(10);
                 navigate("/update-stok");
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted/70 text-foreground px-4 py-2.5 text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted/70 text-foreground px-4 py-2.5 text-xs font-bold shadow-sm transition-ui cursor-pointer active:scale-95"
             >
               <Package size={15} />
               Update Stok
@@ -1288,7 +1288,7 @@ const Beranda = () => {
                     triggerHaptic(10);
                     if (c.clickable && c.key) setModal(c.key);
                   }}
-                  className={`tanabrew-glass-card tanabrew-stagger-item tanabrew-press rounded-2xl border border-border p-4 text-center transition-all ${
+                  className={`tanabrew-glass-card tanabrew-stagger-item tanabrew-press rounded-2xl border border-border p-4 text-center ${
                     c.clickable ? "cursor-pointer active:shadow-md hover:border-primary/40 select-none" : "cursor-default"
                   }`}
                 >
@@ -1382,7 +1382,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setSummaryModal("lunas");
                       }}
-                      className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-left hover:bg-emerald-500/15 transition-all"
+                      className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-left hover:bg-emerald-500/15 transition-ui"
                     >
                       <p className="text-[11px] text-muted-foreground">Invoice Lunas</p>
                       <p className="text-base font-bold text-emerald-700 dark:text-emerald-400">{dashboardStatus.lunas}</p>
@@ -1393,7 +1393,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setSummaryModal("belum_lunas");
                       }}
-                      className="rounded-xl border border-destructive/20 bg-destructive/10 p-2.5 text-left hover:bg-destructive/15 transition-all"
+                      className="rounded-xl border border-destructive/20 bg-destructive/10 p-2.5 text-left hover:bg-destructive/15 transition-ui"
                     >
                       <p className="text-[11px] text-muted-foreground">Belum Lunas</p>
                       <p className="text-base font-bold text-destructive">{dashboardStatus.belumLunas}</p>
@@ -1404,7 +1404,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setSummaryModal("stok_menipis");
                       }}
-                      className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-left hover:bg-amber-500/15 transition-all"
+                      className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-left hover:bg-amber-500/15 transition-ui"
                     >
                       <p className="text-[11px] text-muted-foreground">Stok Menipis (&le; 5)</p>
                       <p className="text-base font-bold text-amber-700 dark:text-amber-400">{lowStockProducts.length}</p>
@@ -1415,7 +1415,7 @@ const Beranda = () => {
                         triggerHaptic(10);
                         setSummaryModal("stok_habis");
                       }}
-                      className="rounded-xl border border-destructive/20 bg-destructive/10 p-2.5 text-left hover:bg-destructive/15 transition-all"
+                      className="rounded-xl border border-destructive/20 bg-destructive/10 p-2.5 text-left hover:bg-destructive/15 transition-ui"
                     >
                       <p className="text-[11px] text-muted-foreground">Stok Habis (0)</p>
                       <p className="text-base font-bold text-destructive">{emptyStockProducts.length}</p>
@@ -1444,7 +1444,7 @@ const Beranda = () => {
                               triggerHaptic(10);
                               setSelectedBestSeller({ ...item, rank: idx + 1 });
                             }}
-                            className="w-full text-left rounded-xl border border-border bg-card p-2.5 space-y-1.5 hover:border-primary/40 hover:bg-muted/40 transition-all active:scale-[0.98] cursor-pointer group shadow-xs select-none"
+                            className="w-full text-left rounded-xl border border-border bg-card p-2.5 space-y-1.5 hover:border-primary/40 hover:bg-muted/40 transition-ui active:scale-[0.98] cursor-pointer group shadow-xs select-none"
                           >
                             <div className="flex items-center justify-between text-xs gap-2">
                               <div className="flex items-center gap-2 min-w-0">
@@ -1460,12 +1460,12 @@ const Beranda = () => {
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
                                 <span className="font-bold text-primary text-xs">{item.count} pcs</span>
-                                <ChevronRight size={13} className="text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                <ChevronRight size={13} className="text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-ui" />
                               </div>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                               <div
-                                className="h-full rounded-full bg-primary transition-all duration-500"
+                                className="h-full rounded-full bg-primary transition-[width] duration-500"
                                 style={{ width: `${Math.min(100, Math.max(8, item.percentage))}%` }}
                               />
                             </div>
@@ -1487,7 +1487,7 @@ const Beranda = () => {
                 triggerHaptic(10);
                 setProfileModalOpen(true);
               }}
-              className="tanabrew-waterfall-1 tanabrew-glass-card rounded-2xl border border-border/80 p-4 flex items-center justify-between gap-3 shadow-sm cursor-pointer hover:border-primary/40 active:scale-[0.99] transition-all order-1 lg:order-none"
+              className="tanabrew-waterfall-1 tanabrew-glass-card rounded-2xl border border-border/80 p-4 flex items-center justify-between gap-3 shadow-sm cursor-pointer hover:border-primary/40 active:scale-[0.99] transition-ui order-1 lg:order-none"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm border border-primary/20 shrink-0 overflow-hidden">
@@ -1600,7 +1600,7 @@ const Beranda = () => {
                     e.preventDefault();
                     void handleDismissActivity(currentTickerActivity);
                   }}
-                  className="relative z-20 rounded-lg p-1.5 text-muted-foreground/70 hover:text-foreground hover:bg-muted active:scale-90 transition-all shrink-0 cursor-pointer"
+                  className="relative z-20 rounded-lg p-1.5 text-muted-foreground/70 hover:text-foreground hover:bg-muted active:scale-90 transition-ui shrink-0 cursor-pointer"
                   title="Tutup aktivitas ini"
                   aria-label="Tutup aktivitas"
                 >
@@ -1616,7 +1616,7 @@ const Beranda = () => {
                 triggerHaptic(12);
                 navigate("/pesanan-web");
               }}
-              className="w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.98] order-3 lg:order-none"
+              className="w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 flex items-center justify-between gap-3 text-left transition-ui active:scale-[0.98] order-3 lg:order-none"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -1658,7 +1658,7 @@ const Beranda = () => {
                     <span className="text-[10px] font-bold uppercase tracking-wider truncate">Omzet Hari Ini</span>
                     <span className="text-[9px] font-semibold text-emerald-600/80 dark:text-muted-foreground shrink-0">({new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date())})</span>
                   </div>
-                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-ui shrink-0" />
                 </div>
                 <p className="text-sm sm:text-base font-bold tabular-nums text-foreground truncate">Rp {fmt(todayOverview.revenue)}</p>
               </div>
@@ -1675,7 +1675,7 @@ const Beranda = () => {
                     <TrendingUp size={14} />
                     <span className="text-[10px] font-bold uppercase tracking-wider">Total Transaksi</span>
                   </div>
-                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-ui" />
                 </div>
                 <p className="text-sm sm:text-base font-bold tabular-nums text-foreground">{todayOverview.count} Transaksi</p>
               </div>
@@ -1692,7 +1692,7 @@ const Beranda = () => {
                     <ShoppingBag size={14} />
                     <span className="text-[10px] font-bold uppercase tracking-wider">Terjual Hari Ini</span>
                   </div>
-                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-ui" />
                 </div>
                 <p className="text-sm sm:text-base font-bold tabular-nums text-foreground">{todayOverview.itemsSold} Pcs</p>
               </div>
@@ -1710,7 +1710,7 @@ const Beranda = () => {
                     <Package size={14} className="shrink-0" />
                     <span className="text-[10px] font-bold uppercase tracking-wider truncate">Terjual Bulanan</span>
                   </div>
-                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ChevronRight size={14} className="opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-ui shrink-0" />
                 </div>
                 <p className="text-sm sm:text-base font-bold tabular-nums text-foreground truncate">
                   {loadingMonthInvoices ? "..." : `${fmt(monthlyOverview.itemsSold)} Pcs`}
@@ -2594,7 +2594,7 @@ const Beranda = () => {
                       setSelectedBestSeller(null);
                       navigate("/cetak-invoice");
                     }}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-3 text-xs font-bold shadow-sm transition-all active:scale-95 cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-3 text-xs font-bold shadow-sm transition-ui active:scale-95 cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>Buat Invoice</span>
@@ -2605,7 +2605,7 @@ const Beranda = () => {
                       setSelectedBestSeller(null);
                       navigate("/update-stok");
                     }}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted py-2.5 px-3 text-xs font-bold text-foreground transition-all active:scale-95 cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted py-2.5 px-3 text-xs font-bold text-foreground transition-ui active:scale-95 cursor-pointer"
                   >
                     <Package size={14} />
                     <span>Cek Stok</span>
@@ -2687,7 +2687,7 @@ const Beranda = () => {
                     <button
                       type="button"
                       onClick={handleSafeRefresh}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground py-2.5 text-xs font-bold shadow-sm hover:bg-primary/90 transition-all cursor-pointer active:scale-95"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground py-2.5 text-xs font-bold shadow-sm hover:bg-primary/90 transition-ui cursor-pointer active:scale-95"
                     >
                       Muat Ulang Halaman (Refresh)
                     </button>
@@ -2736,7 +2736,7 @@ const Beranda = () => {
                     <button
                       type="button"
                       onClick={() => setShowNotificationHelpModal(false)}
-                      className="w-full inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground py-2.5 text-xs font-bold shadow-sm hover:bg-primary/90 transition-all cursor-pointer active:scale-95"
+                      className="w-full inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground py-2.5 text-xs font-bold shadow-sm hover:bg-primary/90 transition-ui cursor-pointer active:scale-95"
                     >
                       Saya Mengerti
                     </button>

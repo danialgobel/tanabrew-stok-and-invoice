@@ -63,7 +63,7 @@ export const ImpersonationBanner = () => {
       <button
         onClick={handleSwitchBack}
         disabled={switching}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black px-2.5 py-1 font-bold text-[10px] sm:text-xs shadow-xs shrink-0 transition-all active:scale-95 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black px-2.5 py-1 font-bold text-[10px] sm:text-xs shadow-xs shrink-0 transition-ui active:scale-95 disabled:opacity-50"
       >
         {switching ? (
           <Loader2 size={12} className="animate-spin" />

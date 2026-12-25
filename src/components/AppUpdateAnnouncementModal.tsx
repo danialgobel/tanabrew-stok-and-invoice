@@ -127,7 +127,7 @@ export const AppUpdateAnnouncementModal = ({
           {CURRENT_RELEASE.highlights.map((item, idx) => (
             <div
               key={idx}
-              className="p-3.5 rounded-2xl bg-muted/30 border border-border/80 hover:border-primary/30 transition-all text-left space-y-1"
+              className="p-3.5 rounded-2xl bg-muted/30 border border-border/80 hover:border-primary/30 transition-ui text-left space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -154,7 +154,7 @@ export const AppUpdateAnnouncementModal = ({
           <button
             type="button"
             onClick={handleDismiss}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-3.5 px-4 text-xs font-bold shadow-md hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-3.5 px-4 text-xs font-bold shadow-md hover:opacity-95 active:scale-[0.98] transition-ui cursor-pointer"
           >
             <span>Mengerti & Mulai Gunakan</span>
             <ArrowRight size={14} />

@@ -1046,7 +1046,7 @@ const GodMode = () => {
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:bg-primary/90 transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:bg-primary/90 transition-ui cursor-pointer"
         >
           Kembali ke Beranda
         </button>
@@ -1100,7 +1100,7 @@ const GodMode = () => {
                   void loadCollectionData(activeCollection);
                 }
               }}
-              className={`flex items-center justify-center gap-1 rounded-lg border py-2.5 px-1 transition-all ${
+              className={`flex items-center justify-center gap-1 rounded-lg border py-2.5 px-1 transition-ui ${
                 active
                   ? "border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-border bg-card text-muted-foreground hover:bg-muted"
@@ -1174,7 +1174,7 @@ const GodMode = () => {
                       <button
                         onClick={() => handleSwitchAccount(user)}
                         disabled={switchingAccount === user.id || user.id === currentUser?.uid}
-                        className="inline-flex items-center gap-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-2 py-1 text-[10px] font-bold transition-all disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-2 py-1 text-[10px] font-bold transition-ui disabled:opacity-40"
                         title="Beralih dan masuk sebagai akun ini"
                       >
                         {switchingAccount === user.id ? (
@@ -1577,7 +1577,7 @@ const GodMode = () => {
             </p>
             <button
               onClick={() => setShowWaModal(true)}
-              className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-all shadow-sm"
+              className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-ui shadow-sm"
             >
               <Smartphone size={15} /> Buka Panel Pengaturan & Scan QR WhatsApp
             </button>

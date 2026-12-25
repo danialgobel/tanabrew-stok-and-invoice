@@ -128,22 +128,22 @@ export const AutoUpdateBanner = () => {
       role="alert"
       aria-live="assertive"
     >
-      <div className="relative flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#00512C] text-white shadow-2xl border border-white/25 backdrop-blur-xl">
+      <div className="relative flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#00512C] dark:bg-neutral-900 text-white shadow-2xl border border-white/25 dark:border-white/15">
         {/* Ambient glow */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-emerald-600/30 via-teal-500/20 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-emerald-600/30 via-teal-500/20 to-transparent pointer-events-none dark:hidden" />
 
         <div className="relative flex items-center gap-3 min-w-0">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-emerald-300 border border-white/20 shadow-inner">
-            <Sparkles size={20} className="animate-pulse" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-emerald-300 dark:text-neutral-100 border border-white/20 shadow-inner">
+            <Sparkles size={20} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
               <p className="text-xs font-bold tracking-tight text-white truncate">
                 Pembaruan Baru {newVersion}
               </p>
             </div>
-            <p className="text-[11px] text-emerald-100/95 truncate font-medium mt-0.5">
+            <p className="text-[11px] text-emerald-100/95 dark:text-neutral-300 truncate font-medium mt-0.5">
               Versi baru tersedia. Klik perbarui saat siap.
             </p>
           </div>
@@ -154,7 +154,7 @@ export const AutoUpdateBanner = () => {
             type="button"
             onClick={handleApplyUpdate}
             disabled={isUpdating}
-            className="flex items-center gap-1.5 rounded-xl bg-white text-[#00512C] px-3 py-2 text-xs font-black hover:bg-emerald-50 active:scale-95 transition-all shadow-md cursor-pointer disabled:opacity-75"
+            className="flex items-center gap-1.5 rounded-xl bg-white text-[#00512C] dark:text-neutral-900 px-3 py-2 text-xs font-black hover:bg-emerald-50 dark:hover:bg-neutral-200 active:scale-95 transition-ui shadow-md cursor-pointer disabled:opacity-75"
           >
             <RefreshCw size={13} className={isUpdating ? "animate-spin" : ""} />
             <span>{isUpdating ? "Memuat..." : "Perbarui"}</span>

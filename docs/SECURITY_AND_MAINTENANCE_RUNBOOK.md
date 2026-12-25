@@ -116,9 +116,20 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 | `checkpoint/tahap-4-v3.22.0` | `v3.22.0` | Tab platform mobile utuh, kartu 3 akun besar (HP & Desktop), dan kartu Threads native 1:1. |
 | `checkpoint/tahap-5-v3.22.1` | `v3.22.1` | Auto-refresh token Threads/IG/TikTok di server + panel Token Health + Full Backup/Restore v2 (16 koleksi + Timestamp utuh). |
 | `checkpoint/tahap-6-fondasi-v3.22.2` | `v3.22.2` | Fondasi UI & Motion: Dark Mode circular wipe 780ms ease-in-out bebas replay/refresh, `React.lazy` code splitting + vendor chunks, bersih warning build & kode legacy. |
+| `checkpoint/tahap-7-v3.22.3` | `v3.22.3` | Tahap 7: Perbaikan 4 titik sisa Dark Mode (`Akun`, `StockProductCard`, `AutoUpdateBanner`, `WhatsAppSettingsModal`) + penggantian 65 `transition-all` ke utilitas transisi spesifik (`transition-ui`). |
 
 > **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
 > ```bash
-> git checkout -b rollback/dari-tahap-X checkpoint/tahap-4-v3.22.0
+> git checkout -b rollback/dari-tahap-X checkpoint/tahap-6-fondasi-v3.22.2
 > ```
 > Untuk rollback khusus `firestore.rules`, salinan cadangan rules sebelum Tahap 2 tersimpan secara lokal di folder scratch sesi hardening (dan versi saat ini selalu terlacak di Git file `firestore.rules`).
+
+---
+
+## 5. Backlog UI & Motion Web App Utama
+
+- [x] **Tahap 7 (`v3.22.3` — Selesai)**: Perbaikan 4 titik sisa Dark Mode (`Akun.tsx`, `StockProductCard.tsx`, `AutoUpdateBanner.tsx`, `WhatsAppSettingsModal.tsx`) dan penggantian seluruh 65 `transition-all` di halaman & komponen utama menjadi transisi spesifik (`transition-ui`, `transition-[width]`, `transition-opacity`).
+- [ ] **Tahap 8 (Pending)**: Pasang `PillTabs` ke `Riwayat`, `UpdateStok`, dan `CetakInvoice`; aktifkan `ExpandableSearch`; tambahkan efek *toggle squash* di `Akun.tsx`; dan tambahkan `ButtonToProgress` untuk aksi berat (PDF/Backup).
+- [ ] **Tahap 9 (Pending)**: Pecah file besar `src/pages/Beranda.tsx` (2.572 baris) menjadi sub-komponen & modal terpisah (*lazy-load*).
+- [ ] **Tahap 10 (Pending)**: Pecah file besar `src/pages/Riwayat.tsx` (2.229 baris) dan `src/pages/UpdateStok.tsx` (1.674 baris) menjadi sub-komponen & modal terpisah.
+- *Catatan Desain Tanabrew Studio*: Rencana redesign Studio ke gaya "Soft Crisp-Line pastel" **ditunda/dibatalkan** agar panggung thumbnail tetap lega; Tanabrew Studio tetap menggunakan tema **Neobrutalism Editorial** (`#0B4F19` + `#F6F3EB`).

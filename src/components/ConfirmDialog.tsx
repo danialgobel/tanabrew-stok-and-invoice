@@ -32,7 +32,7 @@ const ConfirmDialog = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4 transition-all duration-300 animate-in fade-in"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4 transition-opacity duration-300 animate-in fade-in"
       onClick={() => {
         if (!loading) {
           triggerHaptic(10);
@@ -98,7 +98,7 @@ const ConfirmDialog = ({
                 onConfirm();
               }}
               disabled={loading}
-              className={`tanabrew-press rounded-xl py-3 text-xs font-bold text-white transition-all shadow-sm disabled:opacity-50 ${
+              className={`tanabrew-press rounded-xl py-3 text-xs font-bold text-white shadow-sm disabled:opacity-50 ${
                 danger
                   ? "bg-destructive hover:bg-destructive/90 shadow-destructive/20"
                   : "bg-primary hover:bg-primary/90 shadow-primary/20"

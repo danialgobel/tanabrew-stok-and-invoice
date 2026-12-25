@@ -69,6 +69,9 @@ export default {
         "tb-spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
         "tb-cinematic": "cubic-bezier(0.65, 0, 0.35, 1)",
       },
+      transitionProperty: {
+        ui: "color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform",
+      },
       keyframes: {
         "accordion-down": {
           from: {

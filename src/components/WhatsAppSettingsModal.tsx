@@ -243,7 +243,7 @@ export default function WhatsAppSettingsModal({
       <DialogContent className="max-w-md p-6 rounded-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="space-y-1">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+            <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:bg-white/10 dark:text-neutral-200">
               <Smartphone size={20} />
             </div>
             <DialogTitle className="text-lg font-bold text-foreground">
@@ -274,7 +274,7 @@ export default function WhatsAppSettingsModal({
             {statusData?.connected ? (
               <div className="flex items-start justify-between bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3.5 gap-2">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="text-emerald-600 shrink-0 mt-0.5" size={18} />
+                  <CheckCircle2 className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" size={18} />
                   <div className="space-y-0.5 text-xs">
                     <p className="font-bold text-emerald-700 dark:text-emerald-400">
                       WhatsApp Terhubung 🟢
@@ -322,7 +322,7 @@ export default function WhatsAppSettingsModal({
                   <button
                     type="button"
                     onClick={() => setPairingMode("qr")}
-                    className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-ui cursor-pointer ${
                       pairingMode === "qr"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -334,7 +334,7 @@ export default function WhatsAppSettingsModal({
                   <button
                     type="button"
                     onClick={() => setPairingMode("code")}
-                    className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-ui cursor-pointer ${
                       pairingMode === "code"
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
@@ -476,7 +476,7 @@ export default function WhatsAppSettingsModal({
                     type="button"
                     onClick={handleSaveGroup}
                     disabled={saving || !selectedGroupId}
-                    className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 hover:bg-primary/90 transition-all disabled:opacity-50"
+                    className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 hover:bg-primary/90 transition-ui disabled:opacity-50"
                   >
                     <Save size={14} />
                     {saving ? "Menyimpan Grup..." : "Simpan Grup Tujuan"}
@@ -499,7 +499,7 @@ export default function WhatsAppSettingsModal({
                   <span>Alamat Server WhatsApp (Laptop)</span>
                 </div>
                 {statusData?.savedConfig?.service_url && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-semibold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-semibold">
                     Tersinkron
                   </span>
                 )}
@@ -551,7 +551,7 @@ export default function WhatsAppSettingsModal({
           </div>
 
           {!isOwnerOrAdmin && (
-            <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
+            <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
               <ShieldAlert size={16} className="shrink-0" />
               <span>Hanya Owner dan Admin yang memiliki hak untuk mengubah grup tujuan WhatsApp.</span>
             </div>

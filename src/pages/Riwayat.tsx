@@ -1817,7 +1817,7 @@ const Riwayat = () => {
                     <button
                       type="button"
                       onClick={() => setReportDivision("Semua")}
-                      className={`inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                      className={`inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-ui ${
                         reportDivision === "Semua"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -1828,7 +1828,7 @@ const Riwayat = () => {
                     <button
                       type="button"
                       onClick={() => setReportDivision("Roastery")}
-                      className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                      className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-ui ${
                         reportDivision === "Roastery"
                           ? "bg-amber-600 text-white shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -1840,7 +1840,7 @@ const Riwayat = () => {
                     <button
                       type="button"
                       onClick={() => setReportDivision("Warehouse")}
-                      className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                      className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-ui ${
                         reportDivision === "Warehouse"
                           ? "bg-blue-600 text-white shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -2025,7 +2025,7 @@ const Riwayat = () => {
                         key={invoice.id} 
                         onClick={() => handleSelectInvoice(invoice)}
                         style={index < 6 ? ({ "--stagger-index": index } as React.CSSProperties) : undefined}
-                        className={`${index < 6 ? "tanabrew-stagger-item" : ""} tanabrew-press rounded-xl border p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 transition-all cursor-pointer ${
+                        className={`${index < 6 ? "tanabrew-stagger-item" : ""} tanabrew-press rounded-xl border p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 cursor-pointer ${
                           isSelected
                             ? "border-primary bg-primary/5 ring-1 ring-primary/40 shadow-sm"
                             : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
@@ -2379,7 +2379,7 @@ const Riwayat = () => {
                 <button
                   type="button"
                   onClick={handleDownloadInvoicePdf}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted py-2 px-3 text-xs font-semibold text-foreground transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted py-2 px-3 text-xs font-semibold text-foreground transition-ui cursor-pointer"
                 >
                   <Download size={14} />
                   <span>Unduh PDF</span>
@@ -2387,7 +2387,7 @@ const Riwayat = () => {
                 <button
                   type="button"
                   onClick={() => setWaShareInvoice(null)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/60 hover:bg-muted py-2 px-3 text-xs font-semibold text-muted-foreground transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/60 hover:bg-muted py-2 px-3 text-xs font-semibold text-muted-foreground transition-ui cursor-pointer"
                 >
                   <span>Tutup</span>
                 </button>

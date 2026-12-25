@@ -197,7 +197,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
             triggerHaptic(10);
             navigate("/akun");
           }}
-          className={`flex items-center gap-2.5 rounded-xl border border-border/60 bg-card p-2 hover:border-primary/40 active:scale-[0.98] transition-all cursor-pointer group ${
+          className={`flex items-center gap-2.5 rounded-xl border border-border/60 bg-card p-2 hover:border-primary/40 active:scale-[0.98] transition-ui cursor-pointer group ${
             collapsed ? "justify-center" : "justify-between"
           }`}
           title={collapsed ? `${displayName} (${roleLabel})` : undefined}

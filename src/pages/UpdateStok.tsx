@@ -1201,7 +1201,7 @@ const UpdateStok = () => {
               setSelectedDivision("Semua");
               setSelectedCategory("Semua");
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-ui shrink-0 ${
               selectedDivision === "Semua"
                 ? "bg-card text-foreground shadow-sm border border-border/60"
                 : "text-muted-foreground hover:text-foreground"
@@ -1219,7 +1219,7 @@ const UpdateStok = () => {
               setSelectedDivision("Roastery");
               setSelectedCategory("Semua");
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-ui shrink-0 ${
               selectedDivision === "Roastery"
                 ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 shadow-sm border border-amber-500/30"
                 : "text-muted-foreground hover:text-foreground"
@@ -1238,7 +1238,7 @@ const UpdateStok = () => {
               setSelectedDivision("Warehouse");
               setSelectedCategory("Semua");
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-ui shrink-0 ${
               selectedDivision === "Warehouse"
                 ? "bg-blue-500/15 text-blue-800 dark:text-blue-300 shadow-sm border border-blue-500/30"
                 : "text-muted-foreground hover:text-foreground"
@@ -1263,7 +1263,7 @@ const UpdateStok = () => {
                   triggerHaptic(10);
                   setSelectedCategory(cat);
                 }}
-                className={`shrink-0 rounded-lg px-2.5 py-1.5 font-semibold transition-all border ${
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 font-semibold transition-ui border ${
                   active
                     ? "bg-primary text-primary-foreground border-primary shadow-sm"
                     : "bg-card text-muted-foreground border-border hover:bg-muted"
@@ -1444,7 +1444,7 @@ const UpdateStok = () => {
                         key={loc}
                         type="button"
                         onClick={() => setSelectedStockLocation(loc)}
-                        className={`py-3 rounded-lg border text-sm font-bold text-center transition-all ${
+                        className={`py-3 rounded-lg border text-sm font-bold text-center transition-ui ${
                           selectedStockLocation === loc
                             ? "bg-primary border-primary text-primary-foreground shadow-sm"
                             : "bg-background border-border text-foreground hover:bg-muted"
@@ -1459,7 +1459,7 @@ const UpdateStok = () => {
                   <button
                     type="button"
                     onClick={() => setPricelistStep(2)}
-                    className="bg-primary text-primary-foreground rounded-lg px-5 py-2.5 text-sm font-semibold hover:opacity-90 transition-all flex items-center gap-1"
+                    className="bg-primary text-primary-foreground rounded-lg px-5 py-2.5 text-sm font-semibold hover:opacity-90 transition-ui flex items-center gap-1"
                   >
                     Lanjut ke Susunan
                   </button>
@@ -1687,7 +1687,7 @@ const UpdateStok = () => {
                   <button
                     type="button"
                     onClick={() => setTransferForm({ ...transferForm, direction: "jogja_to_lombok" })}
-                    className={`rounded-xl border p-3 text-center transition-all ${
+                    className={`rounded-xl border p-3 text-center transition-ui ${
                       transferForm.direction === "jogja_to_lombok"
                         ? "border-primary bg-primary/10 text-primary shadow-sm"
                         : "border-border bg-background text-muted-foreground hover:bg-muted"
@@ -1698,7 +1698,7 @@ const UpdateStok = () => {
                   <button
                     type="button"
                     onClick={() => setTransferForm({ ...transferForm, direction: "lombok_to_jogja" })}
-                    className={`rounded-xl border p-3 text-center transition-all ${
+                    className={`rounded-xl border p-3 text-center transition-ui ${
                       transferForm.direction === "lombok_to_jogja"
                         ? "border-primary bg-primary/10 text-primary shadow-sm"
                         : "border-border bg-background text-muted-foreground hover:bg-muted"

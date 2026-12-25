@@ -230,7 +230,7 @@ export default function PriceListManagerModal({
                 type="button"
                 onClick={handleSave}
                 disabled={saving || processing || !newImagePreview || newImagePreview === currentImage}
-                className="w-2/3 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 shadow-sm transition-all"
+                className="w-2/3 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 shadow-sm transition-ui"
               >
                 <Save size={14} />
                 {saving ? "Menyimpan..." : "Simpan Gambar"}

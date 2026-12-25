@@ -50,7 +50,7 @@ export default function StockProductCard({
         type="button"
         disabled={!isOwner}
         onClick={() => isOwner && onEdit(product)}
-        className={`relative aspect-square w-full bg-white border-b border-border flex items-center justify-center overflow-hidden text-left ${
+        className={`relative aspect-square w-full bg-white dark:bg-neutral-900 border-b border-border flex items-center justify-center overflow-hidden text-left ${
           isOwner ? "cursor-pointer" : "cursor-default"
         }`}
         aria-label={isOwner ? `Edit ${product?.nama_barang || "produk"}` : product?.nama_barang || "Produk"}
@@ -72,8 +72,8 @@ export default function StockProductCard({
         <span
           className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold shadow-sm border ${
             isRoastery
-              ? "bg-white/95 text-amber-800 border-amber-500/25"
-              : "bg-white/95 text-blue-700 border-blue-500/25"
+              ? "bg-white/95 text-amber-800 border-amber-500/25 dark:bg-neutral-900/90 dark:text-amber-300 dark:border-amber-400/30"
+              : "bg-white/95 text-blue-700 border-blue-500/25 dark:bg-neutral-900/90 dark:text-blue-300 dark:border-blue-400/30"
           }`}
         >
           {isRoastery ? "RST" : "WH"}

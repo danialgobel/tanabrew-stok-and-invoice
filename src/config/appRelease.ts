@@ -15,27 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.22.2",
-  versionLabel: "v3.22.2",
+  version: "3.22.3",
+  versionLabel: "v3.22.3",
   releaseDate: "25 Desember 2026",
-  title: "Fondasi UI & Motion: Transisi Dark Mode Halus 780ms, Code Splitting & Pembersihan Kode",
-  subtitle: "Menghilangkan efek ke-refresh saat ganti mode gelap/terang, memperhalus durasi lingkaran tema menjadi 780ms ease-in-out, memecah bundle awal dengan React.lazy agar jauh lebih ringan di HP, dan membersihkan kode legacy",
+  title: "Tahap 7: Dark Mode Lebih Rapi & Transisi Lebih Ringan",
+  subtitle: "Menyempurnakan sisa tampilan mode gelap pada toggle Haptic, kartu produk stok, banner pembaruan, dan modal WhatsApp, serta mengganti seluruh transisi transition-all di Web App utama ke transisi spesifik agar makin ringan di HP",
   highlights: [
     {
-      title: "Transisi Mode Gelap/Terang 780ms Halus & Bebas Efek Ke-Refresh",
-      desc: "Menghapus kelas theme-switching global yang sebelumnya memicu hitung-ulang DOM 3 kali dan memutar ulang animasi masuk halaman, serta mengganti kurva lingkaran menjadi 780ms ease-in-out yang lebih tenang dan elegan.",
+      title: "Perbaikan 4 Titik Tampilan Dark Mode Web App Utama",
+      desc: "Memperbaiki warna bulatan toggle Haptic di halaman Akun agar tetap terlihat jelas saat aktif di mode gelap, menyelaraskan kotak foto dan badge RST/WH kartu stok, menjadikan banner pembaruan bernuansa gelap netral, serta memperjelas kontras badge modal WhatsApp (kotak QR tetap putih agar mudah dipindai).",
       badge: "Perbaikan",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Code Splitting React.lazy & Pemecahan Bundle Vendor",
-      desc: "Seluruh 14 rute halaman dan modal pricelist kini dimuat sesuai kebutuhan (lazy-loaded) bersama chunk vendor terpisah, sehingga muat awal di HP dan halaman publik /menu jauh lebih cepat.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    },
-    {
-      title: "Pembersihan Fondasi CSS, Token Motion & Kode Legacy",
-      desc: "Menghapus kelas CSS lama (.nb-*) dan 6 file legacy content-planner yang sudah tidak dipakai, merapikan blur kartu berat, serta memindahkan kurva motion ke token Tailwind resmi tanpa warning build.",
+      title: "Optimasi 65 Transisi UI & Banner Pembaruan Lebih Ringan",
+      desc: "Mengganti seluruh 65 pemakaian transition-all pada halaman dan komponen utama dengan utilitas transisi spesifik (transition-ui, transition-[width], transition-opacity) serta menghapus blur dan animasi ping terus-menerus pada banner pembaruan agar beban render di HP jauh lebih enteng.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
@@ -43,6 +37,33 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.22.2",
+    versionLabel: "v3.22.2",
+    releaseDate: "25 Desember 2026",
+    title: "Fondasi UI & Motion: Transisi Dark Mode Halus 780ms, Code Splitting & Pembersihan Kode",
+    subtitle: "Menghilangkan efek ke-refresh saat ganti mode gelap/terang, memperhalus durasi lingkaran tema menjadi 780ms ease-in-out, memecah bundle awal dengan React.lazy agar jauh lebih ringan di HP, dan membersihkan kode legacy",
+    highlights: [
+      {
+        title: "Transisi Mode Gelap/Terang 780ms Halus & Bebas Efek Ke-Refresh",
+        desc: "Menghapus kelas theme-switching global yang sebelumnya memicu hitung-ulang DOM 3 kali dan memutar ulang animasi masuk halaman, serta mengganti kurva lingkaran menjadi 780ms ease-in-out yang lebih tenang dan elegan.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Code Splitting React.lazy & Pemecahan Bundle Vendor",
+        desc: "Seluruh 14 rute halaman dan modal pricelist kini dimuat sesuai kebutuhan (lazy-loaded) bersama chunk vendor terpisah, sehingga muat awal di HP dan halaman publik /menu jauh lebih cepat.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Pembersihan Fondasi CSS, Token Motion & Kode Legacy",
+        desc: "Menghapus kelas CSS lama (.nb-*) dan 6 file legacy content-planner yang sudah tidak dipakai, merapikan blur kartu berat, serta memindahkan kurva motion ke token Tailwind resmi tanpa warning build.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+    ],
+  },
   {
     version: "3.22.1",
     versionLabel: "v3.22.1",

@@ -175,7 +175,7 @@ export default function WhatsAppFallbackModal({
               type="button"
               onClick={handleDownloadPdf}
               disabled={downloading}
-              className="w-full py-2.5 px-3 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 hover:bg-primary/90 transition-all cursor-pointer text-xs"
+              className="w-full py-2.5 px-3 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 hover:bg-primary/90 transition-ui cursor-pointer text-xs"
             >
               <Download size={15} />
               {downloading ? "Menyiapkan PDF..." : "1. Unduh File PDF Faktur"}
@@ -185,7 +185,7 @@ export default function WhatsAppFallbackModal({
               type="button"
               onClick={() => void handleManualWhatsAppShare()}
               disabled={sharing}
-              className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 transition-all cursor-pointer text-xs disabled:opacity-50"
+              className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 transition-ui cursor-pointer text-xs disabled:opacity-50"
             >
               <Smartphone size={15} />
               {sharing ? "Menyiapkan PDF..." : "2. Kirim PDF via WhatsApp (Manual)"}

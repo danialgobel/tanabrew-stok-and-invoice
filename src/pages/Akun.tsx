@@ -415,7 +415,7 @@ const Akun = () => {
               )}
             </div>
             <label
-              className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md cursor-pointer hover:opacity-90 active:scale-95 transition-all"
+              className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md cursor-pointer hover:opacity-90 active:scale-95 transition-ui"
               title="Ganti Foto Profil"
             >
               <Camera size={13} />
@@ -566,7 +566,7 @@ const Akun = () => {
                     key={loc}
                     type="button"
                     onClick={() => handleWarehouseChange(loc)}
-                    className={`rounded-2xl border p-3 font-bold transition-all text-center ${
+                    className={`rounded-2xl border p-3 font-bold transition-ui text-center ${
                       active
                         ? "border-primary bg-primary/10 text-primary shadow-sm"
                         : "border-border bg-muted/30 text-muted-foreground hover:bg-muted"
@@ -596,8 +596,8 @@ const Akun = () => {
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                  hapticOn ? "translate-x-5" : "translate-x-0"
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow ring-0 transition duration-200 ease-in-out ${
+                  hapticOn ? "translate-x-5 bg-primary-foreground" : "translate-x-0 bg-white"
                 }`}
               />
             </button>
@@ -609,11 +609,11 @@ const Akun = () => {
               triggerHaptic(15);
               setShowWhatsAppModal(true);
             }}
-            className="rounded-2xl border border-border/80 bg-muted/20 hover:bg-muted/40 p-3 cursor-pointer transition-all space-y-2 mt-1"
+            className="rounded-2xl border border-border/80 bg-muted/20 hover:bg-muted/40 p-3 cursor-pointer transition-ui space-y-2 mt-1"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-white/10 dark:text-neutral-200">
                   <Smartphone size={16} />
                 </div>
                 <div>
@@ -800,7 +800,7 @@ const Akun = () => {
               type="button"
               onClick={handleBroadcastAppUpdate}
               disabled={broadcastingUpdate}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 py-2 px-3 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 py-2 px-3 text-xs font-bold transition-ui cursor-pointer disabled:opacity-50"
             >
               {broadcastingUpdate ? (
                 <>

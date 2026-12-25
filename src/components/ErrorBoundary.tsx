@@ -68,14 +68,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 <button
                   type="button"
                   onClick={this.handleReload}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-all cursor-pointer shadow-sm"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition-ui cursor-pointer shadow-sm"
                 >
                   <RotateCcw size={14} /> Muat Ulang Halaman
                 </button>
                 <button
                   type="button"
                   onClick={this.handleReset}
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted transition-ui cursor-pointer"
                 >
                   Coba Lagi
                 </button>
@@ -83,7 +83,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/20 px-3 py-2 text-xs font-medium text-foreground hover:bg-muted/50 transition-all cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/20 px-3 py-2 text-xs font-medium text-foreground hover:bg-muted/50 transition-ui cursor-pointer"
               >
                 <Home size={13} /> Kembali ke Beranda
               </button>
