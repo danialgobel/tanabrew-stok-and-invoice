@@ -424,6 +424,7 @@ const Riwayat = () => {
   const loadInvoices = useCallback(
     async (reset = false) => {
       const isPreview =
+        import.meta.env.DEV &&
         typeof window !== "undefined" &&
         (window.location.search.includes("preview_mode=true") ||
           localStorage.getItem("tanabrew_preview_mode") === "true");
@@ -562,6 +563,7 @@ const Riwayat = () => {
     ];
 
     const isPreview =
+      import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.search.includes("preview_mode=true") ||
         localStorage.getItem("tanabrew_preview_mode") === "true");
@@ -630,6 +632,7 @@ const Riwayat = () => {
     ];
 
     const isPreview =
+      import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.search.includes("preview_mode=true") ||
         localStorage.getItem("tanabrew_preview_mode") === "true");

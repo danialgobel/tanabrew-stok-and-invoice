@@ -8,7 +8,6 @@ const Register = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [accessCode, setAccessCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -18,7 +17,7 @@ const Register = () => {
     setLoading(true);
 
     try {
-      await register(name, email, password, accessCode);
+      await register(name, email, password);
       sessionStorage.setItem("showWelcomeAnimation", "true");
       navigate("/", { replace: true, state: { showWelcomeAnimation: true } });
     } catch (err) {
@@ -81,15 +80,9 @@ const Register = () => {
             />
           </div>
 
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Kode Akses</label>
-            <input
-              value={accessCode}
-              onChange={(e) => setAccessCode(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              required
-            />
-          </div>
+          <p className="rounded-lg bg-muted/60 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
+            Akun baru otomatis terdaftar sebagai <span className="font-semibold text-foreground">Staff</span>. Hubungi Developer atau Owner jika memerlukan akses Admin.
+          </p>
 
           <button
             type="submit"

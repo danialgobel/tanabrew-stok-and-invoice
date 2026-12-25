@@ -93,6 +93,17 @@ const getAdminAuth = async () => {
   return getAuth(await getFirebaseAdminApp());
 };
 
+const MASTER_DEV_EMAILS = new Set([
+  "danialgobel26@gmail.com",
+  "tanabrewofficial@gmail.com",
+]);
+
+const ALLOWED_ORIGINS = new Set([
+  "https://tanabrew-stok-and-invoice.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+
 const verifyRequester = async (authorization: string) => {
   const token = authorization.replace(/^Bearer\s+/i, "").trim();
   const auth = await getAdminAuth();
@@ -102,8 +113,7 @@ const verifyRequester = async (authorization: string) => {
 
   // 1. Otorisasi master developer dan owner Tanabrew
   const isMasterDev =
-    email === "danialgobel26@gmail.com" ||
-    email === "tanabrewofficial@gmail.com";
+    MASTER_DEV_EMAILS.has(email) || decodedToken.developer === true;
 
   const db = await getAdminDb();
   let userDoc = await db.collection("users").doc(uid).get();
@@ -133,12 +143,20 @@ const verifyRequester = async (authorization: string) => {
     throw new Error("Akses ditolak: Hanya role Developer atau Owner yang diizinkan.");
   }
 
-  return { uid, userData, email };
+  return { uid, userData, email, isMasterDev };
 };
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = getHeader(req, "origin") || "";
+  if (
+    ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/tanabrew-stok-and-invoice[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin)
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
 
@@ -151,8 +169,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(401).json({ success: false, error: "Authorization token is required." });
   }
 
+  let requester: { uid: string; userData: any; email: string; isMasterDev: boolean };
   try {
-    await verifyRequester(authorization);
+    requester = await verifyRequester(authorization);
   } catch (authErr: any) {
     return res.status(403).json({ success: false, error: authErr.message || "Unauthorized" });
   }
@@ -198,6 +217,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(400).json({ success: false, error: "userId is required." });
     }
 
+    // Lindungi akun Master Developer agar tidak bisa dimodifikasi/di-impersonate oleh non-Master Developer
+    const targetDoc = await db.collection("users").doc(userId).get();
+    const targetEmail = String(targetDoc.data()?.email || "").toLowerCase().trim();
+    const targetCurrentRole = String(targetDoc.data()?.role || "").toLowerCase().trim();
+    const isTargetMasterDev =
+      MASTER_DEV_EMAILS.has(targetEmail) || targetCurrentRole === "webdev";
+
+    if (isTargetMasterDev && !requester.isMasterDev) {
+      return res.status(403).json({
+        success: false,
+        error: "Akun Master Developer dilindungi dan hanya dapat dikelola oleh Master Developer.",
+      });
+    }
+
     if (action === "update_role") {
       let targetRole = (newRole || "").toLowerCase().trim();
       if (targetRole === "developer" || targetRole === "dev" || targetRole === "godmode") {
@@ -206,6 +239,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (!["owner", "admin", "staff", "webdev"].includes(targetRole)) {
         return res.status(400).json({ success: false, error: `Role '${newRole}' tidak valid.` });
+      }
+
+      if (targetRole === "webdev" && !requester.isMasterDev) {
+        return res.status(403).json({
+          success: false,
+          error: "Hanya Master Developer yang dapat menetapkan role Developer/Webdev.",
+        });
       }
 
       try {
@@ -218,10 +258,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           { merge: true }
         );
 
-        // Sinkronkan custom claims auth jika didukung
+        // Sinkronkan custom claims auth (pertahankan developer: true untuk webdev/Master Developer)
         try {
           const auth = await getAdminAuth();
-          await auth.setCustomUserClaims(userId, { role: targetRole });
+          await auth.setCustomUserClaims(userId, {
+            role: targetRole,
+            developer: targetRole === "webdev" || MASTER_DEV_EMAILS.has(targetEmail),
+          });
         } catch {
           // Abaikan jika setCustomUserClaims opsional
         }

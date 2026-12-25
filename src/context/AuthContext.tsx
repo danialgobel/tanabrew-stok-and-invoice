@@ -36,7 +36,7 @@ interface AuthContextValue {
   userProfile: UserProfile | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, accessCode: string) => Promise<void>;
+  register: (name: string, email: string, password: string, accessCode?: string) => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
   updateDisplayName: (newName: string) => Promise<void>;
   changeUserPassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -46,17 +46,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-const getRoleFromAccessCode = (accessCode: string): UserRole => {
-  const code = accessCode.trim().toUpperCase();
-
-  if (code === "OWNER") return "owner";
-  if (code === "ADMIN") return "admin";
-  if (code === "STAFF") return "staff";
-  if (code === "WEBDEV" || code === "GODMODE" || code === "WEB DEV") return "webdev";
-
-  throw new Error("Kode akses tidak valid");
-};
 
 const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
   const snap = await getDoc(doc(db, "users", uid));
@@ -72,6 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (
+      import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.search.includes("preview_mode=true") ||
         localStorage.getItem("tanabrew_preview_mode") === "true")
@@ -163,8 +153,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUserProfile(profile);
   };
 
-  const register = async (name: string, email: string, password: string, accessCode: string) => {
-    const role = getRoleFromAccessCode(accessCode);
+  const register = async (name: string, email: string, password: string, _accessCode?: string) => {
+    // Seluruh pendaftar mandiri selalu berstatus 'staff'. Kenaikan role hanya melalui panel Developer/Owner.
+    const role: UserRole = "staff";
     const cleanName = name.trim();
     const cleanEmail = email.trim();
 

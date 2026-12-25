@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import type { App } from "firebase-admin/app";
 
 type ApiRequest = {
@@ -103,9 +104,42 @@ const parseBody = (body: unknown) => {
   return null;
 };
 
+const ALLOWED_ORIGINS = new Set([
+  "https://tanabrew-stok-and-invoice.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+
+const MASTER_DEV_EMAILS = new Set([
+  "danialgobel26@gmail.com",
+  "tanabrewofficial@gmail.com",
+]);
+
+const isPrivilegedRole = (role?: string, email?: string): boolean => {
+  const cleanEmail = (email || "").toLowerCase().trim();
+  if (MASTER_DEV_EMAILS.has(cleanEmail)) return true;
+  const r = (role || "").toLowerCase().trim();
+  return ["owner", "admin", "webdev", "developer", "dev", "godmode"].includes(r);
+};
+
+const timingSafeEqualStr = (a: string, b: string): boolean => {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+};
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = getHeader(req, "origin") || "";
+  if (
+    ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/tanabrew-stok-and-invoice[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin)
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Sync-Secret");
 
@@ -125,13 +159,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   // =========================================================================
   // 1. AUTO-SYNC DAEMON FROM LAPTOP (SYNC_URL)
-  // Tidak memerlukan Bearer user token, dilindungi oleh secret key
+  // Wajib dilindungi oleh WHATSAPP_SERVICE_API_KEY di Vercel Environment Variables
   // =========================================================================
-  if (req.method === "POST" && (action === "sync_url" || payload?.service_url && payload?.sync_secret)) {
-    const SYNC_SECRET = process.env.WHATSAPP_SERVICE_API_KEY || "tanabrew-wa-sync-key-2026";
-    const providedSecret = (payload?.sync_secret as string) || getHeader(req, "x-sync-secret");
+  if (req.method === "POST" && (action === "sync_url" || (payload?.service_url && payload?.sync_secret))) {
+    const SYNC_SECRET = (process.env.WHATSAPP_SERVICE_API_KEY || "").trim();
+    if (!SYNC_SECRET) {
+      res.status(503).json({ success: false, error: "WHATSAPP_SERVICE_API_KEY belum dikonfigurasi di server." });
+      return;
+    }
+    const providedSecret = ((payload?.sync_secret as string) || getHeader(req, "x-sync-secret") || "").trim();
 
-    if (!providedSecret || providedSecret !== SYNC_SECRET) {
+    if (!providedSecret || !timingSafeEqualStr(providedSecret, SYNC_SECRET)) {
       res.status(401).json({ success: false, error: "Unauthorized: Invalid sync secret." });
       return;
     }
@@ -242,8 +280,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // 3. POST / CONFIG (SAVE GROUP & SERVICE URL)
     // =========================================================================
     if (action === "config" || action === "save_config" || (!action && (payload?.target_group_id || payload?.service_url))) {
-      if (user.role !== "owner" && user.role !== "admin" && user.role !== "webdev") {
-        res.status(403).json({ success: false, error: "Hanya Owner/Admin yang dapat mengubah konfigurasi." });
+      if (!isPrivilegedRole(user.role, user.email)) {
+        res.status(403).json({ success: false, error: "Hanya Owner/Admin/Developer yang dapat mengubah konfigurasi." });
         return;
       }
 
@@ -279,6 +317,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // 4. POST / PAIR CODE
     // =========================================================================
     if (action === "pair_code" || action === "pair-code" || payload?.phoneNumber) {
+      if (!isPrivilegedRole(user.role, user.email)) {
+        res.status(403).json({ success: false, error: "Hanya Owner/Admin/Developer yang dapat menautkan perangkat WhatsApp." });
+        return;
+      }
+
       if (!waServiceUrl) {
         res.status(400).json({ success: false, error: "Server WhatsApp belum dikonfigurasi." });
         return;
@@ -313,8 +356,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // 5. POST / DISCONNECT
     // =========================================================================
     if (action === "disconnect") {
-      if (user.role !== "owner" && user.role !== "admin" && user.role !== "webdev") {
-        res.status(403).json({ success: false, error: "Hanya Owner/Admin yang dapat memutuskan sesi." });
+      if (!isPrivilegedRole(user.role, user.email)) {
+        res.status(403).json({ success: false, error: "Hanya Owner/Admin/Developer yang dapat memutuskan sesi." });
         return;
       }
 

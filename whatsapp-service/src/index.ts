@@ -248,12 +248,20 @@ async function syncCloudflareTunnelUrl(): Promise<void> {
     console.log(`[TUNNEL-SYNC] Discovered active Cloudflare Tunnel: ${currentUrl} (reachable: ${reachable})`);
     console.log("[TUNNEL-SYNC] Registering to Tanabrew Cloud...");
 
+    const syncSecret = (process.env.WHATSAPP_SERVICE_API_KEY || "").trim();
+    if (!syncSecret) {
+      tunnelSyncState.cloudSynced = false;
+      tunnelSyncState.lastSyncError = "WHATSAPP_SERVICE_API_KEY belum diset di whatsapp-service/.env";
+      console.warn("[TUNNEL-SYNC] Skip cloud sync: WHATSAPP_SERVICE_API_KEY belum diset di .env");
+      return;
+    }
+
     const syncRes = await fetch("https://tanabrew-stok-and-invoice.vercel.app/api/whatsapp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "sync_url",
-        sync_secret: process.env.WHATSAPP_SERVICE_API_KEY || "tanabrew-wa-sync-key-2026",
+        sync_secret: syncSecret,
         service_url: currentUrl,
       }),
     });

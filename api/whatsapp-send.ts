@@ -108,9 +108,23 @@ const formatCurrency = (value?: number) =>
     maximumFractionDigits: 0,
   }).format(value || 0);
 
+const ALLOWED_ORIGINS = new Set([
+  "https://tanabrew-stok-and-invoice.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = getHeader(req, "origin") || "";
+  if (
+    ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/tanabrew-stok-and-invoice[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin)
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
 

@@ -5,9 +5,20 @@ Write-Host "      STATUS TANABREW WHATSAPP AUTOMATION SERVICE       " -Foregroun
 Write-Host "========================================================" -ForegroundColor DarkGray
 Write-Host ""
 
+# Baca WHATSAPP_SERVICE_API_KEY dari whatsapp-service/.env bila tersedia
+$waHeaders = @{}
+$envFile = Join-Path (Split-Path $PSScriptRoot -Parent) ".env"
+if (Test-Path $envFile) {
+    $keyLine = Get-Content $envFile | Where-Object { $_ -match '^\s*WHATSAPP_SERVICE_API_KEY\s*=' } | Select-Object -First 1
+    if ($keyLine) {
+        $waKey = ($keyLine -replace '^\s*WHATSAPP_SERVICE_API_KEY\s*=\s*', '').Trim()
+        if ($waKey) { $waHeaders["Authorization"] = "Bearer $waKey" }
+    }
+}
+
 # 1. Local Node.js Service Status
 try {
-    $res = Invoke-RestMethod -Uri "http://localhost:3001/status" -TimeoutSec 4
+    $res = Invoke-RestMethod -Uri "http://localhost:3001/status" -Headers $waHeaders -TimeoutSec 4
     Write-Host "Server Port 3001 : ONLINE [OK]" -ForegroundColor Green
     if ($res.connected) {
         Write-Host "Status WhatsApp  : TERHUBUNG [READY]" -ForegroundColor Green

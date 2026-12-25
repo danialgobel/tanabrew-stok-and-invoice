@@ -303,7 +303,11 @@ const verifyFirebaseToken = async (authorization: string) => {
   const token = authorization.replace(/^Bearer\s+/i, "").trim();
   const auth = await getAdminAuth();
   const decodedToken = await auth.verifyIdToken(token);
-  return decodedToken.uid;
+  return {
+    uid: decodedToken.uid,
+    email: (decodedToken.email || "").toLowerCase().trim(),
+    isDeveloperClaim: decodedToken.developer === true,
+  };
 };
 
 const loadNotificationRecipientUids = async (roles: InvoiceNotificationRole[] = ["owner", "admin", "staff", "webdev"]) => {
@@ -340,24 +344,9 @@ const loadNotificationRecipientUids = async (roles: InvoiceNotificationRole[] = 
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method === "GET") {
-    let firebaseAdminImportable = false;
-    let firebaseAdminImportError = "";
-
-    try {
-      await import("firebase-admin/app");
-      firebaseAdminImportable = true;
-    } catch (error) {
-      firebaseAdminImportError = getSafeErrorMessage(error);
-    }
-
-    return res.status(200).json({
+    return res.status(405).json({
       success: false,
       message: "Use POST to send notification.",
-      debug: {
-        ...getEnvDebug(),
-        firebaseAdminImportable,
-        firebaseAdminImportError,
-      },
     });
   }
 
@@ -412,23 +401,47 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   try {
-    const requesterUid = await verifyFirebaseToken(authorization);
+    const requester = await verifyFirebaseToken(authorization);
+    const requesterUid = requester.uid;
     console.info("[Tanabrew Notification] requester verified", { hasUid: Boolean(requesterUid) });
 
-    if (body.type === "OWNER_ANNOUNCEMENT") {
+    if (
+      body.type === "OWNER_ANNOUNCEMENT" ||
+      body.type === "APP_UPDATE" ||
+      body.type === "TEST_NOTIFICATION"
+    ) {
       const db = await getAdminDb();
       const userDoc = await db.collection("users").doc(requesterUid).get();
       const userData = userDoc.exists ? userDoc.data() : null;
+      const role = String(userData?.role || "").toLowerCase().trim();
+      const isMasterDev =
+        requester.isDeveloperClaim ||
+        requester.email === "danialgobel26@gmail.com" ||
+        requester.email === "tanabrewofficial@gmail.com";
+      const isOwnerOrDev = isMasterDev || ["owner", "webdev", "developer", "dev", "godmode"].includes(role);
+      const isAdminOrAbove = isOwnerOrDev || role === "admin";
 
-      if (!userData || (userData.role !== "owner" && userData.role !== "webdev")) {
-        console.warn("[Tanabrew Notification] unauthorized announcement attempt", {
+      if (
+        (body.type === "OWNER_ANNOUNCEMENT" || body.type === "APP_UPDATE") &&
+        !isOwnerOrDev
+      ) {
+        console.warn("[Tanabrew Notification] unauthorized broadcast attempt", {
+          type: body.type,
           uid: requesterUid,
-          role: userData?.role
+          role,
         });
         return res.status(403).json({
           success: false,
-          error: "UNAUTHORIZED_ANNOUNCEMENT",
-          message: "Hanya owner atau webdev yang dapat mengirim arahan owner."
+          error: "UNAUTHORIZED_BROADCAST",
+          message: "Hanya Owner atau Developer yang dapat mengirim siaran ini.",
+        });
+      }
+
+      if (body.type === "TEST_NOTIFICATION" && !isAdminOrAbove) {
+        return res.status(403).json({
+          success: false,
+          error: "UNAUTHORIZED_TEST_NOTIFICATION",
+          message: "Hanya Admin, Owner, atau Developer yang dapat mengirim uji notifikasi.",
         });
       }
     }

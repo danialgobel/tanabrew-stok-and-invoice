@@ -24,6 +24,7 @@ const MOCK_PRODUCTS: Product[] = [
 
 export const useProducts = () => {
   const isPreview =
+    import.meta.env.DEV &&
     typeof window !== "undefined" &&
     (window.location.search.includes("preview_mode=true") ||
       localStorage.getItem("tanabrew_preview_mode") === "true");

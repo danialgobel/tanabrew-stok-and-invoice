@@ -280,6 +280,7 @@ export const Obrolan = () => {
     ];
 
     const isPreview =
+      import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.search.includes("preview_mode=true") ||
         localStorage.getItem("tanabrew_preview_mode") === "true");

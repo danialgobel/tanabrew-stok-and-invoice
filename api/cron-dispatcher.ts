@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import type { App } from "firebase-admin/app";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
@@ -654,15 +655,93 @@ const sendData = (
   }
 };
 
+const ALLOWED_ORIGINS = new Set([
+  "https://tanabrew-stok-and-invoice.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+
+const MASTER_DEV_EMAILS = new Set([
+  "danialgobel26@gmail.com",
+  "tanabrewofficial@gmail.com",
+]);
+
+const timingSafeEqualStr = (a: string, b: string): boolean => {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+};
+
+const verifyCronOrOwnerAuth = async (
+  req: any
+): Promise<{ authorized: boolean; statusCode: number; error?: string }> => {
+  const rawAuth = req.headers?.authorization || req.headers?.Authorization || "";
+  const authHeader = Array.isArray(rawAuth) ? rawAuth[0] : String(rawAuth);
+  if (!authHeader.startsWith("Bearer ")) {
+    return { authorized: false, statusCode: 401, error: "Unauthorized: Authorization token diperlukan." };
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return { authorized: false, statusCode: 401, error: "Unauthorized: Token kosong." };
+  }
+
+  // 1. Verifikasi resmi Vercel Cron via CRON_SECRET
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
+  if (cronSecret && timingSafeEqualStr(token, cronSecret)) {
+    return { authorized: true, statusCode: 200 };
+  }
+
+  // 2. Verifikasi manual dari GodMode oleh Master Developer / Owner
+  try {
+    const adminApp = await getFirebaseAdmin();
+    if (!adminApp) {
+      return { authorized: false, statusCode: 503, error: "Layanan autentikasi belum siap." };
+    }
+    const { getAuth } = await import("firebase-admin/auth");
+    const decoded = await getAuth(adminApp).verifyIdToken(token);
+    const email = (decoded.email || "").toLowerCase().trim();
+    if (MASTER_DEV_EMAILS.has(email) || decoded.developer === true) {
+      return { authorized: true, statusCode: 200 };
+    }
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const userSnap = await getFirestore(adminApp).collection("users").doc(decoded.uid).get();
+    const role = String(userSnap.data()?.role || "").toLowerCase().trim();
+    if (["webdev", "developer", "dev", "godmode", "owner"].includes(role)) {
+      return { authorized: true, statusCode: 200 };
+    }
+    return { authorized: false, statusCode: 403, error: "Akses ditolak: Hanya Developer atau Owner." };
+  } catch {
+    return { authorized: false, statusCode: 401, error: "Token tidak valid atau sudah kedaluwarsa." };
+  }
+};
+
 export default async function handler(req: any, res: any) {
   if (typeof res.setHeader === "function") {
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    const originRaw = req.headers?.origin || req.headers?.Origin;
+    const origin = Array.isArray(originRaw) ? originRaw[0] : originRaw || "";
+    if (
+      ALLOWED_ORIGINS.has(origin) ||
+      /^https:\/\/tanabrew-stok-and-invoice[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin)
+    ) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+    }
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
   }
 
   if (req.method === "OPTIONS") {
     return sendJson(res, 200, { ok: true });
+  }
+
+  const authCheck = await verifyCronOrOwnerAuth(req);
+  if (!authCheck.authorized) {
+    return sendJson(res, authCheck.statusCode, {
+      success: false,
+      error: authCheck.error || "Unauthorized",
+    });
   }
 
   try {
@@ -1660,9 +1739,24 @@ Developer: Danial Gobel.
     text: reportStockOpnameText,
   };
 
-  const allReports = [reportDaily, reportMonthly, reportTempo, reportStockAlert, reportStockOpname];
+  type EmailReportItem = {
+    type: string;
+    name: string;
+    subject: string;
+    html: string;
+    text: string;
+    attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
+  };
 
-  let targetReports = [reportDaily];
+  const allReports: EmailReportItem[] = [
+    reportDaily,
+    reportMonthly,
+    reportTempo,
+    reportStockAlert,
+    reportStockOpname,
+  ];
+
+  let targetReports: EmailReportItem[] = [reportDaily];
   if (queryReport === "all") {
     targetReports = allReports;
   } else if (queryReport === "monthly" || queryReport === "2") {
@@ -1748,9 +1842,14 @@ Developer: Danial Gobel.
   );
 
   results.notifications.emailDelivery = {
-    recipients: recipientEmails,
+    recipientsCount: recipientEmails.length,
     totalReportsSent: reportsSent.length,
-    reports: reportsSent,
+    reports: reportsSent.map((r) => ({
+      reportType: r.reportType,
+      reportName: r.reportName,
+      sent: r.sent,
+      provider: (r as any).provider,
+    })),
   };
 
   // 7. Catat Log ke Firestore jika memungkinkan
@@ -1784,35 +1883,25 @@ Developer: Danial Gobel.
     audit: {
       provider: reportsSent[0]?.sent ? (reportsSent[0] as any).provider : "none",
       reportsSentCount: reportsSent.length,
-      reports: reportsSent,
       gmailAppPasswordConfigured: isGmailConfigured,
-      currentRecipients: recipientEmails,
-      allRegisteredRecipients: {
-        all: allUserEmails,
-        owners: ownerEmails,
-        admins: adminEmails,
-        staff: staffEmails,
+      recipientsCount: recipientEmails.length,
+      registeredCounts: {
         totalAllUsers: allUserEmails.length,
         totalOwner: ownerEmails.length,
         totalAdmin: adminEmails.length,
         totalStaff: staffEmails.length,
         policy: isTestMode && !isSendToAllExplicit
-          ? "Mode Test Aktif: Email dikirimkan ke akun pengembang (Danial Gobel). Tambahkan ?all=true untuk mengirimkan ke seluruh tim terdaftar."
-          : "Mode Terjadwal 23:00 WIB: Email dikirimkan ke SELURUH pengguna terdaftar (Owner, Admin, Staff, & Kasir).",
-      },
-      previewLinks: {
-        viewPdfInBrowser: "https://tanabrew-stok-and-invoice.vercel.app/api/cron-dispatcher?preview=pdf&test=true",
-        viewEmailInBrowser: "https://tanabrew-stok-and-invoice.vercel.app/api/cron-dispatcher?preview=email&test=true",
+          ? "Mode Test Aktif: Email dikirimkan ke akun pengembang. Tambahkan ?all=true untuk seluruh tim."
+          : "Mode Terjadwal 23:00 WIB: Email dikirimkan ke seluruh pengguna terdaftar.",
       },
     },
     results,
   });
   } catch (criticalErr: any) {
-    console.error("Critical Cron Dispatcher Error:", criticalErr);
-    return sendJson(res, 200, {
+    console.error("Critical Cron Dispatcher Error:", criticalErr?.message || criticalErr);
+    return sendJson(res, 500, {
       success: false,
-      error: criticalErr?.message || String(criticalErr),
-      stack: criticalErr?.stack,
+      error: "Terjadi kesalahan internal saat menjalankan laporan otomatis.",
     });
   }
 }

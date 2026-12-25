@@ -278,6 +278,7 @@ const Beranda = () => {
   // Optimal Bounded Listener (Limit 80)
   useEffect(() => {
     const isPreview =
+      import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.search.includes("preview_mode=true") ||
         localStorage.getItem("tanabrew_preview_mode") === "true");

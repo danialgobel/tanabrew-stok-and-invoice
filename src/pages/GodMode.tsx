@@ -190,6 +190,7 @@ const GodMode = () => {
     }
 
     if (
+      import.meta.env.DEV &&
       typeof window !== "undefined" &&
       (window.location.search.includes("preview_mode=true") ||
         localStorage.getItem("tanabrew_preview_mode") === "true")
@@ -757,19 +758,32 @@ const GodMode = () => {
 
   const handleSendEmailReport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      toast({ title: "Sesi belum siap", description: "Silakan login ulang terlebih dahulu.", variant: "destructive" });
+      return;
+    }
     setSendingEmailReport(true);
     addLog(`Memulai pengiriman laporan email omzet (${emailReportDate})...`, "info");
     try {
+      const token = await currentUser.getIdToken();
       const isAll = emailReportTarget === "all";
       const isTest = emailReportTarget === "test";
       const emailQuery = currentUser?.email ? `&email=${encodeURIComponent(currentUser.email)}` : "";
       const url = `/api/cron-dispatcher?report=${emailReportType}&date=${emailReportDate}&all=${isAll}&test=${isTest}${emailQuery}`;
 
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
       const data = await res.json();
 
       if (res.ok) {
-        const recipientsCount = data.notifications?.emailDelivery?.recipients?.length || 0;
+        const recipientsCount =
+          data.results?.notifications?.emailDelivery?.recipientsCount ??
+          data.audit?.recipientsCount ??
+          data.notifications?.emailDelivery?.recipients?.length ??
+          0;
         toast({
           title: "Laporan Email Berhasil Dikirim!",
           description: `Laporan tanggal ${emailReportDate} terkirim ke ${recipientsCount} penerima.`,
@@ -792,6 +806,39 @@ const GodMode = () => {
       addLog(`Error dispatcher: ${err?.message}`, "error");
     } finally {
       setSendingEmailReport(false);
+    }
+  };
+
+  const handlePreviewEmailHtml = async () => {
+    if (!currentUser) return;
+    try {
+      const token = await currentUser.getIdToken();
+      const res = await fetch(
+        `/api/cron-dispatcher?preview=html&report=${emailReportType}&date=${emailReportDate}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        toast({
+          title: "Gagal Membuka Pratinjau",
+          description: errData?.error || `HTTP ${res.status}`,
+          variant: "destructive",
+        });
+        return;
+      }
+      const html = await res.text();
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err: any) {
+      toast({
+        title: "Gagal Membuka Pratinjau",
+        description: err?.message || "Tidak dapat menghubungi server.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -1336,14 +1383,13 @@ const GodMode = () => {
                   <Mail size={14} />
                   {sendingEmailReport ? "Mengirim Email Laporan..." : `Kirim Laporan Email (${emailReportDate})`}
                 </button>
-                <a
-                  href={`/api/cron-dispatcher?preview=html&report=daily&date=${emailReportDate}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted"
+                <button
+                  type="button"
+                  onClick={() => void handlePreviewEmailHtml()}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                 >
                   Preview HTML
-                </a>
+                </button>
               </div>
             </form>
           </div>
