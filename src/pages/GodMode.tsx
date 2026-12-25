@@ -21,6 +21,14 @@ import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { getNotificationPermissionState, requestNotificationPermission } from "@/lib/onesignal";
 import { addActivityLog } from "@/lib/activityLog";
 import { isOwnerRole } from "@/lib/roleUtils";
+import { CURRENT_RELEASE } from "@/config/appRelease";
+import {
+  ALL_BACKUP_COLLECTIONS,
+  CORE_BACKUP_COLLECTIONS,
+  STUDIO_BACKUP_COLLECTIONS,
+  buildBackupPayloadV2,
+  parseBackupPayload,
+} from "@/lib/firestoreBackup";
 import {
   Terminal as TerminalIcon,
   ShieldAlert,
@@ -842,23 +850,34 @@ const GodMode = () => {
     }
   };
 
-  // 5. Backup & Restore
+  // 5. Backup & Restore Penuh (Seluruh 16 Koleksi + Preservasi Firestore Timestamp)
   const handleExportBackup = async () => {
     setExportingBackup(true);
-    addLog("Memulai pembuatan full backup database Firestore...", "info");
+    addLog(
+      `Memulai full backup v2 untuk ${ALL_BACKUP_COLLECTIONS.length} koleksi Firestore (Operasional Inti + Tanabrew Studio)...`,
+      "info"
+    );
     try {
-      const collectionsToBackup: CollectionName[] = ["invoices", "products", "users", "activity_logs", "stock_movements"];
-      const backupData: Record<string, any[]> = {};
+      const rawCollections: Record<string, Array<{ id: string; [key: string]: unknown }>> = {};
 
-      for (const col of collectionsToBackup) {
-        addLog(`Mengekstrak data dari koleksi '${col}'...`, "info");
-        const snap = await getDocs(collection(db, col));
-        backupData[col] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      for (const col of ALL_BACKUP_COLLECTIONS) {
+        try {
+          const snap = await getDocs(collection(db, col));
+          rawCollections[col] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          addLog(`Koleksi '${col}': ${snap.docs.length} dokumen terekstrak.`, "info");
+        } catch (colErr: any) {
+          addLog(`Lewati koleksi '${col}': ${colErr?.message || "Akses ditolak"}`, "warn");
+        }
       }
 
+      const payload = buildBackupPayloadV2(rawCollections, {
+        appVersion: CURRENT_RELEASE.versionLabel,
+        exportedBy: userProfile?.name || currentUser?.email || "Master Developer",
+      });
+
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      const filename = `tanabrew-backup-${timestamp}.json`;
-      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+      const filename = `tanabrew-full-backup-v2-${timestamp}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -866,8 +885,14 @@ const GodMode = () => {
       a.click();
       URL.revokeObjectURL(url);
 
-      addLog(`Full backup berhasil diunduh: ${filename}`, "success");
-      toast({ title: "Backup Berhasil", description: `File ${filename} berhasil diunduh.` });
+      addLog(
+        `Full backup v2 selesai (${payload.__meta.collections.length} koleksi, ${payload.__meta.totalDocs} dokumen, Timestamp utuh): ${filename}`,
+        "success"
+      );
+      toast({
+        title: "Full Backup Berhasil",
+        description: `${payload.__meta.totalDocs} dokumen dari ${payload.__meta.collections.length} koleksi berhasil diunduh.`,
+      });
     } catch (err: any) {
       addLog(`Gagal membuat backup: ${err.message}`, "error");
       toast({ title: "Error Backup", description: err.message, variant: "destructive" });
@@ -880,41 +905,81 @@ const GodMode = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const confirmRestore = window.confirm(
-      "PERINGATAN: Memulihkan database akan memperbarui atau menimpa dokumen Firestore yang ada di file backup. Lanjutkan?"
-    );
-    if (!confirmRestore) {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-
     setRestoringBackup(true);
-    addLog(`Membaca file backup '${file.name}'...`, "info");
+    addLog(`Memeriksa & memvalidasi file backup '${file.name}'...`, "info");
 
     try {
       const text = await file.text();
-      const backupData = JSON.parse(text);
+      const rawJson = JSON.parse(text);
+      const parsed = parseBackupPayload(rawJson);
 
+      const colNames = Object.keys(parsed.collections);
+      const exportedInfo = parsed.exportedAt
+        ? `\nDiekspor pada: ${new Date(parsed.exportedAt).toLocaleString("id-ID")}`
+        : "";
+      const skippedInfo =
+        parsed.skippedCollections.length > 0
+          ? `\nKoleksi dilewati (bukan whitelist/privat): ${parsed.skippedCollections.join(", ")}`
+          : "";
+
+      const confirmRestore = window.confirm(
+        `PERINGATAN RESTORE DATABASE (Format v${parsed.formatVersion})\n` +
+          `Total: ${parsed.totalDocs} dokumen di ${colNames.length} koleksi.${exportedInfo}${skippedInfo}\n\n` +
+          `Semua Firestore Timestamp akan dipulihkan utuh sebagai Timestamp asli. Dokumen dengan ID sama akan diperbarui (merge). Lanjutkan?`
+      );
+      if (!confirmRestore) {
+        addLog("Restore dibatalkan oleh pengguna.", "warn");
+        return;
+      }
+
+      if (parsed.skippedCollections.length > 0) {
+        addLog(
+          `Melewati koleksi non-whitelist/privat: ${parsed.skippedCollections.join(", ")}`,
+          "warn"
+        );
+      }
+
+      const BATCH_LIMIT = 400;
       let totalRestored = 0;
-      for (const col of Object.keys(backupData)) {
-        const records = backupData[col];
-        if (Array.isArray(records)) {
-          addLog(`Memulihkan ${records.length} dokumen ke koleksi '${col}'...`, "info");
-          for (const item of records) {
-            const { id, ...data } = item;
-            if (id) {
-              await setDoc(doc(db, col, id), data, { merge: true });
-              totalRestored++;
+      let failedCollections = 0;
+
+      for (const col of colNames) {
+        const docsToWrite = parsed.collections[col];
+        if (!docsToWrite.length) continue;
+        addLog(`Memulihkan ${docsToWrite.length} dokumen ke '${col}'...`, "info");
+        try {
+          for (let i = 0; i < docsToWrite.length; i += BATCH_LIMIT) {
+            const chunk = docsToWrite.slice(i, i + BATCH_LIMIT);
+            const batch = writeBatch(db);
+            for (const item of chunk) {
+              batch.set(doc(db, col, item.id), item.data, { merge: true });
             }
+            await batch.commit();
+            totalRestored += chunk.length;
           }
+          addLog(`Koleksi '${col}' selesai dipulihkan (${docsToWrite.length} dokumen).`, "success");
+        } catch (colErr: any) {
+          failedCollections++;
+          addLog(
+            `Gagal memulihkan sebagian/seluruh '${col}': ${colErr?.message || "Permission error"}`,
+            "error"
+          );
         }
       }
 
-      addLog(`Restore selesai! Total ${totalRestored} dokumen berhasil dipulihkan.`, "success");
-      toast({ title: "Restore Berhasil", description: `${totalRestored} data berhasil dipulihkan ke Firestore.` });
+      addLog(
+        `Restore selesai! Total ${totalRestored} dokumen dipulihkan dengan tipe Timestamp utuh${
+          failedCollections > 0 ? ` (${failedCollections} koleksi gagal)` : ""
+        }.`,
+        failedCollections > 0 ? "warn" : "success"
+      );
+      toast({
+        title: failedCollections > 0 ? "Restore Selesai Sebagian" : "Restore Berhasil",
+        description: `${totalRestored} dokumen berhasil dipulihkan ke Firestore.`,
+      });
       void runHealthScan();
     } catch (err: any) {
-      addLog(`Gagal memuilhkan backup: ${err.message}`, "error");
+      addLog(`Gagal memulihkan backup: ${err.message}`, "error");
       toast({ title: "Error Restore", description: err.message, variant: "destructive" });
     } finally {
       setRestoringBackup(false);
@@ -1410,19 +1475,45 @@ const GodMode = () => {
       {/* SUBMODULE 5: DATABASE BACKUP & RESTORE */}
       {activeTab === "backup" && (
         <div className="rounded-xl border border-border bg-card p-4 space-y-4">
-          <div>
-            <h2 className="text-sm font-bold text-primary">Backup & Restore Database</h2>
-            <p className="text-xs text-muted-foreground">Cadangkan atau pulihkan semua koleksi Firestore dalam format JSON</p>
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-primary">Backup & Restore Database Penuh (Format v2)</h2>
+            <p className="text-xs text-muted-foreground">
+              Mencadangkan dan memulihkan seluruh {ALL_BACKUP_COLLECTIONS.length} koleksi Firestore (Operasional Inti + Tanabrew Studio) secara batch dengan preservasi tipe Firestore Timestamp asli.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-border bg-muted/40 p-3 space-y-2 text-[11px]">
+            <div>
+              <p className="font-bold text-foreground">
+                Operasional Inti ({CORE_BACKUP_COLLECTIONS.length} koleksi):
+              </p>
+              <p className="text-muted-foreground font-mono">
+                {CORE_BACKUP_COLLECTIONS.join(", ")}
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-foreground">
+                Tanabrew Studio ({STUDIO_BACKUP_COLLECTIONS.length} koleksi):
+              </p>
+              <p className="text-muted-foreground font-mono">
+                {STUDIO_BACKUP_COLLECTIONS.join(", ")}
+              </p>
+            </div>
+            <p className="text-[10.5px] text-emerald-700 dark:text-emerald-400 font-semibold">
+              Aman: Koleksi token privat server (studio_private_tokens) sengaja dikecualikan agar rahasia OAuth tidak pernah terunduh ke file lokal. Kompatibel dengan file backup v1 & v2.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
             <button
               onClick={handleExportBackup}
               disabled={exportingBackup}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/10 py-3 text-xs font-bold text-primary hover:bg-primary/15 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/10 py-3 text-xs font-bold text-primary hover:bg-primary/15 disabled:opacity-50 cursor-pointer"
             >
               <Download size={16} />
-              {exportingBackup ? "Mengekstrak Database..." : "Export Full Backup JSON (Unduh)"}
+              {exportingBackup
+                ? "Mengekstrak 16 Koleksi Database..."
+                : `Export Full Backup JSON v2 (${ALL_BACKUP_COLLECTIONS.length} Koleksi)`}
             </button>
 
             <div className="relative">
@@ -1442,7 +1533,9 @@ const GodMode = () => {
                 }`}
               >
                 <Upload size={16} />
-                {restoringBackup ? "Memulihkan Database..." : "Restore Database from JSON File"}
+                {restoringBackup
+                  ? "Memulihkan Database (Batch + Timestamp)..."
+                  : "Restore Database dari File JSON (v1 / v2)"}
               </label>
             </div>
           </div>

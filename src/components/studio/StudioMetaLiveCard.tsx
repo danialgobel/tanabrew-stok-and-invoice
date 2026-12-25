@@ -54,6 +54,18 @@ export interface MetaLivePost {
   duration?: number;
 }
 
+export interface PlatformTokenHealth {
+  kind: string;
+  autoRefresh: boolean;
+  neverExpires?: boolean;
+  expiresAt: number | null;
+  expiresEstimated?: boolean;
+  daysLeft: number | null;
+  lastRefreshedAt: number | null;
+  status: "healthy" | "expiring_soon" | "expired" | "wait_24h" | "unconfigured";
+  note: string;
+}
+
 export interface MetaLiveState {
   loading: boolean;
   connected: boolean;
@@ -61,6 +73,7 @@ export interface MetaLiveState {
   authUrl?: string;
   account: MetaLiveAccount | null;
   insightsAvailable: boolean;
+  tokenHealth?: PlatformTokenHealth | null;
   dailyInsights: MetaDailyInsightPoint[];
   posts: MetaLivePost[];
 }

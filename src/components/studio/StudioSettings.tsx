@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ExternalLink, KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type {
   CampaignStatus,
   ContentPillar,
@@ -7,7 +7,7 @@ import type {
   StudioContent,
   StudioSettings as StudioSettingsData,
 } from "@/types/studio";
-import type { MetaLiveState } from "./StudioMetaLiveCard";
+import type { MetaLiveState, PlatformTokenHealth } from "./StudioMetaLiveCard";
 
 interface StudioSettingsProps {
   settings: StudioSettingsData;
@@ -17,14 +17,57 @@ interface StudioSettingsProps {
   threadsLive: MetaLiveState;
   tiktokLive: MetaLiveState;
   postLimit?: 12 | 24;
+  canManageTokens?: boolean;
+  refreshingTokens?: boolean;
   onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
+  onRefreshTokens?: () => Promise<void>;
   onSavePillars: (pillars: ContentPillar[]) => Promise<void>;
   onCreateCampaign: (data: Omit<StudioCampaign, "id" | "createdAt" | "updatedAt">) => Promise<void>;
   onDeleteCampaign: (campaign: StudioCampaign) => Promise<void>;
   onOpenContent: (contentId: string) => void;
   currentUserName: string;
 }
+
+const formatExpiryDate = (ms?: number | null): string => {
+  if (!ms || !Number.isFinite(ms)) return "";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(ms));
+};
+
+const renderTokenBadgeStyle = (health?: PlatformTokenHealth | null) => {
+  if (!health || health.status === "unconfigured") {
+    return { bg: "#E2DFD7", label: "Belum Aktif" };
+  }
+  if (health.status === "expired") {
+    return { bg: "#F3C1C1", label: "Perlu Perbarui" };
+  }
+  if (health.status === "expiring_soon") {
+    return { bg: "#F6D658", label: `Sisa ${health.daysLeft ?? 0} Hari` };
+  }
+  if (health.neverExpires) {
+    return { bg: "#C8E6C3", label: "Permanen" };
+  }
+  if (health.autoRefresh) {
+    return {
+      bg: "#C8E6C3",
+      label:
+        health.daysLeft !== null
+          ? `Auto-Refresh · ${health.expiresEstimated ? "~" : ""}${health.daysLeft}h`
+          : "Auto-Refresh",
+    };
+  }
+  return {
+    bg: "#F6D658",
+    label:
+      health.daysLeft !== null
+        ? `Manual · ${health.expiresEstimated ? "~" : ""}${health.daysLeft}h`
+        : "Aktif",
+  };
+};
 
 const PILLAR_COLORS = ["#D4E8CE", "#F6D658", "#A5E8F5", "#F4B6C2", "#D4C6FA", "#F9D5A7"];
 
@@ -36,8 +79,11 @@ export const StudioSettings = ({
   threadsLive,
   tiktokLive,
   postLimit = 12,
+  canManageTokens = false,
+  refreshingTokens = false,
   onChangePostLimit,
   onRefreshMeta,
+  onRefreshTokens,
   onSavePillars,
   onCreateCampaign,
   onDeleteCampaign,
@@ -277,6 +323,21 @@ export const StudioSettings = ({
                 Muat: {postLimit} Post
               </button>
             )}
+            {canManageTokens && onRefreshTokens && (
+              <button
+                type="button"
+                disabled={refreshingTokens}
+                onClick={() => void onRefreshTokens()}
+                className="ts-btn h-8 px-2.5 bg-[#C8E6C3] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              >
+                <KeyRound
+                  size={12}
+                  className={refreshingTokens ? "animate-pulse" : ""}
+                  aria-hidden="true"
+                />
+                <span>{refreshingTokens ? "Mengecek Token..." : "Cek & Refresh Token"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onRefreshMeta}
@@ -298,104 +359,138 @@ export const StudioSettings = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Instagram */}
-          <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="text-sm font-black text-[#161614]">Instagram API</span>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="ts-tag"
-                  style={{ backgroundColor: metaLive.connected ? "#C8E6C3" : "#E2DFD7" }}
-                >
-                  {metaLive.connected
-                    ? `@${metaLive.account?.username || "instagram"}`
-                    : "Belum Terhubung"}
-                </span>
-                {metaLive.connected && (
-                  <span
-                    className="ts-tag"
-                    style={{ backgroundColor: metaLive.insightsAvailable ? "#A5E8F5" : "#F6D658" }}
-                  >
-                    {metaLive.insightsAvailable ? "Insights: Aktif" : "Dasar"}
-                  </span>
+          {(() => {
+            const badge = renderTokenBadgeStyle(metaLive.tokenHealth);
+            const expStr = formatExpiryDate(metaLive.tokenHealth?.expiresAt);
+            return (
+              <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-sm font-black text-[#161614]">Instagram API</span>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span
+                        className="ts-tag"
+                        style={{ backgroundColor: metaLive.connected ? "#C8E6C3" : "#E2DFD7" }}
+                      >
+                        {metaLive.connected
+                          ? `@${metaLive.account?.username || "instagram"}`
+                          : "Belum Terhubung"}
+                      </span>
+                      <span className="ts-tag" style={{ backgroundColor: badge.bg }}>
+                        {badge.label}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#42423D] leading-relaxed">
+                    {metaLive.connected && metaLive.account
+                      ? `${metaLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${metaLive.account.mediaCount} postingan live.`
+                      : "Atur META_IG_ACCESS_TOKEN dan META_IG_USER_ID di Vercel Environment Variables."}
+                  </p>
+                </div>
+                {metaLive.tokenHealth && (
+                  <p className="text-[11px] font-semibold text-[#52524C] border-t border-[#161614]/15 pt-2 leading-snug">
+                    {metaLive.tokenHealth.note}
+                    {expStr && !metaLive.tokenHealth.neverExpires
+                      ? ` (${metaLive.tokenHealth.expiresEstimated ? "Est. " : ""}hingga ${expStr})`
+                      : ""}
+                  </p>
                 )}
               </div>
-            </div>
-            <p className="text-xs text-[#42423D] leading-relaxed">
-              {metaLive.connected && metaLive.account
-                ? `${metaLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${metaLive.account.mediaCount} postingan tersambung via META_IG_ACCESS_TOKEN.`
-                : "Atur META_IG_ACCESS_TOKEN dan META_IG_USER_ID di Vercel Environment Variables."}
-            </p>
-          </div>
+            );
+          })()}
 
           {/* Threads */}
-          <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="text-sm font-black text-[#161614]">Threads API</span>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="ts-tag"
-                  style={{ backgroundColor: threadsLive.connected ? "#D4C6FA" : "#E2DFD7" }}
-                >
-                  {threadsLive.connected
-                    ? `@${threadsLive.account?.username || "threads"}`
-                    : "Belum Terhubung"}
-                </span>
-                {threadsLive.connected && (
-                  <span
-                    className="ts-tag"
-                    style={{ backgroundColor: threadsLive.insightsAvailable ? "#A5E8F5" : "#F6D658" }}
-                  >
-                    {threadsLive.insightsAvailable ? "Insights: Aktif" : "Dasar"}
-                  </span>
+          {(() => {
+            const badge = renderTokenBadgeStyle(threadsLive.tokenHealth);
+            const expStr = formatExpiryDate(threadsLive.tokenHealth?.expiresAt);
+            return (
+              <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-sm font-black text-[#161614]">Threads API</span>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span
+                        className="ts-tag"
+                        style={{ backgroundColor: threadsLive.connected ? "#D4C6FA" : "#E2DFD7" }}
+                      >
+                        {threadsLive.connected
+                          ? `@${threadsLive.account?.username || "threads"}`
+                          : "Belum Terhubung"}
+                      </span>
+                      <span className="ts-tag" style={{ backgroundColor: badge.bg }}>
+                        {badge.label}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#42423D] leading-relaxed">
+                    {threadsLive.connected && threadsLive.account
+                      ? `${threadsLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${threadsLive.posts.length} utas live.`
+                      : "Atur META_THREADS_ACCESS_TOKEN dan META_THREADS_USER_ID di Vercel Environment Variables."}
+                  </p>
+                </div>
+                {threadsLive.tokenHealth && (
+                  <p className="text-[11px] font-semibold text-[#52524C] border-t border-[#161614]/15 pt-2 leading-snug">
+                    {threadsLive.tokenHealth.note}
+                    {expStr
+                      ? ` (${threadsLive.tokenHealth.expiresEstimated ? "Est. " : ""}hingga ${expStr})`
+                      : ""}
+                  </p>
                 )}
               </div>
-            </div>
-            <p className="text-xs text-[#42423D] leading-relaxed">
-              {threadsLive.connected && threadsLive.account
-                ? `${threadsLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${threadsLive.posts.length} utas live tersambung via META_THREADS_ACCESS_TOKEN.`
-                : "Atur META_THREADS_ACCESS_TOKEN dan META_THREADS_USER_ID di Vercel Environment Variables."}
-            </p>
-          </div>
+            );
+          })()}
 
           {/* TikTok */}
-          <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2 flex flex-col justify-between">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <span className="text-sm font-black text-[#161614]">TikTok API</span>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="ts-tag"
-                    style={{ backgroundColor: tiktokLive.connected ? "#A5E8F5" : "#E2DFD7" }}
-                  >
-                    {tiktokLive.connected
-                      ? `@${tiktokLive.account?.username || "tiktok"}`
-                      : "Belum Terhubung"}
-                  </span>
-                  {tiktokLive.connected && (
-                    <span className="ts-tag bg-[#C8E6C3]">Auto-Refresh</span>
+          {(() => {
+            const badge = renderTokenBadgeStyle(tiktokLive.tokenHealth);
+            const expStr = formatExpiryDate(tiktokLive.tokenHealth?.expiresAt);
+            return (
+              <div className="ts-card-flat p-3.5 bg-[#FFFFFF] space-y-2 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-sm font-black text-[#161614]">TikTok API</span>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span
+                        className="ts-tag"
+                        style={{ backgroundColor: tiktokLive.connected ? "#A5E8F5" : "#E2DFD7" }}
+                      >
+                        {tiktokLive.connected
+                          ? `@${tiktokLive.account?.username || "tiktok"}`
+                          : "Belum Terhubung"}
+                      </span>
+                      <span className="ts-tag" style={{ backgroundColor: badge.bg }}>
+                        {badge.label}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#42423D] leading-relaxed">
+                    {tiktokLive.connected && tiktokLive.account
+                      ? `${tiktokLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${tiktokLive.account.mediaCount} video · ${(tiktokLive.account.totalLikes || 0).toLocaleString("id-ID")} likes.`
+                      : "Hubungkan akun TikTok @tanabrew.tm dalam 1 klik untuk menarik data video, views, likes, komentar, dan shares secara otomatis."}
+                  </p>
+                </div>
+                <div className="space-y-2 border-t border-[#161614]/15 pt-2">
+                  {tiktokLive.tokenHealth && (
+                    <p className="text-[11px] font-semibold text-[#52524C] leading-snug">
+                      {tiktokLive.tokenHealth.note}
+                      {expStr ? ` (hingga ${expStr})` : ""}
+                    </p>
+                  )}
+                  {tiktokLive.authUrl && (
+                    <a
+                      href={tiktokLive.authUrl}
+                      className={`ts-btn h-8 px-3 text-[11px] inline-flex items-center gap-1.5 cursor-pointer ${
+                        tiktokLive.connected ? "bg-[#F6F3EB]" : "bg-[#A5E8F5]"
+                      }`}
+                    >
+                      <ExternalLink size={12} aria-hidden="true" />
+                      <span>{tiktokLive.connected ? "Perbarui Koneksi" : "Hubungkan TikTok"}</span>
+                    </a>
                   )}
                 </div>
               </div>
-              <p className="text-xs text-[#42423D] leading-relaxed">
-                {tiktokLive.connected && tiktokLive.account
-                  ? `${tiktokLive.account.followersCount.toLocaleString("id-ID")} pengikut · ${tiktokLive.account.mediaCount} video · ${(tiktokLive.account.totalLikes || 0).toLocaleString("id-ID")} likes tersambung langsung via TikTok Display API v2.`
-                  : "Hubungkan akun TikTok @tanabrew.tm dalam 1 klik untuk menarik data video, views, likes, komentar, dan shares secara otomatis."}
-              </p>
-            </div>
-            {tiktokLive.authUrl && (
-              <div className="pt-1">
-                <a
-                  href={tiktokLive.authUrl}
-                  className={`ts-btn h-8 px-3 text-[11px] inline-flex items-center gap-1.5 cursor-pointer ${
-                    tiktokLive.connected ? "bg-[#F6F3EB]" : "bg-[#A5E8F5]"
-                  }`}
-                >
-                  <ExternalLink size={12} aria-hidden="true" />
-                  <span>{tiktokLive.connected ? "Perbarui Koneksi" : "Hubungkan TikTok"}</span>
-                </a>
-              </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import type { App } from "firebase-admin/app";
 
 type ApiRequest = {
@@ -15,10 +16,57 @@ type ApiResponse = {
 };
 
 const GRAPH_BASE = "https://graph.facebook.com/v22.0";
+const IG_GRAPH_BASE = "https://graph.instagram.com/v22.0";
 const THREADS_BASE = "https://graph.threads.net/v1.0";
 const TIKTOK_BASE = "https://open.tiktokapis.com/v2";
 const TIKTOK_REDIRECT_URI = "https://tanabrew-stok-and-invoice.vercel.app/";
 const TIKTOK_SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TWENTY_FIVE_HOURS_MS = 25 * 60 * 60 * 1000;
+const SIXTY_DAYS_MS = 60 * DAY_MS;
+
+const MASTER_DEV_EMAILS = new Set([
+  "danialgobel26@gmail.com",
+  "tanabrewofficial@gmail.com",
+]);
+
+const timingSafeEqualStr = (a: string, b: string): boolean => {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+};
+
+const hashTokenSource = (raw: string): string =>
+  crypto.createHash("sha256").update(raw).digest("hex").slice(0, 16);
+
+export interface PlatformTokenHealth {
+  kind: string;
+  autoRefresh: boolean;
+  neverExpires?: boolean;
+  expiresAt: number | null;
+  expiresEstimated?: boolean;
+  daysLeft: number | null;
+  lastRefreshedAt: number | null;
+  status: "healthy" | "expiring_soon" | "expired" | "wait_24h" | "unconfigured";
+  note: string;
+}
+
+interface StoredMetaTokenDoc {
+  accessToken: string;
+  sourceHash: string;
+  kind: string;
+  neverExpires?: boolean;
+  firstSeenAt: number;
+  expiresAt: number | null;
+  expiresEstimated?: boolean;
+  lastRefreshedAt: number | null;
+  lastRefreshAttemptAt?: number | null;
+  lastVerifiedAt?: number | null;
+  lastRefreshStatus?: string;
+  updatedAt: number;
+}
 
 const buildTikTokAuthUrl = (clientKey: string): string => {
   if (!clientKey) return "";
@@ -92,6 +140,403 @@ const verifyBearerToken = async (req: ApiRequest): Promise<boolean> => {
   }
 };
 
+const verifyCronOrAdminAuth = async (req: ApiRequest): Promise<boolean> => {
+  const authHeader = req.headers?.authorization || req.headers?.Authorization;
+  const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader || "";
+  if (!raw.startsWith("Bearer ")) return false;
+  const token = raw.slice(7).trim();
+  if (!token) return false;
+
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
+  if (cronSecret && timingSafeEqualStr(token, cronSecret)) {
+    return true;
+  }
+
+  try {
+    const app = await getAdminApp();
+    const { getAuth } = await import("firebase-admin/auth");
+    const decoded = await getAuth(app).verifyIdToken(token);
+    const email = (decoded.email || "").toLowerCase().trim();
+    if (MASTER_DEV_EMAILS.has(email) || decoded.developer === true) {
+      return true;
+    }
+    const fs = await getFirestoreAdmin();
+    const snap = await fs.collection("users").doc(decoded.uid).get();
+    const role = String(snap.data()?.role || "").toLowerCase().trim();
+    return ["webdev", "developer", "dev", "godmode", "owner"].includes(role);
+  } catch {
+    return false;
+  }
+};
+
+const computeDaysLeft = (expiresAt: number | null): number | null => {
+  if (!expiresAt || !Number.isFinite(expiresAt)) return null;
+  return Math.max(0, Math.ceil((expiresAt - Date.now()) / DAY_MS));
+};
+
+const loadStoredMetaToken = async (
+  docId: "instagram" | "threads"
+): Promise<StoredMetaTokenDoc | null> => {
+  try {
+    const fs = await getFirestoreAdmin();
+    const snap = await fs.collection("studio_private_tokens").doc(docId).get();
+    if (!snap.exists) return null;
+    const d = snap.data() as Partial<StoredMetaTokenDoc>;
+    if (!d?.accessToken || !d?.sourceHash) return null;
+    return {
+      accessToken: String(d.accessToken),
+      sourceHash: String(d.sourceHash),
+      kind: String(d.kind || ""),
+      neverExpires: Boolean(d.neverExpires),
+      firstSeenAt: Number(d.firstSeenAt || d.updatedAt || Date.now()),
+      expiresAt: typeof d.expiresAt === "number" ? d.expiresAt : null,
+      expiresEstimated: Boolean(d.expiresEstimated),
+      lastRefreshedAt: typeof d.lastRefreshedAt === "number" ? d.lastRefreshedAt : null,
+      lastRefreshAttemptAt: typeof d.lastRefreshAttemptAt === "number" ? d.lastRefreshAttemptAt : null,
+      lastVerifiedAt: typeof d.lastVerifiedAt === "number" ? d.lastVerifiedAt : null,
+      lastRefreshStatus: String(d.lastRefreshStatus || ""),
+      updatedAt: Number(d.updatedAt || Date.now()),
+    };
+  } catch {
+    return null;
+  }
+};
+
+const saveStoredMetaToken = async (
+  docId: "instagram" | "threads",
+  payload: StoredMetaTokenDoc
+): Promise<void> => {
+  try {
+    const fs = await getFirestoreAdmin();
+    await fs.collection("studio_private_tokens").doc(docId).set(payload, { merge: true });
+  } catch (err: any) {
+    console.error(`[meta-sync:${docId}] Gagal simpan metadata token:`, err?.message || err);
+  }
+};
+
+async function resolveThreadsToken(opts?: {
+  allowRefresh?: boolean;
+  forceRefresh?: boolean;
+}): Promise<{ token: string; health: PlatformTokenHealth }> {
+  const envToken = (process.env.META_THREADS_ACCESS_TOKEN || "").trim();
+  if (!envToken) {
+    return {
+      token: "",
+      health: {
+        kind: "unconfigured",
+        autoRefresh: false,
+        expiresAt: null,
+        daysLeft: null,
+        lastRefreshedAt: null,
+        status: "unconfigured",
+        note: "META_THREADS_ACCESS_TOKEN belum diatur di Vercel.",
+      },
+    };
+  }
+
+  const now = Date.now();
+  const envHash = hashTokenSource(envToken);
+  let doc = await loadStoredMetaToken("threads");
+
+  // Jika belum ada di Firestore atau env token baru saja diperbarui manual di Vercel, reset seed
+  if (!doc || doc.sourceHash !== envHash) {
+    doc = {
+      accessToken: envToken,
+      sourceHash: envHash,
+      kind: "threads_long_lived",
+      firstSeenAt: now,
+      expiresAt: now + SIXTY_DAYS_MS,
+      expiresEstimated: true,
+      lastRefreshedAt: null,
+      lastRefreshAttemptAt: null,
+      lastRefreshStatus: "seeded_from_env",
+      updatedAt: now,
+    };
+    await saveStoredMetaToken("threads", doc);
+  }
+
+  const allowRefresh = opts?.allowRefresh !== false;
+  const forceRefresh = Boolean(opts?.forceRefresh);
+  const tokenAgeMs = now - doc.firstSeenAt;
+  const sinceLastRefreshMs = doc.lastRefreshedAt ? now - doc.lastRefreshedAt : Infinity;
+  const timeLeftMs = doc.expiresAt ? doc.expiresAt - now : 0;
+  const attemptedRecently = doc.lastRefreshAttemptAt ? now - doc.lastRefreshAttemptAt < 12 * 60 * 60 * 1000 : false;
+
+  const shouldAutoRefresh =
+    allowRefresh &&
+    !attemptedRecently &&
+    tokenAgeMs >= TWENTY_FIVE_HOURS_MS &&
+    (doc.lastRefreshedAt === null || sinceLastRefreshMs >= 14 * DAY_MS || timeLeftMs <= 20 * DAY_MS);
+
+  let wait24h = false;
+
+  if (forceRefresh || shouldAutoRefresh) {
+    try {
+      const refreshUrl = `https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(
+        doc.accessToken
+      )}`;
+      const refreshRes = await fetch(refreshUrl);
+      const refreshJson: any = await refreshRes.json().catch(() => ({}));
+
+      if (refreshRes.ok && typeof refreshJson?.access_token === "string" && refreshJson.access_token.trim()) {
+        const expiresInSec = safeNum(refreshJson.expires_in) || 5184000;
+        doc = {
+          ...doc,
+          accessToken: refreshJson.access_token.trim(),
+          expiresAt: now + expiresInSec * 1000,
+          expiresEstimated: false,
+          lastRefreshedAt: now,
+          lastRefreshAttemptAt: now,
+          lastRefreshStatus: "refreshed_ok",
+          updatedAt: now,
+        };
+        await saveStoredMetaToken("threads", doc);
+      } else {
+        const errMsg = String(refreshJson?.error?.message || "").toLowerCase();
+        wait24h = tokenAgeMs < TWENTY_FIVE_HOURS_MS || errMsg.includes("24 hour") || errMsg.includes("too soon");
+        doc = {
+          ...doc,
+          lastRefreshAttemptAt: now,
+          lastRefreshStatus: wait24h ? "wait_24h" : "refresh_deferred",
+          updatedAt: now,
+        };
+        await saveStoredMetaToken("threads", doc);
+      }
+    } catch {
+      // Pertahankan token aktif yang sudah berjalan agar layanan tidak pernah terganggu
+    }
+  }
+
+  const daysLeft = computeDaysLeft(doc.expiresAt);
+  const status: PlatformTokenHealth["status"] = wait24h
+    ? "wait_24h"
+    : daysLeft !== null && daysLeft <= 0
+      ? "expired"
+      : daysLeft !== null && daysLeft <= 10
+        ? "expiring_soon"
+        : "healthy";
+
+  const note = wait24h
+    ? "Token Threads aktif. Meta mengizinkan refresh setelah usia token >24 jam; cron harian akan me-refresh otomatis."
+    : doc.lastRefreshedAt
+      ? `Auto-refresh aktif (sisa ${daysLeft ?? 60} hari, diperbarui otomatis tiap 14 hari via cron).`
+      : `Auto-refresh siap (estimasi sisa ~${daysLeft ?? 60} hari; refresh otomatis berjalan via cron harian setelah usia >24 jam).`;
+
+  return {
+    token: doc.accessToken,
+    health: {
+      kind: "threads_long_lived",
+      autoRefresh: true,
+      expiresAt: doc.expiresAt,
+      expiresEstimated: doc.expiresEstimated,
+      daysLeft,
+      lastRefreshedAt: doc.lastRefreshedAt,
+      status,
+      note,
+    },
+  };
+}
+
+async function resolveInstagramToken(opts?: {
+  allowRefresh?: boolean;
+  forceRefresh?: boolean;
+}): Promise<{ token: string; graphBase: string; health: PlatformTokenHealth }> {
+  const envToken = (process.env.META_IG_ACCESS_TOKEN || "").trim();
+  if (!envToken) {
+    return {
+      token: "",
+      graphBase: GRAPH_BASE,
+      health: {
+        kind: "unconfigured",
+        autoRefresh: false,
+        expiresAt: null,
+        daysLeft: null,
+        lastRefreshedAt: null,
+        status: "unconfigured",
+        note: "META_IG_ACCESS_TOKEN belum diatur di Vercel.",
+      },
+    };
+  }
+
+  const now = Date.now();
+  const envHash = hashTokenSource(envToken);
+  const isIgLogin = envToken.startsWith("IG");
+  const tokenKind = isIgLogin ? "ig_login_long_lived" : "meta_graph_eaa";
+  const graphBase = isIgLogin ? IG_GRAPH_BASE : GRAPH_BASE;
+  let doc = await loadStoredMetaToken("instagram");
+
+  if (!doc || doc.sourceHash !== envHash) {
+    doc = {
+      accessToken: envToken,
+      sourceHash: envHash,
+      kind: tokenKind,
+      neverExpires: false,
+      firstSeenAt: now,
+      expiresAt: now + SIXTY_DAYS_MS,
+      expiresEstimated: true,
+      lastRefreshedAt: null,
+      lastRefreshAttemptAt: null,
+      lastVerifiedAt: null,
+      lastRefreshStatus: "seeded_from_env",
+      updatedAt: now,
+    };
+    await saveStoredMetaToken("instagram", doc);
+  }
+
+  const allowRefresh = opts?.allowRefresh !== false;
+  const forceRefresh = Boolean(opts?.forceRefresh);
+  const tokenAgeMs = now - doc.firstSeenAt;
+  const sinceLastRefreshMs = doc.lastRefreshedAt ? now - doc.lastRefreshedAt : Infinity;
+  const timeLeftMs = doc.expiresAt ? doc.expiresAt - now : 0;
+  const attemptedRecently = doc.lastRefreshAttemptAt ? now - doc.lastRefreshAttemptAt < 12 * 60 * 60 * 1000 : false;
+  let wait24h = false;
+
+  if (isIgLogin) {
+    const shouldAutoRefresh =
+      allowRefresh &&
+      !attemptedRecently &&
+      tokenAgeMs >= TWENTY_FIVE_HOURS_MS &&
+      (doc.lastRefreshedAt === null || sinceLastRefreshMs >= 14 * DAY_MS || timeLeftMs <= 20 * DAY_MS);
+
+    if (forceRefresh || shouldAutoRefresh) {
+      try {
+        const refreshUrl = `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(
+          doc.accessToken
+        )}`;
+        const refreshRes = await fetch(refreshUrl);
+        const refreshJson: any = await refreshRes.json().catch(() => ({}));
+
+        if (refreshRes.ok && typeof refreshJson?.access_token === "string" && refreshJson.access_token.trim()) {
+          const expiresInSec = safeNum(refreshJson.expires_in) || 5184000;
+          doc = {
+            ...doc,
+            accessToken: refreshJson.access_token.trim(),
+            expiresAt: now + expiresInSec * 1000,
+            expiresEstimated: false,
+            lastRefreshedAt: now,
+            lastRefreshAttemptAt: now,
+            lastRefreshStatus: "refreshed_ok",
+            updatedAt: now,
+          };
+          await saveStoredMetaToken("instagram", doc);
+        } else {
+          wait24h = tokenAgeMs < TWENTY_FIVE_HOURS_MS;
+          doc = {
+            ...doc,
+            lastRefreshAttemptAt: now,
+            lastRefreshStatus: wait24h ? "wait_24h" : "refresh_deferred",
+            updatedAt: now,
+          };
+          await saveStoredMetaToken("instagram", doc);
+        }
+      } catch {
+        // Pertahankan token aktif
+      }
+    }
+  } else {
+    // Token Facebook/Instagram Graph (EAA...): inspeksi exact expiry & exchange jika META_APP_ID + META_APP_SECRET tersedia
+    const appId = (process.env.META_APP_ID || "").trim();
+    const appSecret = (process.env.META_APP_SECRET || "").trim();
+    const needsDebug =
+      Boolean(appId && appSecret) &&
+      (forceRefresh || !doc.lastVerifiedAt || now - doc.lastVerifiedAt >= 7 * DAY_MS);
+
+    if (needsDebug) {
+      try {
+        const appAccessToken = `${appId}|${appSecret}`;
+        const debugUrl = `${GRAPH_BASE}/debug_token?input_token=${encodeURIComponent(
+          doc.accessToken
+        )}&access_token=${encodeURIComponent(appAccessToken)}`;
+        const debugRes = await fetch(debugUrl);
+        const debugJson: any = await debugRes.json().catch(() => ({}));
+        const info = debugJson?.data;
+        if (debugRes.ok && info && typeof info.is_valid === "boolean") {
+          const rawExp = Number(info.expires_at ?? info.data_access_expires_at ?? 0);
+          const neverExp = rawExp === 0 && info.is_valid === true;
+          doc = {
+            ...doc,
+            neverExpires: neverExp,
+            expiresAt: neverExp ? null : rawExp > 0 ? rawExp * 1000 : doc.expiresAt,
+            expiresEstimated: false,
+            lastVerifiedAt: now,
+            lastRefreshStatus: info.is_valid ? (neverExp ? "never_expires" : "verified_valid") : "invalid",
+            updatedAt: now,
+          };
+
+          // Jika bukan permanen dan sisa < 20 hari (atau forceRefresh), coba tukar via fb_exchange_token
+          if (
+            info.is_valid &&
+            !neverExp &&
+            (forceRefresh || (doc.expiresAt && doc.expiresAt - now <= 20 * DAY_MS))
+          ) {
+            const exUrl = `${GRAPH_BASE}/oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(
+              appId
+            )}&client_secret=${encodeURIComponent(appSecret)}&fb_exchange_token=${encodeURIComponent(
+              doc.accessToken
+            )}`;
+            const exRes = await fetch(exUrl);
+            const exJson: any = await exRes.json().catch(() => ({}));
+            if (exRes.ok && typeof exJson?.access_token === "string" && exJson.access_token.trim()) {
+              const exSec = safeNum(exJson.expires_in) || 5184000;
+              doc = {
+                ...doc,
+                accessToken: exJson.access_token.trim(),
+                expiresAt: now + exSec * 1000,
+                expiresEstimated: false,
+                lastRefreshedAt: now,
+                lastRefreshAttemptAt: now,
+                lastRefreshStatus: "exchanged_ok",
+                updatedAt: now,
+              };
+            }
+          }
+          await saveStoredMetaToken("instagram", doc);
+        }
+      } catch {
+        // Fallback aman: tetap pakai token aktif
+      }
+    }
+  }
+
+  const daysLeft = doc.neverExpires ? null : computeDaysLeft(doc.expiresAt);
+  const status: PlatformTokenHealth["status"] = doc.neverExpires
+    ? "healthy"
+    : wait24h
+      ? "wait_24h"
+      : daysLeft !== null && daysLeft <= 0
+        ? "expired"
+        : daysLeft !== null && daysLeft <= 10
+          ? "expiring_soon"
+          : "healthy";
+
+  const hasAppCreds = Boolean((process.env.META_APP_ID || "").trim() && (process.env.META_APP_SECRET || "").trim());
+  const note = doc.neverExpires
+    ? "Token permanen (System User / Page Token tanpa masa kedaluwarsa)."
+    : isIgLogin
+      ? doc.lastRefreshedAt
+        ? `Auto-refresh IG aktif (sisa ${daysLeft ?? 60} hari, diperbarui otomatis via cron).`
+        : `Auto-refresh IG siap (estimasi sisa ~${daysLeft ?? 60} hari via cron harian).`
+      : hasAppCreds
+        ? `Token Meta Graph terverifikasi (sisa ${daysLeft ?? 60} hari). Untuk bebas expiry permanen, gunakan Meta System User Token.`
+        : `Token Meta Graph (EAA) aktif. Estimasi sisa ~${daysLeft ?? 60} hari (perlu perpanjangan manual atau ganti ke Meta System User Token agar permanen).`;
+
+  return {
+    token: doc.accessToken,
+    graphBase,
+    health: {
+      kind: tokenKind,
+      autoRefresh: isIgLogin || Boolean(doc.neverExpires),
+      neverExpires: Boolean(doc.neverExpires),
+      expiresAt: doc.neverExpires ? null : doc.expiresAt,
+      expiresEstimated: doc.neverExpires ? false : doc.expiresEstimated,
+      daysLeft,
+      lastRefreshedAt: doc.lastRefreshedAt,
+      status,
+      note,
+    },
+  };
+}
+
 const safeNum = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
@@ -136,7 +581,8 @@ interface DailyInsightPoint {
 async function fetchDailyAccountInsights(
   igUserId: string,
   accessToken: string,
-  days = 14
+  days = 14,
+  graphBase = GRAPH_BASE
 ): Promise<DailyInsightPoint[]> {
   const nowSec = Math.floor(Date.now() / 1000);
   const sinceSec = nowSec - days * 24 * 60 * 60;
@@ -145,7 +591,7 @@ async function fetchDailyAccountInsights(
 
   // Tarik reach harian (period=day)
   try {
-    const reachUrl = `${GRAPH_BASE}/${encodeURIComponent(
+    const reachUrl = `${graphBase}/${encodeURIComponent(
       igUserId
     )}/insights?metric=reach&period=day&since=${sinceSec}&until=${nowSec}&access_token=${encodeURIComponent(
       accessToken
@@ -167,12 +613,12 @@ async function fetchDailyAccountInsights(
       }
     }
   } catch {
-    // Abaikan jika gagal — fallback tetap aman
+    // Abaikan jika gagal
   }
 
   // Tarik views harian (period=day, tersedia di v22+)
   try {
-    const viewsUrl = `${GRAPH_BASE}/${encodeURIComponent(
+    const viewsUrl = `${graphBase}/${encodeURIComponent(
       igUserId
     )}/insights?metric=views&period=day&since=${sinceSec}&until=${nowSec}&access_token=${encodeURIComponent(
       accessToken
@@ -214,10 +660,11 @@ async function fetchDailyAccountInsights(
 
 async function fetchMediaInsights(
   mediaId: string,
-  accessToken: string
+  accessToken: string,
+  graphBase = GRAPH_BASE
 ): Promise<{ ok: boolean; views: number; reach: number; saves: number; shares: number }> {
   try {
-    const url = `${GRAPH_BASE}/${encodeURIComponent(
+    const url = `${graphBase}/${encodeURIComponent(
       mediaId
     )}/insights?metric=views,reach,saved,shares&access_token=${encodeURIComponent(accessToken)}`;
     const res = await fetch(url);
@@ -278,8 +725,10 @@ async function fetchThreadsPostInsights(
 }
 
 async function fetchThreadsLiveData(limit: number) {
-  const threadsToken = (process.env.META_THREADS_ACCESS_TOKEN || "").trim();
   const threadsUserId = (process.env.META_THREADS_USER_ID || "").trim();
+  const { token: threadsToken, health: tokenHealth } = await resolveThreadsToken({
+    allowRefresh: true,
+  });
 
   if (!threadsToken || !threadsUserId) {
     return {
@@ -287,6 +736,7 @@ async function fetchThreadsLiveData(limit: number) {
       reason: "MISSING_CONFIG",
       account: null,
       insightsAvailable: false,
+      tokenHealth,
       dailyInsights: [] as DailyInsightPoint[],
       posts: [] as any[],
     };
@@ -325,6 +775,11 @@ async function fetchThreadsLiveData(limit: number) {
         error: "Gagal mengambil profil dari Threads API.",
         account: null,
         insightsAvailable: false,
+        tokenHealth: {
+          ...tokenHealth,
+          status: "expired" as const,
+          note: "Token Threads ditolak Meta API. Perlu buat ulang token baru di Meta Developer.",
+        },
         dailyInsights: [] as DailyInsightPoint[],
         posts: [] as any[],
       };
@@ -436,6 +891,7 @@ async function fetchThreadsLiveData(limit: number) {
         profilePictureUrl: String(profile.threads_profile_picture_url || ""),
       },
       insightsAvailable,
+      tokenHealth,
       dailyInsights,
       posts,
     };
@@ -447,6 +903,7 @@ async function fetchThreadsLiveData(limit: number) {
       error: "Gagal terhubung ke Threads API.",
       account: null,
       insightsAvailable: false,
+      tokenHealth,
       dailyInsights: [] as DailyInsightPoint[],
       posts: [] as any[],
     };
@@ -540,20 +997,23 @@ async function exchangeTikTokCode(
   return { ok: true, openId: String(json.open_id || "") };
 }
 
-async function getValidTikTokAccessToken(): Promise<string | null> {
+async function getValidTikTokAccessToken(forceRefresh = false): Promise<{
+  accessToken: string | null;
+  stored: StoredTikTokToken | null;
+}> {
   const clientKey = (process.env.TIKTOK_CLIENT_KEY || "").trim();
   const clientSecret = (process.env.TIKTOK_CLIENT_SECRET || "").trim();
-  if (!clientKey || !clientSecret) return null;
+  if (!clientKey || !clientSecret) return { accessToken: null, stored: null };
 
   const stored = await loadStoredTikTokToken();
-  if (!stored) return null;
+  if (!stored) return { accessToken: null, stored: null };
 
-  // Jika access_token masih berlaku minimal 5 menit ke depan, langsung pakai
-  if (stored.accessToken && stored.expiresAt > Date.now() + 5 * 60 * 1000) {
-    return stored.accessToken;
+  // Jika access_token masih berlaku minimal 5 menit ke depan dan tidak dipaksa refresh, langsung pakai
+  if (!forceRefresh && stored.accessToken && stored.expiresAt > Date.now() + 5 * 60 * 1000) {
+    return { accessToken: stored.accessToken, stored };
   }
 
-  if (!stored.refreshToken) return null;
+  if (!stored.refreshToken) return { accessToken: null, stored };
 
   // Auto-refresh token menggunakan rotating refresh_token
   try {
@@ -570,7 +1030,11 @@ async function getValidTikTokAccessToken(): Promise<string | null> {
     });
     const json: any = await res.json().catch(() => ({}));
     if (!res.ok || !json?.access_token) {
-      return null;
+      // Jika forceRefresh gagal tapi access_token lama masih berlaku, tetap pakai token lama
+      if (stored.accessToken && stored.expiresAt > Date.now() + 60 * 1000) {
+        return { accessToken: stored.accessToken, stored };
+      }
+      return { accessToken: null, stored };
     }
     const now = Date.now();
     const nextToken: StoredTikTokToken = {
@@ -585,30 +1049,83 @@ async function getValidTikTokAccessToken(): Promise<string | null> {
       updatedAt: now,
     };
     await saveStoredTikTokToken(nextToken);
-    return nextToken.accessToken;
+    return { accessToken: nextToken.accessToken, stored: nextToken };
   } catch (err: any) {
     console.error("[meta-sync:tiktok] Gagal auto-refresh token:", err?.message || err);
-    return null;
+    return {
+      accessToken: stored.expiresAt > Date.now() ? stored.accessToken : null,
+      stored,
+    };
   }
 }
 
+const buildTikTokTokenHealth = (
+  stored: StoredTikTokToken | null,
+  configured: boolean
+): PlatformTokenHealth => {
+  if (!configured) {
+    return {
+      kind: "unconfigured",
+      autoRefresh: false,
+      expiresAt: null,
+      daysLeft: null,
+      lastRefreshedAt: null,
+      status: "unconfigured",
+      note: "TIKTOK_CLIENT_KEY atau TIKTOK_CLIENT_SECRET belum diatur di Vercel.",
+    };
+  }
+  if (!stored || (!stored.refreshToken && !stored.accessToken)) {
+    return {
+      kind: "tiktok_oauth_v2",
+      autoRefresh: true,
+      expiresAt: null,
+      daysLeft: null,
+      lastRefreshedAt: null,
+      status: "unconfigured",
+      note: "Belum dihubungkan. Klik Hubungkan TikTok 1 kali untuk mengaktifkan auto-refresh.",
+    };
+  }
+  const refExp = stored.refreshExpiresAt || stored.expiresAt || null;
+  const daysLeft = computeDaysLeft(refExp);
+  const status: PlatformTokenHealth["status"] =
+    daysLeft !== null && daysLeft <= 0
+      ? "expired"
+      : daysLeft !== null && daysLeft <= 10
+        ? "expiring_soon"
+        : "healthy";
+  return {
+    kind: "tiktok_oauth_v2",
+    autoRefresh: true,
+    expiresAt: refExp,
+    expiresEstimated: false,
+    daysLeft,
+    lastRefreshedAt: stored.updatedAt || null,
+    status,
+    note: `Auto-refresh aktif (sesi refresh berlaku ${daysLeft ?? 180} hari dan diperpanjang otomatis tiap pemakaian/cron).`,
+  };
+};
+
 async function fetchTikTokLiveData(limit: number) {
   const clientKey = (process.env.TIKTOK_CLIENT_KEY || "").trim();
+  const clientSecret = (process.env.TIKTOK_CLIENT_SECRET || "").trim();
+  const configured = Boolean(clientKey && clientSecret);
   const authUrl = buildTikTokAuthUrl(clientKey);
 
-  if (!clientKey || !(process.env.TIKTOK_CLIENT_SECRET || "").trim()) {
+  if (!configured) {
     return {
       connected: false,
       reason: "MISSING_CONFIG",
       authUrl: "",
       account: null,
       insightsAvailable: false,
+      tokenHealth: buildTikTokTokenHealth(null, false),
       dailyInsights: [] as DailyInsightPoint[],
       posts: [] as any[],
     };
   }
 
-  const accessToken = await getValidTikTokAccessToken();
+  const { accessToken, stored } = await getValidTikTokAccessToken();
+  const tokenHealth = buildTikTokTokenHealth(stored, true);
   if (!accessToken) {
     return {
       connected: false,
@@ -616,6 +1133,7 @@ async function fetchTikTokLiveData(limit: number) {
       authUrl,
       account: null,
       insightsAvailable: false,
+      tokenHealth,
       dailyInsights: [] as DailyInsightPoint[],
       posts: [] as any[],
     };
@@ -735,6 +1253,7 @@ async function fetchTikTokLiveData(limit: number) {
         profilePictureUrl: String(userObj.avatar_url || ""),
       },
       insightsAvailable: true,
+      tokenHealth,
       dailyInsights: [] as DailyInsightPoint[],
       posts,
     };
@@ -747,6 +1266,7 @@ async function fetchTikTokLiveData(limit: number) {
       error: "Gagal terhubung ke TikTok API.",
       account: null,
       insightsAvailable: false,
+      tokenHealth,
       dailyInsights: [] as DailyInsightPoint[],
       posts: [] as any[],
     };
@@ -762,6 +1282,83 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  // Action POST: maintenance & auto-refresh token (khusus Vercel Cron CRON_SECRET atau Owner/Master Dev)
+  if (req.method === "POST" && req.body?.action === "refresh-tokens") {
+    const canManage = await verifyCronOrAdminAuth(req);
+    if (!canManage) {
+      return res.status(403).json({
+        ok: false,
+        error: "Akses ditolak: Hanya Cron server atau Owner/Developer yang dapat me-refresh token.",
+      });
+    }
+
+    const force = Boolean(req.body?.force);
+    const tiktokConfigured = Boolean(
+      (process.env.TIKTOK_CLIENT_KEY || "").trim() && (process.env.TIKTOK_CLIENT_SECRET || "").trim()
+    );
+
+    const [igRes, thRes, ttRes] = await Promise.all([
+      resolveInstagramToken({ allowRefresh: true, forceRefresh: force }),
+      resolveThreadsToken({ allowRefresh: true, forceRefresh: force }),
+      getValidTikTokAccessToken(force),
+    ]);
+
+    // Ping ringan untuk memastikan token IG dan Threads benar-benar masih valid di sisi Meta
+    const igUserId = (process.env.META_IG_USER_ID || "").trim();
+    const thUserId = (process.env.META_THREADS_USER_ID || "").trim();
+    let igHealth = igRes.health;
+    let thHealth = thRes.health;
+
+    if (igRes.token && igUserId) {
+      try {
+        const ping = await fetch(
+          `${igRes.graphBase}/${encodeURIComponent(igUserId)}?fields=id&access_token=${encodeURIComponent(
+            igRes.token
+          )}`
+        );
+        if (!ping.ok) {
+          igHealth = {
+            ...igHealth,
+            status: "expired",
+            note: "Token Instagram ditolak Meta Graph API. Perlu perbarui token di Vercel.",
+          };
+        }
+      } catch {
+        // Biarkan status terakhir jika jaringan sementara bermasalah
+      }
+    }
+
+    if (thRes.token && thUserId) {
+      try {
+        const ping = await fetch(
+          `${THREADS_BASE}/${encodeURIComponent(thUserId)}?fields=id&access_token=${encodeURIComponent(
+            thRes.token
+          )}`
+        );
+        if (!ping.ok) {
+          thHealth = {
+            ...thHealth,
+            status: "expired",
+            note: "Token Threads ditolak Threads API. Perlu buat ulang token di Meta Developer.",
+          };
+        }
+      } catch {
+        // Biarkan status terakhir
+      }
+    }
+
+    const ttHealth = buildTikTokTokenHealth(ttRes.stored, tiktokConfigured);
+    return res.status(200).json({
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      tokens: {
+        instagram: igHealth,
+        threads: thHealth,
+        tiktok: ttHealth,
+      },
+    });
   }
 
   const isAuthorized = await verifyBearerToken(req);
@@ -787,14 +1384,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(200).json({ ok: true, connected: true });
   }
 
-  const accessToken = (process.env.META_IG_ACCESS_TOKEN || "").trim();
   const igUserId = (process.env.META_IG_USER_ID || "").trim();
 
   const rawLimit = Number(req.query?.limit ?? req.body?.limit ?? 12);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.round(rawLimit), 1), 24) : 12;
 
+  const igTokenPromise = resolveInstagramToken({ allowRefresh: true });
   const threadsPromise = fetchThreadsLiveData(limit);
   const tiktokPromise = fetchTikTokLiveData(limit);
+
+  const { token: accessToken, graphBase, health: igTokenHealth } = await igTokenPromise;
 
   if (!accessToken || !igUserId) {
     const [threads, tiktok] = await Promise.all([threadsPromise, tiktokPromise]);
@@ -804,6 +1403,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       message: "META_IG_ACCESS_TOKEN atau META_IG_USER_ID belum diatur di Vercel.",
       account: null,
       insightsAvailable: false,
+      tokenHealth: igTokenHealth,
       dailyInsights: [],
       posts: [],
       threads,
@@ -812,12 +1412,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   try {
-    const profileUrl = `${GRAPH_BASE}/${encodeURIComponent(
+    const profileUrl = `${graphBase}/${encodeURIComponent(
       igUserId
     )}?fields=id,username,name,followers_count,follows_count,media_count,profile_picture_url&access_token=${encodeURIComponent(
       accessToken
     )}`;
-    const mediaUrl = `${GRAPH_BASE}/${encodeURIComponent(
+    const mediaUrl = `${graphBase}/${encodeURIComponent(
       igUserId
     )}/media?fields=id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count&limit=${limit}&access_token=${encodeURIComponent(
       accessToken
@@ -826,7 +1426,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const [profileRes, mediaRes, dailyInsights, threads, tiktok] = await Promise.all([
       fetch(profileUrl),
       fetch(mediaUrl),
-      fetchDailyAccountInsights(igUserId, accessToken, 14),
+      fetchDailyAccountInsights(igUserId, accessToken, 14, graphBase),
       threadsPromise,
       tiktokPromise,
     ]);
@@ -838,6 +1438,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         error: "Gagal mengambil data profil dari Meta Graph API.",
         account: null,
         insightsAvailable: false,
+        tokenHealth: {
+          ...igTokenHealth,
+          status: "expired",
+          note: "Token Instagram ditolak Meta API. Perlu perbarui token di Vercel.",
+        },
         dailyInsights: [],
         posts: [],
         threads,
@@ -854,7 +1459,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const insightsMap = new Map<string, { views: number; reach: number; saves: number; shares: number }>();
 
     if (rawItems.length > 0) {
-      const firstInsight = await fetchMediaInsights(String(rawItems[0].id), accessToken);
+      const firstInsight = await fetchMediaInsights(String(rawItems[0].id), accessToken, graphBase);
       if (firstInsight.ok) {
         insightsAvailable = true;
         insightsMap.set(String(rawItems[0].id), firstInsight);
@@ -862,7 +1467,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         const restResults = await Promise.all(
           rest.map(async (item) => ({
             id: String(item.id),
-            data: await fetchMediaInsights(String(item.id), accessToken),
+            data: await fetchMediaInsights(String(item.id), accessToken, graphBase),
           }))
         );
         for (const r of restResults) {
@@ -908,6 +1513,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         profilePictureUrl: String(profile.profile_picture_url || ""),
       },
       insightsAvailable,
+      tokenHealth: igTokenHealth,
       dailyInsights,
       syncedAt: new Date().toISOString(),
       posts,

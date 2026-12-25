@@ -716,6 +716,50 @@ const verifyCronOrOwnerAuth = async (
   }
 };
 
+const runStudioTokenMaintenance = async (
+  req: any,
+  force = false
+): Promise<{ ok: boolean; tokens?: Record<string, any>; error?: string }> => {
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
+  const rawAuth = req.headers?.authorization || req.headers?.Authorization || "";
+  const incomingAuth = Array.isArray(rawAuth) ? rawAuth[0] : String(rawAuth);
+  const authHeader = cronSecret ? `Bearer ${cronSecret}` : incomingAuth;
+  if (!authHeader) {
+    return { ok: false, error: "Authorization tidak tersedia untuk maintenance token." };
+  }
+
+  const hostRaw = req.headers?.host || "";
+  const host = Array.isArray(hostRaw) ? hostRaw[0] : String(hostRaw).trim();
+  const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
+  const baseUrl = host
+    ? `${isLocal ? "http" : "https"}://${host}`
+    : "https://tanabrew-stok-and-invoice.vercel.app";
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(`${baseUrl}/api/meta-sync`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: authHeader,
+      },
+      body: JSON.stringify({ action: "refresh-tokens", force }),
+      signal: controller.signal,
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.ok) {
+      return { ok: false, error: json?.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, tokens: json.tokens };
+  } catch (err: any) {
+    return { ok: false, error: err?.name === "AbortError" ? "Timeout 8 detik" : "Gagal menghubungi /api/meta-sync" };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
 export default async function handler(req: any, res: any) {
   if (typeof res.setHeader === "function") {
     const originRaw = req.headers?.origin || req.headers?.Origin;
@@ -751,6 +795,17 @@ export default async function handler(req: any, res: any) {
     const queryMode = (req.query?.mode as string) || parsedUrl.searchParams.get("mode") || "";
     const queryPreview = (req.query?.preview as string) || parsedUrl.searchParams.get("preview") || "";
     const queryReport = ((req.query?.report as string) || parsedUrl.searchParams.get("report") || "daily").toLowerCase();
+    const queryTask = ((req.query?.task as string) || parsedUrl.searchParams.get("task") || "").toLowerCase();
+
+    if (queryTask === "refresh-tokens") {
+      const force = parsedUrl.searchParams.get("force") === "true" || req.query?.force === "true";
+      const tokenResult = await runStudioTokenMaintenance(req, force);
+      return sendJson(res, tokenResult.ok ? 200 : 500, {
+        success: tokenResult.ok,
+        task: "refresh-tokens",
+        ...tokenResult,
+      });
+    }
 
     const isTestMode = queryTest === "true" || queryMode === "test";
 
@@ -1851,6 +1906,41 @@ Developer: Danial Gobel.
       provider: (r as any).provider,
     })),
   };
+
+  // 6B. Maintenance Auto-Refresh Token Tanabrew Studio (Threads, Instagram, TikTok) pada cron harian terjadwal
+  if (!queryPreview && !isTestMode) {
+    const tokenMaint = await runStudioTokenMaintenance(req, false);
+    results.tasks.studioTokens = tokenMaint;
+
+    // Jika ada token yang akan habis (<=10 hari) atau expired, catat peringatan ke activity_logs
+    if (tokenMaint.ok && tokenMaint.tokens) {
+      const warnings = Object.entries(tokenMaint.tokens)
+        .filter(([, v]: [string, any]) => v && (v.status === "expiring_soon" || v.status === "expired"))
+        .map(([k, v]: [string, any]) => `${k.toUpperCase()} (${v.status === "expired" ? "expired" : `sisa ${v.daysLeft ?? 0} hari`})`);
+
+      if (warnings.length > 0) {
+        try {
+          const adminApp = await getFirebaseAdmin();
+          if (adminApp) {
+            const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
+            await getFirestore(adminApp).collection("activity_logs").add({
+              action: "STUDIO_TOKEN_ALERT",
+              description: `Peringatan token Tanabrew Studio: ${warnings.join(", ")}. Cek di Studio > Pengaturan.`,
+              target_type: "system",
+              target_id: "studio_tokens",
+              target_name: "Token Media Sosial Studio",
+              user_id: "system",
+              user_name: "Sistem Otomatis",
+              user_role: "system",
+              created_at: FieldValue.serverTimestamp(),
+            });
+          }
+        } catch {
+          // Abaikan jika log gagal
+        }
+      }
+    }
+  }
 
   // 7. Catat Log ke Firestore jika memungkinkan
   try {

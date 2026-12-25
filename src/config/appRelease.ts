@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.22.0",
-  versionLabel: "v3.22.0",
+  version: "3.22.1",
+  versionLabel: "v3.22.1",
   releaseDate: "25 Desember 2026",
-  title: "Tanabrew Studio UI Polish: Tab Mobile Utuh, Kartu 3 Akun Besar & Kartu Threads Asli 1:1 (Tahap 4)",
-  subtitle: "Memperbaiki tab platform mobile yang sempat terpotong, memperbesar kartu profil Instagram/Threads/TikTok agar mudah dibaca di HP & desktop, dan merombak kartu postingan Threads bergaya native 1:1 yang ringan",
+  title: "Auto-Refresh Token Studio & Full Backup/Restore 16 Koleksi (Tahap 5)",
+  subtitle: "Menambahkan mesin auto-refresh server-side untuk token Threads, Instagram, dan TikTok lewat cron harian, status token di Pengaturan Studio, serta Backup & Restore penuh 16 koleksi dengan preservasi Timestamp",
   highlights: [
     {
-      title: "Tab Platform Mobile & Desktop Utuh Tanpa Terpotong",
-      desc: "Tab Semua, Instagram, Threads, dan TikTok kini tampil penuh dengan ikon lebih jelas serta target sentuh lega 44px sehingga tidak lagi terpotong menjadi Se..., I..., THR..., atau Tik... di layar HP.",
-      badge: "Perbaikan",
+      title: "Auto-Refresh Server-Side Token Threads, Instagram & TikTok",
+      desc: "Token Threads (th_refresh_token), Instagram Login, dan TikTok kini dipantau dan diperpanjang otomatis di server lewat koleksi privat studio_private_tokens dan cron harian tanpa menambah file API Vercel.",
+      badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
     {
-      title: "Kartu Profil 3 Akun Lebih Besar & Interaktif (Desktop & HP)",
-      desc: "Kartu akun Instagram, Threads, dan TikTok kini menggunakan grid lega dengan foto profil besar, lencana platform, handle @username tegas, serta 3 metrik utama yang dapat diklik langsung untuk menyaring platform.",
-      badge: "Peningkatan",
+      title: "Panel Status Masa Berlaku Token di Pengaturan Studio",
+      desc: "Owner dan Developer kini dapat melihat status auto-refresh, estimasi sisa masa berlaku token 3 platform, dan menjalankan tombol Cek & Refresh Token langsung dari Tanabrew Studio > Pengaturan.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
     },
     {
-      title: "Kartu Utas Threads Gaya Asli 1:1 Tanpa Beban Iframe",
-      desc: "Tampilan kartu Threads di Dashboard, Performa, Arsip, dan Modal Detail kini menyerupai utas asli: latar putih bersih, avatar asli, garis utas vertikal, waktu relatif, teks di atas, media membulat di bawah, dan baris ikon interaksi.",
-      badge: "Baru",
+      title: "Upgrade Full Backup & Restore v2 (16 Koleksi + Timestamp Utuh)",
+      desc: "Developer Center kini mencadangkan seluruh 7 koleksi operasional inti dan 9 koleksi Tanabrew Studio, memulihkan secara batch sambil menjaga tipe Firestore Timestamp asli, serta mengecualikan koleksi rahasia server.",
+      badge: "Peningkatan",
       badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.22.0",
+    versionLabel: "v3.22.0",
+    releaseDate: "25 Desember 2026",
+    title: "Tanabrew Studio UI Polish: Tab Mobile Utuh, Kartu 3 Akun Besar & Kartu Threads Asli 1:1 (Tahap 4)",
+    subtitle: "Memperbaiki tab platform mobile yang sempat terpotong, memperbesar kartu profil Instagram/Threads/TikTok agar mudah dibaca di HP & desktop, dan merombak kartu postingan Threads bergaya native 1:1 yang ringan",
+    highlights: [
+      {
+        title: "Tab Platform Mobile & Desktop Utuh Tanpa Terpotong",
+        desc: "Tab Semua, Instagram, Threads, dan TikTok kini tampil penuh dengan ikon lebih jelas serta target sentuh lega 44px sehingga tidak lagi terpotong menjadi Se..., I..., THR..., atau Tik... di layar HP.",
+        badge: "Perbaikan",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+      {
+        title: "Kartu Profil 3 Akun Lebih Besar & Interaktif (Desktop & HP)",
+        desc: "Kartu akun Instagram, Threads, dan TikTok kini menggunakan grid lega dengan foto profil besar, lencana platform, handle @username tegas, serta 3 metrik utama yang dapat diklik langsung untuk menyaring platform.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      },
+      {
+        title: "Kartu Utas Threads Gaya Asli 1:1 Tanpa Beban Iframe",
+        desc: "Tampilan kartu Threads di Dashboard, Performa, Arsip, dan Modal Detail kini menyerupai utas asli: latar putih bersih, avatar asli, garis utas vertikal, waktu relatif, teks di atas, media membulat di bawah, dan baris ikon interaksi.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+      },
+    ],
+  },
   {
     version: "3.21.3",
     versionLabel: "v3.21.3",

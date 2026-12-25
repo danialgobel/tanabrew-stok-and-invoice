@@ -4,6 +4,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
+import { isOwnerRole } from "@/lib/roleUtils";
 import {
   cleanupDuplicatePerformance,
   createContentVariant,
@@ -149,6 +150,7 @@ const ContentPlanner = () => {
   const [metaPostLimit, setMetaPostLimit] = useState<12 | 24>(12);
   const [selectedMetaPost, setSelectedMetaPost] = useState<MetaLivePost | null>(null);
   const [syncProgress, setSyncProgress] = useState<number | null>(null);
+  const [refreshingTokens, setRefreshingTokens] = useState(false);
   const exchangedTikTokCodeRef = useRef<string | null>(null);
 
   const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24) => {
@@ -165,6 +167,7 @@ const ContentPlanner = () => {
           connected: true,
           account: data.account || null,
           insightsAvailable: Boolean(data.insightsAvailable),
+          tokenHealth: data.tokenHealth || null,
           dailyInsights: Array.isArray(data.dailyInsights) ? data.dailyInsights : [],
           posts: Array.isArray(data.posts) ? data.posts : [],
         });
@@ -175,6 +178,7 @@ const ContentPlanner = () => {
           error: data?.error || data?.message,
           account: null,
           insightsAvailable: false,
+          tokenHealth: data?.tokenHealth || null,
           dailyInsights: [],
           posts: [],
         });
@@ -187,6 +191,7 @@ const ContentPlanner = () => {
           connected: true,
           account: th.account || null,
           insightsAvailable: Boolean(th.insightsAvailable),
+          tokenHealth: th.tokenHealth || null,
           dailyInsights: Array.isArray(th.dailyInsights) ? th.dailyInsights : [],
           posts: Array.isArray(th.posts) ? th.posts : [],
         });
@@ -197,6 +202,7 @@ const ContentPlanner = () => {
           error: th?.error,
           account: null,
           insightsAvailable: false,
+          tokenHealth: th?.tokenHealth || null,
           dailyInsights: [],
           posts: [],
         });
@@ -210,6 +216,7 @@ const ContentPlanner = () => {
           authUrl: typeof tt.authUrl === "string" ? tt.authUrl : "",
           account: tt.account || null,
           insightsAvailable: Boolean(tt.insightsAvailable),
+          tokenHealth: tt.tokenHealth || null,
           dailyInsights: Array.isArray(tt.dailyInsights) ? tt.dailyInsights : [],
           posts: Array.isArray(tt.posts) ? tt.posts : [],
         });
@@ -221,6 +228,7 @@ const ContentPlanner = () => {
           error: tt?.error,
           account: null,
           insightsAvailable: false,
+          tokenHealth: tt?.tokenHealth || null,
           dailyInsights: [],
           posts: [],
         });
@@ -773,6 +781,36 @@ const ContentPlanner = () => {
     }
   };
 
+  const handleRefreshTokens = async () => {
+    setRefreshingTokens(true);
+    try {
+      const res = await studioAuthFetch("/api/meta-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "refresh-tokens", force: true }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || `HTTP ${res.status}`);
+      }
+      const igStatus = json.tokens?.instagram?.status || "-";
+      const thStatus = json.tokens?.threads?.status || "-";
+      const ttStatus = json.tokens?.tiktok?.status || "-";
+      notify(
+        "Status token diperbarui",
+        `IG: ${igStatus} · Threads: ${thStatus} · TikTok: ${ttStatus}`
+      );
+      await fetchMetaLive();
+    } catch (err) {
+      notify(
+        "Gagal mengecek token",
+        err instanceof Error ? err.message : "Terjadi kendala saat menghubungi server."
+      );
+    } finally {
+      setRefreshingTokens(false);
+    }
+  };
+
   const handleCleanupDuplicates = async () => {
     try {
       const removed = await cleanupDuplicatePerformance(performance, actor);
@@ -1024,11 +1062,14 @@ const ContentPlanner = () => {
               threadsLive={threadsLive}
               tiktokLive={tiktokLive}
               postLimit={metaPostLimit}
+              canManageTokens={isOwnerRole(userProfile?.role, currentUser?.email)}
+              refreshingTokens={refreshingTokens}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
                 void fetchMetaLive(nextLimit);
               }}
               onRefreshMeta={() => void fetchMetaLive()}
+              onRefreshTokens={handleRefreshTokens}
               onSavePillars={handleSavePillars}
               onCreateCampaign={handleCreateCampaign}
               onDeleteCampaign={handleDeleteCampaign}
