@@ -10,6 +10,7 @@ Setiap developer dan AI Coding Agent wajib mematuhi panduan ini untuk mencegah k
   - Media Sosial Studio & Token Refresh: `api/meta-sync.ts` (`GET`, `action=tiktok-exchange`, `action=refresh-tokens`).
   - AI Studio: `api/studio-ai.ts`.
   - Cron & Laporan Harian: `api/cron-dispatcher.ts` (wajib `CRON_SECRET` atau token Owner/Dev).
+* Jika sebuah endpoint di `api/` sudah terlalu panjang dan perlu dipecah secara modular (misal `cron-dispatcher.ts` atau `meta-sync.ts`), letakkan modul helper-nya **di luar direktori `api/`** (misalnya di `server-lib/`) lalu impor dari file `api/*.ts`, agar Vercel tidak menghitung file helper tersebut sebagai Serverless Function baru.
 
 ### 2. Autentikasi & Proteksi Keamanan Server
 * **Dilarang keras** menaruh secret fallback hardcoded di kode (`api/` maupun `whatsapp-service/`).
