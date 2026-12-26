@@ -17,33 +17,67 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { PLATFORM_META } from "@/types/studio";
+import {
+  PLATFORM_META,
+  STUDIO_FUNNEL_META,
+  STUDIO_FUNNEL_ORDER,
+  type StudioFunnel,
+  type StudioPostNote,
+} from "@/types/studio";
 import { calculateEngagementRate, copyStudioText } from "@/lib/studioService";
+import {
+  computePostVerdict,
+  getPostNoteKey,
+  resolvePostFunnel,
+} from "@/lib/studioStrategy";
 import { triggerHaptic } from "@/lib/haptics";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { formatDurationSec, ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
 
 interface StudioPostDetailModalProps {
   post: MetaLivePost | null;
+  platformPeers?: MetaLivePost[];
+  postNotes?: Record<string, StudioPostNote>;
   alreadySaved?: boolean;
   threadsUsername?: string;
   threadsAvatarUrl?: string;
   onClose: () => void;
   onSaveToPerformance?: (post: MetaLivePost) => Promise<void>;
+  onSavePostNote?: (
+    noteKey: string,
+    payload: { platform: "instagram" | "threads" | "tiktok" | "facebook"; funnelOverride?: StudioFunnel | ""; learningNote: string }
+  ) => Promise<void>;
+  onCreateSequelIdea?: (post: MetaLivePost, funnel: StudioFunnel) => Promise<void>;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 
 export const StudioPostDetailModal = ({
   post,
+  platformPeers = [],
+  postNotes = {},
   alreadySaved = false,
   threadsUsername = "tanabrew.tm",
   threadsAvatarUrl = "",
   onClose,
   onSaveToPerformance,
+  onSavePostNote,
+  onCreateSequelIdea,
 }: StudioPostDetailModalProps) => {
   const [saving, setSaving] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [creatingSequel, setCreatingSequel] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [draftLearning, setDraftLearning] = useState("");
+  const [draftFunnelOverride, setDraftFunnelOverride] = useState<StudioFunnel | "">("");
+
+  useEffect(() => {
+    if (!post) return;
+    const key = getPostNoteKey(post.platform || "instagram", post.id);
+    const existing = postNotes[key];
+    setDraftLearning(existing?.learningNote || "");
+    setDraftFunnelOverride(existing?.funnelOverride || "");
+  }, [post, postNotes]);
 
   const handleCopy = async (key: string, value: string) => {
     const ok = await copyStudioText(value);
@@ -69,6 +103,13 @@ export const StudioPostDetailModal = ({
   const plat = post.platform || "instagram";
   const isThreads = plat === "threads";
   const isTikTok = plat === "tiktok";
+  const noteKey = getPostNoteKey(plat, post.id);
+  const verdictInfo = computePostVerdict(
+    post,
+    platformPeers.length > 0 ? platformPeers : [post]
+  );
+  const resolvedFunnel = resolvePostFunnel(post, postNotes);
+  const activeFunnel: StudioFunnel = draftFunnelOverride || resolvedFunnel.funnel;
   const er = calculateEngagementRate({
     reach: isThreads || isTikTok ? 0 : post.reach,
     views: post.views,
@@ -219,6 +260,107 @@ export const StudioPostDetailModal = ({
           <span className="font-black tabular-nums text-[#F6F3EB]">
             {er === null ? "-" : `${er}%`}
           </span>
+        </div>
+
+        {/* Status Otomatis + Koreksi Tujuan 1-Klik + Catatan Belajar */}
+        <div className="rounded-[4px] border-2 border-[#161614] bg-[#FFFFFF] p-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black text-[#161614]">Status Otomatis Performa</span>
+            <span
+              className="ts-tag text-[11px] font-black"
+              style={{ backgroundColor: verdictInfo.bg }}
+            >
+              {verdictInfo.label}
+            </span>
+          </div>
+          <p className="text-xs text-[#161614] leading-relaxed">{verdictInfo.reason}</p>
+
+          {onSavePostNote && (
+            <>
+              <div className="border-t border-[#161614]/15 pt-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-black text-[#161614]">
+                    Tujuan Konten ({draftFunnelOverride || resolvedFunnel.isManual ? "Dikoreksi" : "Otomatis"})
+                  </span>
+                  <span className="text-[#52524C]">Klik jika ingin koreksi</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {STUDIO_FUNNEL_ORDER.map((fKey) => {
+                    const meta = STUDIO_FUNNEL_META[fKey];
+                    const selected = activeFunnel === fKey;
+                    return (
+                      <button
+                        key={fKey}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(8);
+                          setDraftFunnelOverride(fKey);
+                        }}
+                        style={{ backgroundColor: selected ? meta.bg : "#FFFFFF" }}
+                        className="ts-btn min-h-[38px] px-2 text-xs font-bold cursor-pointer"
+                      >
+                        {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-[#161614] block">
+                  Catatan Belajar (Ikut dibaca Audit AI)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={600}
+                  value={draftLearning}
+                  onChange={(e) => setDraftLearning(e.target.value)}
+                  placeholder="Misal: Pertanyaan terbuka soal green beans mancing banyak balasan roaster & pemilik kafe."
+                  className="ts-input w-full p-2 text-xs"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  {verdictInfo.verdict === "unggulan" && onCreateSequelIdea ? (
+                    <button
+                      type="button"
+                      disabled={creatingSequel}
+                      onClick={async () => {
+                        setCreatingSequel(true);
+                        try {
+                          await onCreateSequelIdea(post, activeFunnel);
+                        } finally {
+                          setCreatingSequel(false);
+                        }
+                      }}
+                      className="ts-btn min-h-[38px] px-3 text-xs font-black bg-[#F6D658] cursor-pointer disabled:opacity-60"
+                    >
+                      {creatingSequel ? "Menyimpan..." : "+ Jadikan Ide Sekuel"}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="button"
+                    disabled={savingNote}
+                    onClick={async () => {
+                      setSavingNote(true);
+                      try {
+                        await onSavePostNote(noteKey, {
+                          platform: plat,
+                          funnelOverride: draftFunnelOverride,
+                          learningNote: draftLearning,
+                        });
+                      } finally {
+                        setSavingNote(false);
+                      }
+                    }}
+                    className="ts-btn ts-btn-primary min-h-[38px] px-3 text-xs cursor-pointer disabled:opacity-60"
+                  >
+                    {savingNote ? "Menyimpan..." : "Simpan Catatan"}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Caption untuk Instagram / TikTok (tanpa nested scroll) */}

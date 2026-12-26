@@ -6,6 +6,33 @@ export type StudioSection =
 
 export type StudioPlatform = "instagram" | "tiktok" | "threads" | "facebook";
 
+export type StudioFunnel = "engagement" | "authority" | "sales";
+
+export interface StudioWeeklyTarget {
+  engagement: number;
+  authority: number;
+  sales: number;
+}
+
+export interface StudioAiBrainConfig {
+  brandIdentity: string;
+  targetAudience: string;
+  forbiddenPhrases: string[];
+  styleExamples: string;
+  weeklyTarget: StudioWeeklyTarget;
+  updatedAt?: unknown;
+  updatedBy?: string;
+}
+
+export interface StudioPostNote {
+  id: string;
+  platform: StudioPlatform;
+  funnelOverride?: StudioFunnel | "";
+  learningNote: string;
+  updatedAt?: unknown;
+  updatedBy?: string;
+}
+
 export type StudioRoleKey = "lead" | "planner" | "creator" | "editor" | "publisher";
 
 export interface StudioRoleEntry {
@@ -71,6 +98,7 @@ export interface StudioIdea {
   description: string;
   pillarId: string;
   pillarName: string;
+  funnel?: StudioFunnel;
   mainIdea: string;
   referenceNote?: string;
   referenceImageUrl?: string;
@@ -123,7 +151,10 @@ export interface StudioCreativeBrief {
   mainIdea: string;
   keyMessage: string;
   contentAngle: string;
+  targetDuration?: string;
   hook: string;
+  tension?: string;
+  payoff?: string;
   storyline: string;
   visualDirection: string;
   callToAction: string;
@@ -139,6 +170,7 @@ export interface StudioContent {
   campaignName: string;
   pillarId: string;
   pillarName: string;
+  funnel?: StudioFunnel;
   objective: string;
   targetAudience: string;
   priority: PriorityLevel;
@@ -359,10 +391,70 @@ export const EMPTY_BRIEF: StudioCreativeBrief = {
   mainIdea: "",
   keyMessage: "",
   contentAngle: "",
+  targetDuration: "",
   hook: "",
+  tension: "",
+  payoff: "",
   storyline: "",
   visualDirection: "",
   callToAction: "",
   referenceLinks: [],
   notes: "",
+};
+
+export const STUDIO_FUNNEL_ORDER: StudioFunnel[] = [
+  "engagement",
+  "authority",
+  "sales",
+];
+
+export const STUDIO_FUNNEL_META: Record<
+  StudioFunnel,
+  { label: string; fullLabel: string; shortDesc: string; bg: string; soft: string }
+> = {
+  engagement: {
+    label: "Jangkauan",
+    fullLabel: "Jangkauan (Engagement)",
+    shortDesc: "Cari views, obrolan & interaksi",
+    bg: "#A5E8F5",
+    soft: "#E4F8FC",
+  },
+  authority: {
+    label: "Kepercayaan",
+    fullLabel: "Kepercayaan (Authority)",
+    shortDesc: "Edukasi, bukti kualitas & save",
+    bg: "#F6D658",
+    soft: "#FEF8DC",
+  },
+  sales: {
+    label: "Jualan",
+    fullLabel: "Jualan (Sales)",
+    shortDesc: "Arahkan ke order, WA & promo",
+    bg: "#F4B6C2",
+    soft: "#FCE8EC",
+  },
+};
+
+export const DEFAULT_STUDIO_AI_BRAIN: StudioAiBrainConfig = {
+  brandIdentity:
+    "Roastery kopi spesialti Jogja & Lombok. Ngobrol santai, spesifik soal proses sangrai, profil rasa, dan keseharian bar, tidak pakai bahasa iklan kaku.",
+  targetAudience:
+    "B2B: Pemilik kafe & head bar yang butuh pasokan biji konsisten dan harga masuk akal. B2C: Penikmat kopi & home brewer yang ingin seduh enak tanpa bingung teknis.",
+  forbiddenPhrases: [
+    "Tahukah kamu",
+    "Pernahkah kamu",
+    "Di balik secangkir",
+    "Yuk, simak",
+    "Bukan sekadar",
+    "Hadirkan pengalaman",
+    "Temukan sensasi",
+    "Jangan lewatkan",
+  ],
+  styleExamples:
+    '"Ternyata beda metode pengolahan, bisa beda juga pengalaman rasanya..." / "Siapapun kasitau dong coffeeshop di Jogja yang nyaman buat rapat"',
+  weeklyTarget: {
+    engagement: 2,
+    authority: 2,
+    sales: 1,
+  },
 };

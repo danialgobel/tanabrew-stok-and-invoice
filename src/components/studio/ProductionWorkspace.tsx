@@ -17,6 +17,8 @@ import {
   CONTENT_STATUS_ORDER,
   PLATFORM_FORMATS,
   PLATFORM_META,
+  STUDIO_FUNNEL_META,
+  STUDIO_FUNNEL_ORDER,
   type ContentAssetLink,
   type ContentComment,
   type ContentPillar,
@@ -26,6 +28,7 @@ import {
   type StudioCampaign,
   type StudioChecklistItem,
   type StudioContent,
+  type StudioFunnel,
   type StudioMember,
   type StudioPlatform,
 } from "@/types/studio";
@@ -166,6 +169,7 @@ export const ProductionWorkspace = ({
 
   // Draft brief state agar nyaman diketik tanpa spam write Firestore
   const [draftTitle, setDraftTitle] = useState("");
+  const [draftFunnel, setDraftFunnel] = useState<StudioFunnel | "">("");
   const [draftObjective, setDraftObjective] = useState("");
   const [draftAudience, setDraftAudience] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
@@ -175,7 +179,10 @@ export const ProductionWorkspace = ({
   const [draftBrief, setDraftBrief] = useState({
     mainIdea: "",
     keyMessage: "",
+    targetDuration: "",
     hook: "",
+    tension: "",
+    payoff: "",
     storyline: "",
     visualDirection: "",
     callToAction: "",
@@ -186,6 +193,7 @@ export const ProductionWorkspace = ({
   useEffect(() => {
     if (!selected) return;
     setDraftTitle(selected.title);
+    setDraftFunnel(selected.funnel || "");
     setDraftObjective(selected.objective || "");
     setDraftAudience(selected.targetAudience || "");
     setDraftDeadline(selected.productionDeadline || "");
@@ -195,7 +203,10 @@ export const ProductionWorkspace = ({
     setDraftBrief({
       mainIdea: selected.brief.mainIdea || "",
       keyMessage: selected.brief.keyMessage || "",
+      targetDuration: selected.brief.targetDuration || "",
       hook: selected.brief.hook || "",
+      tension: selected.brief.tension || "",
+      payoff: selected.brief.payoff || "",
       storyline: selected.brief.storyline || "",
       visualDirection: selected.brief.visualDirection || "",
       callToAction: selected.brief.callToAction || "",
@@ -203,6 +214,42 @@ export const ProductionWorkspace = ({
       notes: selected.brief.notes || "",
     });
   }, [selected]);
+
+  const isBriefDirty = useMemo(() => {
+    if (!selected) return false;
+    return (
+      draftTitle !== selected.title ||
+      draftFunnel !== (selected.funnel || "") ||
+      draftDeadline !== (selected.productionDeadline || "") ||
+      draftPillarId !== (selected.pillarId || "") ||
+      draftCampaignId !== (selected.campaignId || "") ||
+      draftPriority !== (selected.priority || "Sedang") ||
+      draftObjective !== (selected.objective || "") ||
+      draftAudience !== (selected.targetAudience || "") ||
+      draftBrief.targetDuration !== (selected.brief.targetDuration || "") ||
+      draftBrief.hook !== (selected.brief.hook || "") ||
+      draftBrief.tension !== (selected.brief.tension || "") ||
+      draftBrief.payoff !== (selected.brief.payoff || "") ||
+      draftBrief.callToAction !== (selected.brief.callToAction || "") ||
+      draftBrief.mainIdea !== (selected.brief.mainIdea || "") ||
+      draftBrief.keyMessage !== (selected.brief.keyMessage || "") ||
+      draftBrief.storyline !== (selected.brief.storyline || "") ||
+      draftBrief.visualDirection !== (selected.brief.visualDirection || "") ||
+      draftBrief.referenceLinksText !== (selected.brief.referenceLinks || []).join("\n") ||
+      draftBrief.notes !== (selected.brief.notes || "")
+    );
+  }, [
+    selected,
+    draftTitle,
+    draftFunnel,
+    draftDeadline,
+    draftPillarId,
+    draftCampaignId,
+    draftPriority,
+    draftObjective,
+    draftAudience,
+    draftBrief,
+  ]);
 
   useEffect(() => {
     if (!selected) {
@@ -513,12 +560,16 @@ export const ProductionWorkspace = ({
         pillarName: pillar?.name || "",
         campaignId: campaign?.id || "",
         campaignName: campaign?.name || "",
+        funnel: draftFunnel || undefined,
         priority: draftPriority,
         brief: {
           mainIdea: draftBrief.mainIdea,
           keyMessage: draftBrief.keyMessage,
           contentAngle: selected.brief.contentAngle || "",
+          targetDuration: draftBrief.targetDuration,
           hook: draftBrief.hook,
+          tension: draftBrief.tension,
+          payoff: draftBrief.payoff,
           storyline: draftBrief.storyline,
           visualDirection: draftBrief.visualDirection,
           callToAction: draftBrief.callToAction,
@@ -747,7 +798,10 @@ export const ProductionWorkspace = ({
                       "workspace-brief",
                       formatStudioBriefText({
                         title: draftTitle || selected.title,
+                        targetDuration: draftBrief.targetDuration,
                         hook: draftBrief.hook,
+                        tension: draftBrief.tension,
+                        payoff: draftBrief.payoff,
                         mainIdea: draftBrief.mainIdea,
                         keyMessage: draftBrief.keyMessage,
                         storyline: draftBrief.storyline,
@@ -791,18 +845,97 @@ export const ProductionWorkspace = ({
               </label>
             </div>
 
+            {/* Tujuan Konten & Target Durasi */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <span className="text-xs font-black block">Tujuan Konten</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {STUDIO_FUNNEL_ORDER.map((fKey) => {
+                    const meta = STUDIO_FUNNEL_META[fKey];
+                    const active = draftFunnel === fKey;
+                    return (
+                      <button
+                        key={fKey}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(8);
+                          setDraftFunnel(active ? "" : fKey);
+                        }}
+                        style={{ backgroundColor: active ? meta.bg : "#FFFFFF" }}
+                        className="ts-btn min-h-[38px] px-2 text-xs font-bold cursor-pointer"
+                      >
+                        {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-black block">Target Durasi / Bentuk (Opsional)</span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {["15-30 dtk", "30-60 dtk", "Carousel", "Utas Teks"].map((dur) => {
+                    const active = draftBrief.targetDuration === dur;
+                    return (
+                      <button
+                        key={dur}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(8);
+                          setDraftBrief((b) => ({ ...b, targetDuration: active ? "" : dur }));
+                        }}
+                        className={`ts-btn min-h-[38px] px-1.5 text-[11px] font-bold cursor-pointer ${
+                          active ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+                        }`}
+                      >
+                        {dur}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 4 Langkah Naskah Opsional */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <label className="space-y-1 text-xs font-black">
-                <span>Ide Utama</span>
-                <textarea rows={2} className="ts-input" value={draftBrief.mainIdea} onChange={(e) => setDraftBrief((b) => ({ ...b, mainIdea: e.target.value }))} placeholder="Inti konten yang mau disampaikan..." />
+                <span>1. Pembuka (3 Detik Awal) · Opsional</span>
+                <textarea
+                  rows={2}
+                  className="ts-input"
+                  value={draftBrief.hook}
+                  onChange={(e) => setDraftBrief((b) => ({ ...b, hook: e.target.value }))}
+                  placeholder="Kalimat atau visual penghenti scroll..."
+                />
               </label>
               <label className="space-y-1 text-xs font-black">
-                <span>Hook (3 Detik Pertama)</span>
-                <textarea rows={2} className="ts-input" value={draftBrief.hook} onChange={(e) => setDraftBrief((b) => ({ ...b, hook: e.target.value }))} placeholder="Kalimat/visual pembuka biar orang berhenti scroll..." />
+                <span>2. Pancingan Masalah · Opsional</span>
+                <textarea
+                  rows={2}
+                  className="ts-input"
+                  value={draftBrief.tension}
+                  onChange={(e) => setDraftBrief((b) => ({ ...b, tension: e.target.value }))}
+                  placeholder="Kenapa penonton harus lanjut menyimak..."
+                />
               </label>
-              <label className="space-y-1 text-xs font-black md:col-span-2">
-                <span>Alur Cerita (Storyline)</span>
-                <textarea rows={2} className="ts-input" value={draftBrief.storyline} onChange={(e) => setDraftBrief((b) => ({ ...b, storyline: e.target.value }))} placeholder="Urutan adegan singkat..." />
+              <label className="space-y-1 text-xs font-black">
+                <span>3. Isi Utama · Opsional</span>
+                <textarea
+                  rows={2}
+                  className="ts-input"
+                  value={draftBrief.payoff}
+                  onChange={(e) => setDraftBrief((b) => ({ ...b, payoff: e.target.value }))}
+                  placeholder="Solusi, demo sangrai/seduh, atau cerita inti..."
+                />
+              </label>
+              <label className="space-y-1 text-xs font-black">
+                <span>4. Ajakan + Alasan · Opsional</span>
+                <textarea
+                  rows={2}
+                  className="ts-input"
+                  value={draftBrief.callToAction}
+                  onChange={(e) => setDraftBrief((b) => ({ ...b, callToAction: e.target.value }))}
+                  placeholder="Ajak simpan/komen/WA sambil sebut manfaatnya..."
+                />
               </label>
             </div>
 
@@ -863,8 +996,12 @@ export const ProductionWorkspace = ({
                     <input className="ts-input" value={draftBrief.visualDirection} onChange={(e) => setDraftBrief((b) => ({ ...b, visualDirection: e.target.value }))} />
                   </label>
                   <label className="space-y-1 text-xs font-black">
-                    <span>Ajakan (CTA)</span>
-                    <input className="ts-input" value={draftBrief.callToAction} onChange={(e) => setDraftBrief((b) => ({ ...b, callToAction: e.target.value }))} />
+                    <span>Ide Utama</span>
+                    <input className="ts-input" value={draftBrief.mainIdea} onChange={(e) => setDraftBrief((b) => ({ ...b, mainIdea: e.target.value }))} />
+                  </label>
+                  <label className="space-y-1 text-xs font-black">
+                    <span>Alur Visual / Storyline</span>
+                    <input className="ts-input" value={draftBrief.storyline} onChange={(e) => setDraftBrief((b) => ({ ...b, storyline: e.target.value }))} />
                   </label>
                   <label className="space-y-1 text-xs font-black">
                     <span>Link Referensi (satu per baris)</span>
@@ -878,9 +1015,20 @@ export const ProductionWorkspace = ({
               )}
             </div>
 
-            <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs cursor-pointer">
-              Simpan Brief
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              {isBriefDirty ? (
+                <span className="text-xs font-black text-[#9A5B00]">
+                  ● Ada perubahan belum disimpan
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-[#52524C]">
+                  Semua perubahan tersimpan
+                </span>
+              )}
+              <button type="submit" className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs cursor-pointer">
+                Simpan Brief
+              </button>
+            </div>
           </form>
 
           {/* Pembagian Tugas Tim langsung di bawah Brief */}

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Eye, Lightbulb, Plus, RotateCcw } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
+  DEFAULT_STUDIO_AI_BRAIN,
   PLATFORM_META,
   type ContentPillar,
   type ContentStatus,
@@ -10,10 +11,14 @@ import {
   type StudioIdea,
   type StudioMember,
   type StudioPlatform,
+  type StudioPostNote,
+  type StudioWeeklyTarget,
 } from "@/types/studio";
 import { calculateEngagementRate, formatStudioDate } from "@/lib/studioService";
+import { computeWeeklyFunnelSummary } from "@/lib/studioStrategy";
 import { PlatformTag, StatusTag } from "./StudioBadges";
 import type { MetaLivePost } from "./StudioMetaLiveCard";
+import { StudioWeeklyMeterStrip } from "./StudioWeeklyMeterStrip";
 import { TabPillGlide } from "./StudioMotion";
 
 interface StudioCalendarProps {
@@ -25,6 +30,8 @@ interface StudioCalendarProps {
   metaPosts: MetaLivePost[];
   threadsPosts: MetaLivePost[];
   tiktokPosts: MetaLivePost[];
+  postNotes?: Record<string, StudioPostNote>;
+  weeklyTarget?: StudioWeeklyTarget;
   onOpenContent: (contentId: string) => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
   onCreateContent: (presetDeadline: string) => void;
@@ -80,6 +87,8 @@ export const StudioCalendar = ({
   metaPosts,
   threadsPosts,
   tiktokPosts,
+  postNotes = {},
+  weeklyTarget = DEFAULT_STUDIO_AI_BRAIN.weeklyTarget,
   onOpenContent,
   onSelectMetaPost,
   onCreateContent,
@@ -353,8 +362,27 @@ export const StudioCalendar = ({
     );
   }, [contents, variants]);
 
+  const weeklySummary = useMemo(
+    () =>
+      computeWeeklyFunnelSummary({
+        contents,
+        variants,
+        livePosts: [
+          ...metaPosts.map((p) => ({ ...p, platform: "instagram" as const })),
+          ...threadsPosts.map((p) => ({ ...p, platform: "threads" as const })),
+          ...tiktokPosts.map((p) => ({ ...p, platform: "tiktok" as const })),
+        ],
+        postNotes,
+        weeklyTarget,
+        referenceDate: anchor,
+      }),
+    [contents, variants, metaPosts, threadsPosts, tiktokPosts, postNotes, weeklyTarget, anchor]
+  );
+
   return (
     <div className="space-y-4">
+      <StudioWeeklyMeterStrip summary={weeklySummary} />
+
       {/* Toolbar */}
       <div className="ts-card p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

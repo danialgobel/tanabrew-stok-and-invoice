@@ -119,6 +119,38 @@ const TANABREW_VOICE_RULES = [
   "DILARANG pakai karakter em dash dan hindari deretan emoji berlebihan.",
 ].join("\n");
 
+const FUNNEL_LABELS: Record<string, string> = {
+  engagement: "Jangkauan (Engagement: pancing obrolan, share, dan views organik)",
+  authority: "Kepercayaan (Authority: edukasi, bukti kualitas, dan save/follow)",
+  sales: "Jualan (Sales: arahkan ke order, pricelist, WA, atau promo)",
+};
+
+const buildAiBrainRules = (rawBrandContext: any): string => {
+  const brain = rawBrandContext?.aiBrain;
+  if (!brain || typeof brain !== "object") return TANABREW_VOICE_RULES;
+
+  const lines: string[] = [];
+  const identity = String(brain.brandIdentity || "").trim().slice(0, 500);
+  const audience = String(brain.targetAudience || "").trim().slice(0, 500);
+  const examples = String(brain.styleExamples || "").trim().slice(0, 500);
+  const forbidden = Array.isArray(brain.forbiddenPhrases)
+    ? brain.forbiddenPhrases
+        .map((x: unknown) => String(x || "").trim().slice(0, 60))
+        .filter(Boolean)
+        .slice(0, 30)
+    : [];
+
+  if (identity) lines.push(`Karakter & Nilai Brand Tanabrew: ${identity}`);
+  if (audience) lines.push(`Target Pembeli Utama: ${audience}`);
+  if (forbidden.length > 0) {
+    lines.push(`DILARANG KERAS memakai kata/frasa klise ini: ${forbidden.map((f: string) => `'${f}'`).join(", ")}.`);
+  }
+  if (examples) lines.push(`Contoh gaya kalimat yang disukai tim (tiru ritmenya): ${examples}`);
+  lines.push("DILARANG pakai karakter em dash dan hindari deretan emoji berlebihan.");
+
+  return lines.length > 1 ? lines.join("\n") : TANABREW_VOICE_RULES;
+};
+
 const buildBrandContextBlock = (raw: any): string => {
   if (!raw || typeof raw !== "object") return "";
   const lines: string[] = [];
@@ -159,6 +191,16 @@ const buildBrandContextBlock = (raw: any): string => {
       .filter(Boolean);
     if (camps.length > 0) {
       lines.push(`Kampanye sedang berjalan: ${camps.join(", ")}`);
+    }
+  }
+
+  if (Array.isArray(raw.winningLearnings) && raw.winningLearnings.length > 0) {
+    const learns = raw.winningLearnings
+      .slice(0, 4)
+      .map((l: any) => String(l || "").replace(/\s+/g, " ").trim().slice(0, 120))
+      .filter(Boolean);
+    if (learns.length > 0) {
+      lines.push("Catatan belajar dari konten Unggulan tim sebelumnya:", ...learns.map((l: string) => `- ${l}`));
     }
   }
 
@@ -332,6 +374,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const platformLabel = PLATFORM_LABEL[platformKey] || "Instagram";
   const allowedFormats = PLATFORM_FORMATS_LIST[platformKey] || PLATFORM_FORMATS_LIST.instagram;
   const brandContextBlock = buildBrandContextBlock(body.brandContext);
+  const voiceRules = buildAiBrainRules(body.brandContext);
+  const requestedFunnel = String(body.funnel || "").toLowerCase().trim();
+  const funnelRuleLine = FUNNEL_LABELS[requestedFunnel]
+    ? `Fokus Tujuan Konten: ${FUNNEL_LABELS[requestedFunnel]}.`
+    : "";
   const platformToneHint =
     platformKey === "threads"
       ? "Khusus Threads: tulis seperti obrolan pendek manusia asli yang memancing balasan, TANPA hashtag (0 hashtag)."
@@ -410,7 +457,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const prompt = isMultiPlatform
         ? [
             `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
-            TANABREW_VOICE_RULES,
+            voiceRules,
+            funnelRuleLine,
             `Aturan platform: khusus Threads WAJIB gaya obrolan singkat manusia asli yang memancing balasan dengan 0 hashtag; untuk Instagram/TikTok/Facebook maksimal 3-5 hashtag relevan.`,
             multiBrandContext,
             `Buat tepat ${normalizedTargets.length} ide konten dari topik: "${topic}" (1 ide khusus untuk setiap platform di bawah sesuai urutannya).`,
@@ -425,6 +473,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             }),
             `Untuk setiap ide, isi field:`,
             `- platform: wajib persis salah satu dari [${normalizedTargets.map((t) => t.platform).join(", ")}]`,
+            `- funnel: salah satu dari 'engagement', 'authority', 'sales'${FUNNEL_LABELS[requestedFunnel] ? ` (wajib '${requestedFunnel}')` : ""}`,
             `- tag: salah satu dari EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI`,
             `- format: wajib persis format yang diminta/resmi untuk platform tersebut`,
             `- whyFormat: 1 kalimat singkat (maks 15 kata) kenapa format ini cocok`,
@@ -436,7 +485,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             .join("\n")
         : [
             `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
-            TANABREW_VOICE_RULES,
+            voiceRules,
+            funnelRuleLine,
             singleTarget.platform === "threads"
               ? "Khusus Threads: tulis seperti obrolan pendek manusia asli yang memancing balasan, TANPA hashtag (0 hashtag)."
               : `Khusus ${singleLabel}: pakai maksimal 3-5 hashtag paling relevan saja.`,
@@ -449,6 +499,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
               : `Aturan format: jika topik menyebut format spesifik (misal reels/carousel/story/slide/utas/polling), fokuskan ke format tersebut. Jika tidak disebut, WAJIB pilih 3 format BERBEDA yang paling cocok dari daftar format resmi di atas.`,
             `Untuk setiap ide, isi field:`,
             `- platform: "${singleTarget.platform}"`,
+            `- funnel: salah satu dari 'engagement', 'authority', 'sales'${FUNNEL_LABELS[requestedFunnel] ? ` (wajib '${requestedFunnel}')` : ""}`,
             `- tag: salah satu dari EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI`,
             `- format: wajib persis ${singleTarget.format ? `"${singleTarget.format}"` : `salah satu dari daftar format resmi ${singleLabel}`}`,
             `- whyFormat: 1 kalimat singkat (maks 15 kata) kenapa format ini cocok`,
@@ -473,6 +524,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
                   type: "object",
                   properties: {
                     platform: { type: "string" },
+                    funnel: { type: "string" },
                     tag: { type: "string" },
                     format: { type: "string" },
                     whyFormat: { type: "string" },
@@ -491,6 +543,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       const parsed = parseJsonFromResponse(data);
       const maxIdeas = isMultiPlatform ? normalizedTargets.length : 3;
+      const validFunnels = new Set(["engagement", "authority", "sales"]);
       const ideas = Array.isArray(parsed?.ideas)
         ? parsed.ideas
             .filter((x: any) => x?.title)
@@ -506,8 +559,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
                 target.format ||
                 pList.find((f) => f.toLowerCase() === rawFmt.toLowerCase()) ||
                 pList[0];
+              const rawFunnel = String(x.funnel || requestedFunnel || "").toLowerCase().trim();
+              const safeFunnel = validFunnels.has(rawFunnel) ? rawFunnel : undefined;
               return {
                 platform: target.platform,
+                funnel: safeFunnel,
                 tag: String(x.tag || "IDE").toUpperCase(),
                 format: matchedFmt,
                 whyFormat: String(x.whyFormat || "").trim(),
@@ -599,14 +655,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
       const prompt = [
         `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
-        TANABREW_VOICE_RULES,
+        voiceRules,
+        funnelRuleLine,
         brandContextBlock,
-        `Susun creative brief singkat untuk konten ${platformLabel}${format ? ` berformat ${format}` : ""} berjudul: "${topic}".`,
+        `Susun naskah brief 4 langkah untuk konten ${platformLabel}${format ? ` berformat ${format}` : ""} berjudul: "${topic}".`,
         `Gaya bahasa: ${tone}, Bahasa Indonesia natural.`,
         format
-          ? `Sesuaikan storyline dan visualDirection dengan format ${format} (jika Carousel/Slide: urutkan per slide; jika Reels/Video Pendek: buat hook 3 detik + urutan shot singkat; jika Story: urutkan 2-3 frame + stiker interaktif; jika Foto: fokus angle & komposisi).`
-          : `Buat storyline dan visualDirection yang konkret dan mudah langsung dieksekusi tim kafe/roastery.`,
-        `Kembalikan JSON object brief berisi: mainIdea, keyMessage, hook, storyline, visualDirection, callToAction.`,
+          ? `Sesuaikan isi dengan format ${format} (Reels/Video Pendek: pembuka 3 detik + urutan shot; Carousel/Slide: poin per slide; Story: 2-3 frame; Utas Threads: kalimat pancingan singkat).`
+          : `Buat naskah yang konkret dan mudah langsung dieksekusi tim kafe/roastery.`,
+        `Kembalikan JSON object brief berisi:`,
+        `- targetDuration: contoh '30-60 dtk', '15-30 dtk', 'Carousel 5 slide', atau 'Utas Teks'`,
+        `- hook: 1. Pembuka (3 Detik Awal) yang langsung menghentikan scroll`,
+        `- tension: 2. Pancingan Masalah / rasa penasaran agar penonton lanjut menyimak`,
+        `- payoff: 3. Isi Utama (solusi, demo sangrai/seduh, atau cerita inti)`,
+        `- callToAction: 4. Ajakan + Alasan (sebutkan manfaat bagi penonton, bukan sekadar suruh like & follow)`,
+        `- mainIdea: ringkasan ide utama 1 kalimat`,
+        `- keyMessage: 1 pesan inti yang ingin diingat penonton`,
+        `- storyline: ringkasan alur visual singkat`,
+        `- visualDirection: arahan pengambilan gambar/desain`,
       ]
         .filter(Boolean)
         .join("\n");
@@ -619,14 +685,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           schema: {
             type: "object",
             properties: {
+              targetDuration: { type: "string" },
               mainIdea: { type: "string" },
               keyMessage: { type: "string" },
               hook: { type: "string" },
+              tension: { type: "string" },
+              payoff: { type: "string" },
               storyline: { type: "string" },
               visualDirection: { type: "string" },
               callToAction: { type: "string" },
             },
-            required: ["mainIdea", "hook", "storyline"],
+            required: ["hook", "tension", "payoff", "callToAction"],
           },
         },
       });
@@ -646,7 +715,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
       const prompt = [
         `Tulis caption siap tayang untuk ${platformLabel}${format ? ` (${format})` : ""} akun Tanabrew (roastery kopi spesialti Indonesia).`,
-        TANABREW_VOICE_RULES,
+        voiceRules,
         platformToneHint,
         brandContextBlock,
         `Topik: "${topic}".`,
@@ -701,7 +770,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       const prompt = [
         "Kamu adalah analis media sosial senior untuk Tanabrew Roastery.",
-        TANABREW_VOICE_RULES,
+        voiceRules,
+        brandContextBlock,
         "Analisis HANYA data performa nyata di bawah ini (jangan mengarang angka yang tidak ada di daftar):",
         ...compactLines,
         "",

@@ -128,6 +128,16 @@ rules_version = '2';
 //   - studio_settings/roles (read: active team; write/delete: Master Developer only):
 //       roleAssignments (map <= 200, optional), notifyEnabled (bool, optional),
 //       updatedAt (timestamp, optional), updatedBy (string <= 150, optional)
+//   - studio_settings/ai_brain (read: active team; write/delete: Master Developer only):
+//       brandIdentity (string <= 1000, optional), targetAudience (string <= 1000, optional),
+//       forbiddenPhrases (list <= 40, optional), styleExamples (string <= 1000 | list <= 20, optional),
+//       weeklyTarget (number 0..1000 | string <= 200 | map <= 10, optional),
+//       updatedAt (timestamp, optional), updatedBy (string <= 150, optional)
+//   - studio_post_notes/{noteId} (read/create/update: active team; delete: Master Developer only):
+//       platform ('instagram' | 'threads' | 'tiktok' | 'facebook', optional),
+//       funnelOverride ('' | 'engagement' | 'authority' | 'sales', optional),
+//       learningNote (string <= 600, optional),
+//       updatedAt (timestamp, optional), updatedBy (string <= 150, optional)
 //
 // Server-Only Collections (Admin SDK only, client denied):
 //   - studio_private_tokens/{docId}
@@ -775,6 +785,36 @@ service cloud.firestore {
         && isStudioOptStr(data, 'updatedBy', 150);
     }
 
+    function isValidStudioAiBrain(data) {
+      return data.keys().hasOnly([
+          'brandIdentity', 'targetAudience', 'forbiddenPhrases',
+          'styleExamples', 'weeklyTarget', 'updatedAt', 'updatedBy'
+        ])
+        && isStudioOptStr(data, 'brandIdentity', 1000)
+        && isStudioOptStr(data, 'targetAudience', 1000)
+        && (!('forbiddenPhrases' in data) || isStudioList(data.forbiddenPhrases, 40))
+        && (!('styleExamples' in data) || isStudioStr(data.styleExamples, 0, 1000) || isStudioList(data.styleExamples, 20))
+        && (
+          !('weeklyTarget' in data)
+          || (data.weeklyTarget is number && data.weeklyTarget >= 0 && data.weeklyTarget <= 1000)
+          || isStudioStr(data.weeklyTarget, 0, 200)
+          || (data.weeklyTarget is map && data.weeklyTarget.size() <= 10)
+        )
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidStudioPostNote(data) {
+      return data.keys().hasOnly([
+          'platform', 'funnelOverride', 'learningNote', 'updatedAt', 'updatedBy'
+        ])
+        && (!('platform' in data) || isStudioValidPlatform(data.platform))
+        && (!('funnelOverride' in data) || (data.funnelOverride is string && data.funnelOverride in ['', 'engagement', 'authority', 'sales']))
+        && isStudioOptStr(data, 'learningNote', 600)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
     // ===============================================================
     // Core Operational Collections (Tanabrew Stok & Invoice)
     // ===============================================================
@@ -977,14 +1017,14 @@ service cloud.firestore {
     }
 
     match /studio_settings/{settingId} {
-      // 'workspace' & 'roles' are readable by all active team members;
+      // 'workspace', 'roles' & 'ai_brain' are readable by all active team members;
       // arbitrary docs and collection listing (GodMode backup) are Master Developer only.
       allow read: if isMasterDeveloper()
-        || (isActiveTeamMember() && settingId in ['workspace', 'roles']);
+        || (isActiveTeamMember() && settingId in ['workspace', 'roles', 'ai_brain']);
 
       // 'workspace': writable only by Owner or Developer with strict payload validation
       //   (no longer writable by regular Staff or Admin).
-      // 'roles': 100% locked to Master Developer at the database level with schema validation.
+      // 'roles' & 'ai_brain': 100% locked to Master Developer at the database level with schema validation.
       // Any other settingId: Master Developer only.
       allow create, update: if (
           settingId == 'workspace'
@@ -997,10 +1037,22 @@ service cloud.firestore {
           && isValidStudioRoles(request.resource.data)
         )
         || (
-          !(settingId in ['workspace', 'roles'])
+          settingId == 'ai_brain'
+          && isMasterDeveloper()
+          && isValidStudioAiBrain(request.resource.data)
+        )
+        || (
+          !(settingId in ['workspace', 'roles', 'ai_brain'])
           && isMasterDeveloper()
         );
 
+      allow delete: if isMasterDeveloper();
+    }
+
+    match /studio_post_notes/{noteId} {
+      allow read: if isActiveTeamMember();
+      allow create, update: if isActiveTeamMember()
+        && isValidStudioPostNote(request.resource.data);
       allow delete: if isMasterDeveloper();
     }
 

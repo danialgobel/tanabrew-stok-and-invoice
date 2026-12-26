@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Archive, Bell, BellOff, Check, ExternalLink, KeyRound, Plus, RefreshCw, ShieldCheck, Trash2, Users } from "lucide-react";
 import {
+  DEFAULT_STUDIO_AI_BRAIN,
   STUDIO_ROLE_META,
   STUDIO_ROLE_ORDER,
   type CampaignStatus,
   type ContentPillar,
+  type StudioAiBrainConfig,
   type StudioCampaign,
   type StudioContent,
   type StudioMember,
@@ -14,11 +16,13 @@ import {
   type StudioSettings as StudioSettingsData,
 } from "@/types/studio";
 import type { MetaLiveState, PlatformTokenHealth } from "./StudioMetaLiveCard";
+import { StudioAiBrainCard } from "./StudioAiBrainCard";
 import { HoldToConfirmButton } from "./StudioMotion";
 
 interface StudioSettingsProps {
   settings: StudioSettingsData;
   rolesConfig: StudioRolesConfig;
+  aiBrain?: StudioAiBrainConfig;
   members: StudioMember[];
   campaigns: StudioCampaign[];
   contents: StudioContent[];
@@ -29,12 +33,14 @@ interface StudioSettingsProps {
   canManageTokens?: boolean;
   canManagePillars?: boolean;
   canManageRoles?: boolean;
+  canManageAiBrain?: boolean;
   refreshingTokens?: boolean;
   onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
   onRefreshTokens?: () => Promise<void>;
   onSavePillars: (pillars: ContentPillar[]) => Promise<void>;
   onSaveRoles: (config: Pick<StudioRolesConfig, "roleAssignments" | "notifyEnabled">) => Promise<void>;
+  onSaveAiBrain?: (config: Omit<StudioAiBrainConfig, "updatedAt" | "updatedBy">) => Promise<void>;
   onCreateCampaign: (data: Omit<StudioCampaign, "id" | "createdAt" | "updatedAt">) => Promise<void>;
   onDeleteCampaign: (campaign: StudioCampaign) => Promise<void>;
   onOpenContent: (contentId: string) => void;
@@ -93,6 +99,7 @@ const PILLAR_COLORS = [
 export const StudioSettings = ({
   settings,
   rolesConfig,
+  aiBrain = DEFAULT_STUDIO_AI_BRAIN,
   members,
   campaigns,
   contents,
@@ -103,12 +110,14 @@ export const StudioSettings = ({
   canManageTokens = false,
   canManagePillars = false,
   canManageRoles = false,
+  canManageAiBrain = false,
   refreshingTokens = false,
   onChangePostLimit,
   onRefreshMeta,
   onRefreshTokens,
   onSavePillars,
   onSaveRoles,
+  onSaveAiBrain,
   onCreateCampaign,
   onDeleteCampaign,
   onOpenContent,
@@ -241,6 +250,15 @@ export const StudioSettings = ({
 
   return (
     <div className="space-y-6">
+      {/* Otak Brand & AI Tanabrew (Baca: seluruh tim Studio; Edit: khusus Developer) */}
+      {onSaveAiBrain && (
+        <StudioAiBrainCard
+          aiBrain={aiBrain}
+          canManageAiBrain={canManageAiBrain}
+          onSaveAiBrain={onSaveAiBrain}
+        />
+      )}
+
       {/* Tim & Role Studio (Opsi 1: Developer mengatur peran & notifikasi estafet; seluruh tim tetap bebas eksekusi) */}
       <section className="ts-card p-5 space-y-4" aria-label="Tim dan Role Studio">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">

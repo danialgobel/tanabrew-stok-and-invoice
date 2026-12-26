@@ -17,6 +17,7 @@ import { db } from "@/lib/firebase";
 import {
   DEFAULT_CHECKLIST_LABELS,
   DEFAULT_CONTENT_PILLARS,
+  DEFAULT_STUDIO_AI_BRAIN,
   EMPTY_ASSIGNMENT,
   EMPTY_BRIEF,
   EMPTY_STUDIO_ROLES_CONFIG,
@@ -27,12 +28,15 @@ import {
   type ContentPerformance,
   type ContentStatus,
   type ContentVariant,
+  type StudioAiBrainConfig,
   type StudioCampaign,
   type StudioChecklistItem,
   type StudioContent,
+  type StudioFunnel,
   type StudioIdea,
   type StudioMember,
   type StudioPlatform,
+  type StudioPostNote,
   type StudioRoleEntry,
   type StudioRoleKey,
   type StudioRolesConfig,
@@ -50,6 +54,7 @@ export const STUDIO_COLLECTIONS = {
   logs: "content_activity_logs",
   performance: "content_performance",
   settings: "studio_settings",
+  postNotes: "studio_post_notes",
 } as const;
 
 export const createDefaultChecklist = (): StudioChecklistItem[] =>
@@ -153,7 +158,10 @@ export const formatReadyToPostText = (params: {
  */
 export const formatStudioBriefText = (params: {
   title?: string;
+  targetDuration?: string;
   hook?: string;
+  tension?: string;
+  payoff?: string;
   mainIdea?: string;
   keyMessage?: string;
   storyline?: string;
@@ -163,12 +171,15 @@ export const formatStudioBriefText = (params: {
 }): string => {
   const rows: Array<[string, string | undefined]> = [
     ["Judul", params.title],
-    ["Hook", params.hook],
+    ["Target Durasi / Bentuk", params.targetDuration],
+    ["1. Pembuka (3 Detik Awal)", params.hook],
+    ["2. Pancingan Masalah", params.tension],
+    ["3. Isi Utama", params.payoff],
+    ["4. Ajakan + Alasan", params.callToAction],
     ["Ide Utama", params.mainIdea],
     ["Pesan Utama", params.keyMessage],
     ["Alur Cerita", params.storyline],
     ["Arahan Visual", params.visualDirection],
-    ["CTA", params.callToAction],
     ["Catatan", params.notes],
   ];
   return rows
@@ -315,6 +326,150 @@ export const saveStudioRoles = async (
     notifyEnabled: Boolean(config.notifyEnabled),
     updatedAt: serverTimestamp(),
     updatedBy: actorName,
+  });
+};
+
+// === OTAK BRAND & AI (studio_settings/ai_brain, write: Master Developer only) ===
+export const loadStudioAiBrain = async (): Promise<StudioAiBrainConfig> => {
+  try {
+    const ref = doc(db, STUDIO_COLLECTIONS.settings, "ai_brain");
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      return {
+        ...DEFAULT_STUDIO_AI_BRAIN,
+        forbiddenPhrases: [...DEFAULT_STUDIO_AI_BRAIN.forbiddenPhrases],
+        weeklyTarget: { ...DEFAULT_STUDIO_AI_BRAIN.weeklyTarget },
+      };
+    }
+    const raw = snap.data() as Record<string, unknown>;
+    const wt =
+      raw.weeklyTarget && typeof raw.weeklyTarget === "object"
+        ? (raw.weeklyTarget as Record<string, unknown>)
+        : {};
+    const phrases = Array.isArray(raw.forbiddenPhrases)
+      ? raw.forbiddenPhrases
+          .map((x) => String(x || "").trim())
+          .filter(Boolean)
+          .slice(0, 40)
+      : [...DEFAULT_STUDIO_AI_BRAIN.forbiddenPhrases];
+
+    return {
+      brandIdentity:
+        typeof raw.brandIdentity === "string"
+          ? raw.brandIdentity
+          : DEFAULT_STUDIO_AI_BRAIN.brandIdentity,
+      targetAudience:
+        typeof raw.targetAudience === "string"
+          ? raw.targetAudience
+          : DEFAULT_STUDIO_AI_BRAIN.targetAudience,
+      forbiddenPhrases: phrases,
+      styleExamples:
+        typeof raw.styleExamples === "string"
+          ? raw.styleExamples
+          : DEFAULT_STUDIO_AI_BRAIN.styleExamples,
+      weeklyTarget: {
+        engagement: Math.max(
+          0,
+          Math.min(30, Number(wt.engagement ?? DEFAULT_STUDIO_AI_BRAIN.weeklyTarget.engagement) || 0)
+        ),
+        authority: Math.max(
+          0,
+          Math.min(30, Number(wt.authority ?? DEFAULT_STUDIO_AI_BRAIN.weeklyTarget.authority) || 0)
+        ),
+        sales: Math.max(
+          0,
+          Math.min(30, Number(wt.sales ?? DEFAULT_STUDIO_AI_BRAIN.weeklyTarget.sales) || 0)
+        ),
+      },
+      updatedAt: raw.updatedAt,
+      updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : undefined,
+    };
+  } catch {
+    return {
+      ...DEFAULT_STUDIO_AI_BRAIN,
+      forbiddenPhrases: [...DEFAULT_STUDIO_AI_BRAIN.forbiddenPhrases],
+      weeklyTarget: { ...DEFAULT_STUDIO_AI_BRAIN.weeklyTarget },
+    };
+  }
+};
+
+export const saveStudioAiBrain = async (
+  config: Omit<StudioAiBrainConfig, "updatedAt" | "updatedBy">,
+  actorName: string
+) => {
+  const ref = doc(db, STUDIO_COLLECTIONS.settings, "ai_brain");
+  const cleanPhrases = Array.from(
+    new Set(
+      (config.forbiddenPhrases || [])
+        .map((p) => String(p || "").trim().slice(0, 80))
+        .filter(Boolean)
+    )
+  ).slice(0, 40);
+
+  await setDoc(ref, {
+    brandIdentity: String(config.brandIdentity || "").trim().slice(0, 800),
+    targetAudience: String(config.targetAudience || "").trim().slice(0, 800),
+    forbiddenPhrases: cleanPhrases,
+    styleExamples: String(config.styleExamples || "").trim().slice(0, 800),
+    weeklyTarget: {
+      engagement: Math.max(0, Math.min(30, Math.round(Number(config.weeklyTarget?.engagement) || 0))),
+      authority: Math.max(0, Math.min(30, Math.round(Number(config.weeklyTarget?.authority) || 0))),
+      sales: Math.max(0, Math.min(30, Math.round(Number(config.weeklyTarget?.sales) || 0))),
+    },
+    updatedAt: serverTimestamp(),
+    updatedBy: actorName.slice(0, 120),
+  });
+};
+
+// === CATATAN BELAJAR & KOREKSI TUJUAN POSTINGAN LIVE (studio_post_notes) ===
+export const loadStudioPostNotes = async (): Promise<Record<string, StudioPostNote>> => {
+  try {
+    const q = query(collection(db, STUDIO_COLLECTIONS.postNotes), limit(120));
+    const snap = await getDocs(q);
+    const map: Record<string, StudioPostNote> = {};
+    snap.docs.forEach((d) => {
+      const data = d.data() as Partial<StudioPostNote>;
+      map[d.id] = {
+        id: d.id,
+        platform: (data.platform as StudioPlatform) || "instagram",
+        funnelOverride:
+          data.funnelOverride === "engagement" ||
+          data.funnelOverride === "authority" ||
+          data.funnelOverride === "sales"
+            ? data.funnelOverride
+            : "",
+        learningNote: typeof data.learningNote === "string" ? data.learningNote : "",
+        updatedAt: data.updatedAt,
+        updatedBy: typeof data.updatedBy === "string" ? data.updatedBy : undefined,
+      };
+    });
+    return map;
+  } catch {
+    return {};
+  }
+};
+
+export const saveStudioPostNote = async (
+  noteKey: string,
+  payload: {
+    platform: StudioPlatform;
+    funnelOverride?: StudioFunnel | "";
+    learningNote: string;
+  },
+  actorName: string
+) => {
+  const ref = doc(db, STUDIO_COLLECTIONS.postNotes, noteKey);
+  await setDoc(ref, {
+    platform: payload.platform,
+    funnelOverride:
+      payload.funnelOverride === "engagement" ||
+      payload.funnelOverride === "authority" ||
+      payload.funnelOverride === "sales"
+        ? payload.funnelOverride
+        : "",
+    learningNote: String(payload.learningNote || "").trim().slice(0, 600),
+    updatedAt: serverTimestamp(),
+    updatedBy: actorName.slice(0, 120),
   });
 };
 

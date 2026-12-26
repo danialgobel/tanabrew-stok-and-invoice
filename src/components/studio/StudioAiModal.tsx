@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
-import { PLATFORM_FORMATS, PLATFORM_META, type StudioPlatform } from "@/types/studio";
+import {
+  PLATFORM_FORMATS,
+  PLATFORM_META,
+  STUDIO_FUNNEL_META,
+  STUDIO_FUNNEL_ORDER,
+  type StudioAiBrainConfig,
+  type StudioFunnel,
+  type StudioPlatform,
+} from "@/types/studio";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { triggerHaptic } from "@/lib/haptics";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
@@ -9,6 +17,7 @@ import { copyStudioText, formatReadyToPostText, formatStudioBriefText } from "@/
 
 export interface GeneratedIdeaResult {
   platform?: StudioPlatform;
+  funnel?: StudioFunnel;
   tag: string;
   format?: string;
   whyFormat?: string;
@@ -23,6 +32,8 @@ export interface StudioAiBrandContext {
   >;
   recentTitles: string[];
   activeCampaigns: string[];
+  aiBrain?: StudioAiBrainConfig;
+  winningLearnings?: string[];
 }
 
 interface StudioAiModalProps {
@@ -35,9 +46,12 @@ interface StudioAiModalProps {
   onClose: () => void;
   onApplyIdea?: (idea: GeneratedIdeaResult, platform: StudioPlatform) => void;
   onApplyBrief?: (brief: {
+    targetDuration?: string;
     mainIdea?: string;
     keyMessage?: string;
     hook?: string;
+    tension?: string;
+    payoff?: string;
     storyline?: string;
     visualDirection?: string;
     callToAction?: string;
@@ -72,6 +86,7 @@ export const StudioAiModal = ({
     ...DEFAULT_FORMAT_MAP,
   });
   const [singleFormat, setSingleFormat] = useState<string>(defaultFormat || "");
+  const [targetFunnel, setTargetFunnel] = useState<StudioFunnel | "">("");
   const [topic, setTopic] = useState(defaultTopic);
   const [tone, setTone] = useState("santai dan natural");
   const [loading, setLoading] = useState(false);
@@ -81,9 +96,12 @@ export const StudioAiModal = ({
   const lastSubmitAtRef = useRef(0);
   const [ideas, setIdeas] = useState<GeneratedIdeaResult[]>([]);
   const [briefResult, setBriefResult] = useState<{
+    targetDuration?: string;
     mainIdea?: string;
     keyMessage?: string;
     hook?: string;
+    tension?: string;
+    payoff?: string;
     storyline?: string;
     visualDirection?: string;
     callToAction?: string;
@@ -96,6 +114,7 @@ export const StudioAiModal = ({
     setSelectedPlatforms([defaultPlatform]);
     setFormatByPlatform({ ...DEFAULT_FORMAT_MAP });
     setSingleFormat(defaultFormat || "");
+    setTargetFunnel("");
     setTopic(defaultTopic);
     setErrorMsg("");
     setIdeas([]);
@@ -171,6 +190,8 @@ export const StudioAiModal = ({
             topPostsByPlatform: mode === "idea" && selectedPlatforms.length > 1 ? brandContext.topPostsByPlatform : undefined,
             recentTitles: brandContext.recentTitles,
             activeCampaigns: brandContext.activeCampaigns,
+            aiBrain: brandContext.aiBrain,
+            winningLearnings: brandContext.winningLearnings,
           }
         : undefined;
 
@@ -181,6 +202,7 @@ export const StudioAiModal = ({
           action,
           platform: activePlatform,
           targets,
+          funnel: targetFunnel || undefined,
           topic: topic.trim(),
           tone,
           format: mode !== "idea" && singleFormat ? singleFormat : undefined,
@@ -430,6 +452,42 @@ export const StudioAiModal = ({
             </label>
           )}
 
+          {mode === "idea" && (
+            <div className="space-y-1">
+              <span className="text-xs font-black text-[#161614] block">
+                Tujuan Konten (Opsional)
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setTargetFunnel("")}
+                  className={`ts-btn min-h-[38px] px-2 text-[11px] font-bold cursor-pointer ${
+                    targetFunnel === "" ? "bg-[#C8E6C3] ts-btn-active" : "bg-[#FFFFFF]"
+                  }`}
+                >
+                  Seimbang
+                </button>
+                {STUDIO_FUNNEL_ORDER.map((fKey) => {
+                  const meta = STUDIO_FUNNEL_META[fKey];
+                  const active = targetFunnel === fKey;
+                  return (
+                    <button
+                      key={fKey}
+                      type="button"
+                      onClick={() => setTargetFunnel(fKey)}
+                      style={{ backgroundColor: active ? meta.bg : "#FFFFFF" }}
+                      className={`ts-btn min-h-[38px] px-2 text-[11px] font-bold cursor-pointer ${
+                        active ? "ts-btn-active" : ""
+                      }`}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <label className="block space-y-1 text-xs font-black text-[#161614]">
             <span>Topik atau Judul Konten</span>
             <input
@@ -590,10 +648,34 @@ export const StudioAiModal = ({
 
         {briefResult && onApplyBrief && (
           <div className="ts-card-flat bg-[#FFFFFF] p-4 space-y-2.5 text-xs">
+            {briefResult.targetDuration && (
+              <div>
+                <p className="font-black text-[#0B4F19]">Target Durasi / Bentuk</p>
+                <p className="mt-0.5 text-[#161614]">{briefResult.targetDuration}</p>
+              </div>
+            )}
             {briefResult.hook && (
               <div>
-                <p className="font-black text-[#0B4F19]">Hook</p>
+                <p className="font-black text-[#0B4F19]">1. Pembuka (3 Detik Awal)</p>
                 <p className="mt-0.5 text-[#161614]">{briefResult.hook}</p>
+              </div>
+            )}
+            {briefResult.tension && (
+              <div>
+                <p className="font-black text-[#0B4F19]">2. Pancingan Masalah</p>
+                <p className="mt-0.5 text-[#161614]">{briefResult.tension}</p>
+              </div>
+            )}
+            {briefResult.payoff && (
+              <div>
+                <p className="font-black text-[#0B4F19]">3. Isi Utama</p>
+                <p className="mt-0.5 text-[#161614]">{briefResult.payoff}</p>
+              </div>
+            )}
+            {briefResult.callToAction && (
+              <div>
+                <p className="font-black text-[#0B4F19]">4. Ajakan + Alasan</p>
+                <p className="mt-0.5 text-[#161614]">{briefResult.callToAction}</p>
               </div>
             )}
             {briefResult.mainIdea && (
@@ -602,22 +684,10 @@ export const StudioAiModal = ({
                 <p className="mt-0.5 text-[#161614]">{briefResult.mainIdea}</p>
               </div>
             )}
-            {briefResult.keyMessage && (
-              <div>
-                <p className="font-black text-[#0B4F19]">Pesan Utama</p>
-                <p className="mt-0.5 text-[#161614]">{briefResult.keyMessage}</p>
-              </div>
-            )}
             {briefResult.storyline && (
               <div>
-                <p className="font-black text-[#0B4F19]">Alur Cerita</p>
+                <p className="font-black text-[#0B4F19]">Alur Visual</p>
                 <p className="mt-0.5 text-[#161614] whitespace-pre-line">{briefResult.storyline}</p>
-              </div>
-            )}
-            {briefResult.visualDirection && (
-              <div>
-                <p className="font-black text-[#0B4F19]">Arahan Visual</p>
-                <p className="mt-0.5 text-[#161614]">{briefResult.visualDirection}</p>
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">

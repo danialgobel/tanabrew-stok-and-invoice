@@ -19,10 +19,14 @@ import {
 } from "lucide-react";
 import {
   PLATFORM_META,
+  STUDIO_FUNNEL_META,
   type ContentPerformance,
+  type StudioAiBrainConfig,
   type StudioPlatform,
+  type StudioPostNote,
 } from "@/types/studio";
 import { calculateEngagementRate, copyStudioText, normalizePerformanceUrl } from "@/lib/studioService";
+import { computePostVerdict, resolvePostFunnel } from "@/lib/studioStrategy";
 import { triggerHaptic } from "@/lib/haptics";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
@@ -63,6 +67,8 @@ interface StudioPerformanceProps {
   tiktokConnected: boolean;
   threadsUsername?: string;
   threadsAvatarUrl?: string;
+  postNotes?: Record<string, StudioPostNote>;
+  aiBrain?: StudioAiBrainConfig;
   syncProgress: number | null;
   onSyncAllMeta: () => Promise<void>;
   onCleanupDuplicates: () => Promise<void>;
@@ -90,6 +96,8 @@ export const StudioPerformance = ({
   tiktokConnected,
   threadsUsername = "tanabrew.tm",
   threadsAvatarUrl = "",
+  postNotes = {},
+  aiBrain,
   syncProgress,
   onSyncAllMeta,
   onCleanupDuplicates,
@@ -348,12 +356,21 @@ export const StudioPerformance = ({
           title: r.contentTitle,
         }));
 
+      const winningLearnings = Object.values(postNotes)
+        .map((n) => n.learningNote?.trim())
+        .filter(Boolean)
+        .slice(0, 6);
+
       const res = await studioAuthFetch("/api/studio-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "audit-performance",
           posts: top24,
+          brandContext: {
+            aiBrain,
+            winningLearnings,
+          },
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -763,8 +780,14 @@ export const StudioPerformance = ({
           {filteredRecords.map((r, idx) => {
             const thumb = r.livePost?.thumbnailUrl;
             const dur = r.platform === "tiktok" ? formatDurationSec(r.livePost?.duration) : "";
-            const ratio = avgViews > 0 && r.views > 0 ? r.views / avgViews : 0;
-            const multiplier = ratio >= 1.2 ? `${ratio.toFixed(1).replace(".", ",")}×` : null;
+            const peers = allLivePosts.filter((p) => (p.platform || "instagram") === r.platform);
+            const verdict = r.livePost
+              ? computePostVerdict(r.livePost, peers.length > 0 ? peers : [r.livePost])
+              : null;
+            const resolvedFunnel = r.livePost
+              ? resolvePostFunnel(r.livePost, postNotes)
+              : null;
+            const funnelMeta = resolvedFunnel ? STUDIO_FUNNEL_META[resolvedFunnel.funnel] : null;
 
             return (
               <article
@@ -825,12 +848,20 @@ export const StudioPerformance = ({
                         {PLATFORM_META[r.platform].short}
                       </span>
                     )}
-                    {multiplier && (
+                    {verdict && (
                       <span
-                        className="absolute top-1.5 right-1.5 ts-tag text-[9px] py-0.5 px-1 bg-[#161614] tabular-nums"
-                        style={{ color: "#F6D658" }}
+                        className="absolute top-1.5 right-1.5 ts-tag text-[9px] py-0.5 px-1.5 font-black text-[#161614]"
+                        style={{ backgroundColor: verdict.bg }}
                       >
-                        {multiplier}
+                        {verdict.label}
+                      </span>
+                    )}
+                    {funnelMeta && (
+                      <span
+                        className="absolute bottom-1.5 left-1.5 ts-tag text-[8.5px] py-0.5 px-1 font-bold text-[#161614]"
+                        style={{ backgroundColor: funnelMeta.bg }}
+                      >
+                        {funnelMeta.label}
                       </span>
                     )}
                     {dur && (

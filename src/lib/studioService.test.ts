@@ -182,7 +182,7 @@ describe("studioService helpers", () => {
       callToAction: "Tulis favoritmu di komentar",
     });
     expect(brief).toContain("Judul:\nRoast Gayo");
-    expect(brief).toContain("Hook:\nBunyi crack pertama paling candu");
-    expect(brief).toContain("CTA:\nTulis favoritmu di komentar");
+    expect(brief).toContain("1. Pembuka (3 Detik Awal):\nBunyi crack pertama paling candu");
+    expect(brief).toContain("4. Ajakan + Alasan:\nTulis favoritmu di komentar");
   });
 });

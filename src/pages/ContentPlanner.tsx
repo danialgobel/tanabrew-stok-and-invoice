@@ -19,18 +19,22 @@ import {
   deleteStudioContent,
   deleteStudioIdea,
   deleteStudioPerformance,
+  loadStudioAiBrain,
   loadStudioCampaigns,
   loadStudioContents,
   loadStudioIdeas,
   loadStudioLogs,
   loadStudioMembers,
   loadStudioPerformance,
+  loadStudioPostNotes,
   loadStudioRoles,
   loadStudioSettings,
   loadStudioVariants,
   normalizePerformanceUrl,
   resolveHandoffTargets,
+  saveStudioAiBrain,
   saveStudioPerformance,
+  saveStudioPostNote,
   saveStudioRoles,
   saveStudioSettings,
   updateContentVariant,
@@ -40,6 +44,7 @@ import {
 } from "@/lib/studioService";
 import {
   DEFAULT_CONTENT_PILLARS,
+  DEFAULT_STUDIO_AI_BRAIN,
   EMPTY_BRIEF,
   EMPTY_STUDIO_ROLES_CONFIG,
   PLATFORM_FORMATS,
@@ -48,11 +53,14 @@ import {
   type ContentPillar,
   type ContentStatus,
   type ContentVariant,
+  type StudioAiBrainConfig,
   type StudioCampaign,
   type StudioContent,
+  type StudioFunnel,
   type StudioIdea,
   type StudioMember,
   type StudioPlatform,
+  type StudioPostNote,
   type StudioRolesConfig,
   type StudioSection,
   type StudioSettings as StudioSettingsType,
@@ -113,6 +121,8 @@ const ContentPlanner = () => {
 
   const [settings, setSettings] = useState<StudioSettingsType>(DEFAULT_SETTINGS);
   const [rolesConfig, setRolesConfig] = useState<StudioRolesConfig>(EMPTY_STUDIO_ROLES_CONFIG);
+  const [aiBrain, setAiBrain] = useState<StudioAiBrainConfig>(DEFAULT_STUDIO_AI_BRAIN);
+  const [postNotes, setPostNotes] = useState<Record<string, StudioPostNote>>({});
   const [members, setMembers] = useState<StudioMember[]>([]);
   const [ideas, setIdeas] = useState<StudioIdea[]>([]);
   const [campaigns, setCampaigns] = useState<StudioCampaign[]>([]);
@@ -167,85 +177,115 @@ const ContentPlanner = () => {
   const [refreshingTokens, setRefreshingTokens] = useState(false);
   const exchangedTikTokCodeRef = useRef<string | null>(null);
 
-  const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24) => {
+  const META_SYNC_CACHE_TTL_MS = 3 * 60 * 1000;
+
+  const applyMetaSyncPayload = useCallback((data: any, ok: boolean) => {
+    if (ok && data?.connected) {
+      setMetaLive({
+        loading: false,
+        connected: true,
+        account: data.account || null,
+        insightsAvailable: Boolean(data.insightsAvailable),
+        tokenHealth: data.tokenHealth || null,
+        dailyInsights: Array.isArray(data.dailyInsights) ? data.dailyInsights : [],
+        posts: Array.isArray(data.posts) ? data.posts : [],
+      });
+    } else {
+      setMetaLive({
+        loading: false,
+        connected: false,
+        error: data?.error || data?.message,
+        account: null,
+        insightsAvailable: false,
+        tokenHealth: data?.tokenHealth || null,
+        dailyInsights: [],
+        posts: [],
+      });
+    }
+
+    const th = data?.threads;
+    if (ok && th?.connected) {
+      setThreadsLive({
+        loading: false,
+        connected: true,
+        account: th.account || null,
+        insightsAvailable: Boolean(th.insightsAvailable),
+        tokenHealth: th.tokenHealth || null,
+        dailyInsights: Array.isArray(th.dailyInsights) ? th.dailyInsights : [],
+        posts: Array.isArray(th.posts) ? th.posts : [],
+      });
+    } else {
+      setThreadsLive({
+        loading: false,
+        connected: false,
+        error: th?.error,
+        account: null,
+        insightsAvailable: false,
+        tokenHealth: th?.tokenHealth || null,
+        dailyInsights: [],
+        posts: [],
+      });
+    }
+
+    const tt = data?.tiktok;
+    if (ok && tt?.connected) {
+      setTiktokLive({
+        loading: false,
+        connected: true,
+        authUrl: typeof tt.authUrl === "string" ? tt.authUrl : "",
+        account: tt.account || null,
+        insightsAvailable: Boolean(tt.insightsAvailable),
+        tokenHealth: tt.tokenHealth || null,
+        dailyInsights: Array.isArray(tt.dailyInsights) ? tt.dailyInsights : [],
+        posts: Array.isArray(tt.posts) ? tt.posts : [],
+      });
+    } else {
+      setTiktokLive({
+        loading: false,
+        connected: false,
+        authUrl: typeof tt?.authUrl === "string" ? tt.authUrl : "",
+        error: tt?.error,
+        account: null,
+        insightsAvailable: false,
+        tokenHealth: tt?.tokenHealth || null,
+        dailyInsights: [],
+        posts: [],
+      });
+    }
+  }, []);
+
+  const fetchMetaLive = useCallback(async (limitOverride?: 12 | 24, forceRefresh = false) => {
     const targetLimit = limitOverride ?? metaPostLimit;
+    const cacheKey = `tanabrew_studio_meta_sync_${targetLimit}`;
+
+    if (!forceRefresh && typeof window !== "undefined") {
+      try {
+        const raw = sessionStorage.getItem(cacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { savedAt: number; payload: any };
+          if (parsed?.payload && Date.now() - parsed.savedAt < META_SYNC_CACHE_TTL_MS) {
+            applyMetaSyncPayload(parsed.payload, true);
+            return;
+          }
+        }
+      } catch {
+        // Abaikan cache rusak
+      }
+    }
+
     setMetaLive((prev) => ({ ...prev, loading: true, error: undefined }));
     setThreadsLive((prev) => ({ ...prev, loading: true, error: undefined }));
     setTiktokLive((prev) => ({ ...prev, loading: true, error: undefined }));
     try {
       const res = await studioAuthFetch(`/api/meta-sync?limit=${targetLimit}`);
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.connected) {
-        setMetaLive({
-          loading: false,
-          connected: true,
-          account: data.account || null,
-          insightsAvailable: Boolean(data.insightsAvailable),
-          tokenHealth: data.tokenHealth || null,
-          dailyInsights: Array.isArray(data.dailyInsights) ? data.dailyInsights : [],
-          posts: Array.isArray(data.posts) ? data.posts : [],
-        });
-      } else {
-        setMetaLive({
-          loading: false,
-          connected: false,
-          error: data?.error || data?.message,
-          account: null,
-          insightsAvailable: false,
-          tokenHealth: data?.tokenHealth || null,
-          dailyInsights: [],
-          posts: [],
-        });
-      }
-
-      const th = data?.threads;
-      if (res.ok && th?.connected) {
-        setThreadsLive({
-          loading: false,
-          connected: true,
-          account: th.account || null,
-          insightsAvailable: Boolean(th.insightsAvailable),
-          tokenHealth: th.tokenHealth || null,
-          dailyInsights: Array.isArray(th.dailyInsights) ? th.dailyInsights : [],
-          posts: Array.isArray(th.posts) ? th.posts : [],
-        });
-      } else {
-        setThreadsLive({
-          loading: false,
-          connected: false,
-          error: th?.error,
-          account: null,
-          insightsAvailable: false,
-          tokenHealth: th?.tokenHealth || null,
-          dailyInsights: [],
-          posts: [],
-        });
-      }
-
-      const tt = data?.tiktok;
-      if (res.ok && tt?.connected) {
-        setTiktokLive({
-          loading: false,
-          connected: true,
-          authUrl: typeof tt.authUrl === "string" ? tt.authUrl : "",
-          account: tt.account || null,
-          insightsAvailable: Boolean(tt.insightsAvailable),
-          tokenHealth: tt.tokenHealth || null,
-          dailyInsights: Array.isArray(tt.dailyInsights) ? tt.dailyInsights : [],
-          posts: Array.isArray(tt.posts) ? tt.posts : [],
-        });
-      } else {
-        setTiktokLive({
-          loading: false,
-          connected: false,
-          authUrl: typeof tt?.authUrl === "string" ? tt.authUrl : "",
-          error: tt?.error,
-          account: null,
-          insightsAvailable: false,
-          tokenHealth: tt?.tokenHealth || null,
-          dailyInsights: [],
-          posts: [],
-        });
+      applyMetaSyncPayload(data, res.ok);
+      if (res.ok && typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), payload: data }));
+        } catch {
+          // Abaikan jika sessionStorage penuh
+        }
       }
     } catch {
       const networkError =
@@ -293,12 +333,16 @@ const ContentPlanner = () => {
     setLoadError("");
     setPartialLoadWarning("");
     try {
-      const [sRes, rRes] = await Promise.all([
+      const [sRes, rRes, brainRes, notesRes] = await Promise.all([
         loadStudioSettings(),
         loadStudioRoles().catch(() => EMPTY_STUDIO_ROLES_CONFIG),
+        loadStudioAiBrain().catch(() => DEFAULT_STUDIO_AI_BRAIN),
+        loadStudioPostNotes().catch(() => ({})),
       ]);
       setSettings(sRes);
       setRolesConfig(rRes);
+      setAiBrain(brainRes);
+      setPostNotes(notesRes);
 
       const loaders = [
         { name: "Tim", run: loadStudioMembers, optional: true },
@@ -1020,6 +1064,11 @@ const ContentPlanner = () => {
       .map((c) => c.name)
       .slice(0, 3);
 
+    const winningLearnings = Object.values(postNotes)
+      .map((n) => n.learningNote?.trim())
+      .filter(Boolean)
+      .slice(0, 5);
+
     return {
       topPostsByPlatform: {
         instagram: pickTop(metaLive.posts),
@@ -1028,8 +1077,72 @@ const ContentPlanner = () => {
       },
       recentTitles,
       activeCampaigns,
+      aiBrain,
+      winningLearnings,
     };
-  }, [metaLive.posts, threadsLive.posts, tiktokLive.posts, ideas, contents, campaigns]);
+  }, [metaLive.posts, threadsLive.posts, tiktokLive.posts, ideas, contents, campaigns, aiBrain, postNotes]);
+
+  const handleSaveAiBrain = async (
+    config: Omit<StudioAiBrainConfig, "updatedAt" | "updatedBy">
+  ) => {
+    try {
+      await saveStudioAiBrain(config, actor.name);
+      setAiBrain({ ...config, updatedBy: actor.name });
+      notify("Otak Brand & AI tersimpan", "Semua fitur AI kini langsung mengikuti panduan terbaru.");
+    } catch (err) {
+      notify("Gagal menyimpan Otak Brand & AI", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleSavePostNote = async (
+    noteKey: string,
+    payload: {
+      platform: StudioPlatform;
+      funnelOverride?: StudioFunnel | "";
+      learningNote: string;
+    }
+  ) => {
+    try {
+      await saveStudioPostNote(noteKey, payload, actor.name);
+      setPostNotes((prev) => ({
+        ...prev,
+        [noteKey]: {
+          id: noteKey,
+          platform: payload.platform,
+          funnelOverride: payload.funnelOverride || "",
+          learningNote: payload.learningNote,
+          updatedBy: actor.name,
+        },
+      }));
+      notify("Catatan postingan tersimpan", "Meteran mingguan & konteks Audit AI ikut diperbarui.");
+    } catch (err) {
+      notify("Gagal menyimpan catatan", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleCreateSequelIdea = async (post: MetaLivePost, funnel: StudioFunnel) => {
+    const plat = post.platform || "instagram";
+    await handleCreateIdea({
+      title: `Sekuel: ${post.title.slice(0, 64)}`,
+      description: `Duplikasi pola postingan Unggulan (${post.views} views, ${post.likes} likes).`,
+      mainIdea: `Referensi postingan menang:\n${post.caption || post.title}`,
+      pillarId: settings.contentPillars[0]?.id || "",
+      pillarName: settings.contentPillars[0]?.name || "Umum",
+      funnel,
+      referenceLinks: post.permalink ? [post.permalink] : [],
+      platforms: [plat],
+      formats: [post.format || PLATFORM_FORMATS[plat][0]],
+      priority: "Tinggi",
+      proposedByUid: actor.uid,
+      proposedByName: actor.name,
+      status: "Pilihan",
+      createdBy: actor.name,
+      updatedBy: actor.name,
+    });
+    setSelectedMetaPost(null);
+    setSection("content");
+    setContentSubTab("ideas");
+  };
 
   const handleApplyAiIdea = async (idea: GeneratedIdeaResult, platform: StudioPlatform) => {
     const chosenFormat = idea.format || PLATFORM_FORMATS[platform][0];
@@ -1042,6 +1155,7 @@ const ContentPlanner = () => {
       mainIdea: mainIdeaText,
       pillarId: settings.contentPillars[0]?.id || "",
       pillarName: settings.contentPillars[0]?.name || "Umum",
+      funnel: idea.funnel,
       referenceLinks: [],
       platforms: [platform],
       formats: [chosenFormat],
@@ -1252,6 +1366,8 @@ const ContentPlanner = () => {
                   metaPosts={metaLive.posts}
                   threadsPosts={threadsLive.posts}
                   tiktokPosts={tiktokLive.posts}
+                  postNotes={postNotes}
+                  weeklyTarget={aiBrain.weeklyTarget}
                   onOpenContent={openContent}
                   onSelectMetaPost={setSelectedMetaPost}
                   onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
@@ -1333,6 +1449,8 @@ const ContentPlanner = () => {
                   tiktokConnected={tiktokLive.connected}
                   threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
                   threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
+                  postNotes={postNotes}
+                  aiBrain={aiBrain}
                   syncProgress={syncProgress}
                   onSyncAllMeta={handleSyncAllMetaPosts}
                   onCleanupDuplicates={handleCleanupDuplicates}
@@ -1364,6 +1482,7 @@ const ContentPlanner = () => {
             <StudioSettings
               settings={settings}
               rolesConfig={rolesConfig}
+              aiBrain={aiBrain}
               members={members}
               campaigns={campaigns}
               contents={contents}
@@ -1374,15 +1493,17 @@ const ContentPlanner = () => {
               canManageTokens={isDeveloperRole(userProfile?.role, currentUser?.email)}
               canManagePillars={isOwnerRole(userProfile?.role, currentUser?.email)}
               canManageRoles={isDeveloperRole(userProfile?.role, currentUser?.email)}
+              canManageAiBrain={isDeveloperRole(userProfile?.role, currentUser?.email)}
               refreshingTokens={refreshingTokens}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
-                void fetchMetaLive(nextLimit);
+                void fetchMetaLive(nextLimit, true);
               }}
-              onRefreshMeta={() => void fetchMetaLive()}
+              onRefreshMeta={() => void fetchMetaLive(undefined, true)}
               onRefreshTokens={handleRefreshTokens}
               onSavePillars={handleSavePillars}
               onSaveRoles={handleSaveRoles}
+              onSaveAiBrain={handleSaveAiBrain}
               onCreateCampaign={handleCreateCampaign}
               onDeleteCampaign={handleDeleteCampaign}
               onOpenContent={openContent}
@@ -1410,9 +1531,12 @@ const ContentPlanner = () => {
             {
               brief: {
                 ...target.brief,
+                targetDuration: brief.targetDuration || target.brief.targetDuration,
                 mainIdea: brief.mainIdea || target.brief.mainIdea,
                 keyMessage: brief.keyMessage || target.brief.keyMessage,
                 hook: brief.hook || target.brief.hook,
+                tension: brief.tension || target.brief.tension,
+                payoff: brief.payoff || target.brief.payoff,
                 storyline: brief.storyline || target.brief.storyline,
                 visualDirection: brief.visualDirection || target.brief.visualDirection,
                 callToAction: brief.callToAction || target.brief.callToAction,
@@ -1450,6 +1574,14 @@ const ContentPlanner = () => {
 
       <StudioPostDetailModal
         post={selectedMetaPost}
+        platformPeers={
+          selectedMetaPost?.platform === "threads"
+            ? threadsLive.posts
+            : selectedMetaPost?.platform === "tiktok"
+              ? tiktokLive.posts
+              : metaLive.posts
+        }
+        postNotes={postNotes}
         threadsUsername={threadsLive.account?.username || "tanabrew.tm"}
         threadsAvatarUrl={threadsLive.account?.profilePictureUrl || ""}
         alreadySaved={Boolean(
@@ -1468,6 +1600,8 @@ const ContentPlanner = () => {
         )}
         onClose={() => setSelectedMetaPost(null)}
         onSaveToPerformance={handleSaveMetaPost}
+        onSavePostNote={handleSavePostNote}
+        onCreateSequelIdea={handleCreateSequelIdea}
       />
     </StudioShell>
   );
