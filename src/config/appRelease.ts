@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.29.1",
-  versionLabel: "v3.29.1",
+  version: "3.29.2",
+  versionLabel: "v3.29.2",
   releaseDate: "27 Desember 2026",
-  title: "Alur Produksi Studio Lebih Natural, Status per Platform & Deteksi Live API",
-  subtitle: "Menyembunyikan konten yang sudah Tayang dari daftar aktif Produksi secara bawaan, merapikan urutan status menjadi Ide -> Terjadwal -> Produksi -> Editing -> Siap Tayang -> Tayang, menampilkan status tayang per platform (IG ✓ / TT · Belum), tombol tambah platform cepat, serta deteksi tayang otomatis dari Live API",
+  title: "Hotfix Buka Kartu Produksi Studio & Default Filter Semua Status",
+  subtitle: "Memperbaiki error React #310 saat membuka detail kartu konten di Ruang Produksi serta mengembalikan filter bawaan Produksi ke Semua Status",
   highlights: [
     {
-      title: "Filter Bawaan Aktif (Belum Tayang) & Urutan Status Lebih Masuk Akal",
-      desc: "Ruang Produksi kini otomatis menyembunyikan konten yang sudah Tayang atau Batal agar daftar kerja tetap bersih. Urutan status dirapikan menjadi Ide -> Terjadwal -> Produksi -> Editing -> Siap Tayang -> Tayang.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      title: "Perbaikan Error Saat Membuka Kartu Konten di Ruang Produksi",
+      desc: "Memindahkan urutan hook useMemo deteksi Live API ke atas blok early-return sehingga membuka kartu konten (baik yang aktif maupun sudah Tayang) berjalan mulus tanpa error.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
     {
-      title: "Status Tayang per Platform + Tambah Platform Cepat + Deteksi Live API",
-      desc: "Tiap kartu menampilkan status jelas per platform (misal IG ✓, TH ✓, TT · Belum), tersedia tombol 1-klik tambah/tandai tayang per platform di detail konten, serta deteksi otomatis postingan yang sudah tayang di Live API IG/Threads/TikTok.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      title: "Default Filter Produksi Kembali ke Semua Status",
+      desc: "Tab Produksi kini langsung menampilkan Semua Status secara bawaan, dengan pilihan filter Aktif (Belum Tayang) tetap tersedia di dropdown.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.29.1",
+    versionLabel: "v3.29.1",
+    releaseDate: "27 Desember 2026",
+    title: "Alur Produksi Studio Lebih Natural, Status per Platform & Deteksi Live API",
+    subtitle: "Menyembunyikan konten yang sudah Tayang dari daftar aktif Produksi secara bawaan, merapikan urutan status menjadi Ide -> Terjadwal -> Produksi -> Editing -> Siap Tayang -> Tayang, menampilkan status tayang per platform (IG ✓ / TT · Belum), tombol tambah platform cepat, serta deteksi tayang otomatis dari Live API",
+    highlights: [
+      {
+        title: "Filter Bawaan Aktif (Belum Tayang) & Urutan Status Lebih Masuk Akal",
+        desc: "Ruang Produksi kini otomatis menyembunyikan konten yang sudah Tayang atau Batal agar daftar kerja tetap bersih. Urutan status dirapikan menjadi Ide -> Terjadwal -> Produksi -> Editing -> Siap Tayang -> Tayang.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Status Tayang per Platform + Tambah Platform Cepat + Deteksi Live API",
+        desc: "Tiap kartu menampilkan status jelas per platform (misal IG ✓, TH ✓, TT · Belum), tersedia tombol 1-klik tambah/tandai tayang per platform di detail konten, serta deteksi otomatis postingan yang sudah tayang di Live API IG/Threads/TikTok.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.29.0",
     versionLabel: "v3.29.0",

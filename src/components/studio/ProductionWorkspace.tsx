@@ -120,7 +120,7 @@ export const ProductionWorkspace = ({
   const [newTitle, setNewTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"active" | "all" | ContentStatus>(
-    initialStatusFilter && initialStatusFilter !== "all" ? initialStatusFilter : "active"
+    initialStatusFilter ?? "all"
   );
   const [syncingLiveMatch, setSyncingLiveMatch] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
@@ -144,7 +144,7 @@ export const ProductionWorkspace = ({
 
   useEffect(() => {
     if (initialStatusFilter !== undefined) {
-      setFilterStatus(initialStatusFilter === "all" ? "active" : initialStatusFilter);
+      setFilterStatus(initialStatusFilter);
     }
   }, [initialStatusFilter]);
 
@@ -332,12 +332,23 @@ export const ProductionWorkspace = ({
     });
   }, [contents, searchQuery, filterStatus, quickFilter, todayIso]);
 
+  const matchedLiveSuggestions = useMemo(() => {
+    if (!selected) return [];
+    const candidates = findMatchingLivePosts(selected.title, livePosts);
+    return candidates.filter((post) => {
+      const plat = post.platform || "instagram";
+      const existing = contentVariants.find((v) => v.platform === plat);
+      if (!existing) return true;
+      return existing.status !== "Tayang" && !existing.publishedUrl?.trim();
+    });
+  }, [selected, livePosts, contentVariants]);
+
   const hasActiveFilter =
-    Boolean(searchQuery.trim()) || filterStatus !== "active" || quickFilter !== "all";
+    Boolean(searchQuery.trim()) || filterStatus !== "all" || quickFilter !== "all";
 
   const resetAllFilters = () => {
     setSearchQuery("");
-    setFilterStatus("active");
+    setFilterStatus("all");
     onClearQuickFilter?.();
   };
 
@@ -397,8 +408,8 @@ export const ProductionWorkspace = ({
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as "active" | "all" | ContentStatus)}
             >
+              <option value="all">Semua Status</option>
               <option value="active">Aktif (Belum Tayang)</option>
-              <option value="all">Semua Status (Termasuk Tayang)</option>
               {CONTENT_STATUS_ORDER.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
@@ -724,16 +735,6 @@ export const ProductionWorkspace = ({
   const allPlatforms: StudioPlatform[] = ["instagram", "tiktok", "threads", "facebook"];
   const existingPlatforms = new Set(contentVariants.map((v) => v.platform));
   const missingPlatforms = allPlatforms.filter((p) => !existingPlatforms.has(p));
-
-  const matchedLiveSuggestions = useMemo(() => {
-    const candidates = findMatchingLivePosts(selected.title, livePosts);
-    return candidates.filter((post) => {
-      const plat = post.platform || "instagram";
-      const existing = contentVariants.find((v) => v.platform === plat);
-      if (!existing) return true;
-      return existing.status !== "Tayang" && !existing.publishedUrl?.trim();
-    });
-  }, [selected.title, livePosts, contentVariants]);
 
   const handleToggleVariantPosted = async (v: ContentVariant) => {
     const isPosted = v.status === "Tayang" || Boolean(v.publishedUrl?.trim());
