@@ -3,6 +3,7 @@ import {
   computePostVerdict,
   computeWeeklyFunnelSummary,
   detectPostFunnel,
+  findMatchingLivePosts,
   getPostNoteKey,
   resolvePostFunnel,
   type StrategyLivePostInput,
@@ -161,5 +162,49 @@ describe("studioStrategy", () => {
     expect(summary.counts.engagement).toBe(1);
     expect(summary.spontaneousCount).toBe(1);
     expect(summary.totalCount).toBe(2);
+  });
+
+  it("matches live IG & Threads posts to a production content title per platform", () => {
+    const livePosts: StrategyLivePostInput[] = [
+      {
+        id: "ig-wrap",
+        platform: "instagram",
+        title: "Tanabrew Wrapper 2026 sudah rilis!",
+        permalink: "https://instagram.com/p/wrap",
+        views: 1200,
+        reach: 1000,
+        likes: 50,
+        comments: 4,
+        shares: 2,
+        saves: 10,
+      },
+      {
+        id: "th-wrap",
+        platform: "threads",
+        title: "Cek wrapper tahun ini di Tanabrew",
+        permalink: "https://threads.net/@tanabrew.tm/post/wrap",
+        views: 450,
+        reach: 0,
+        likes: 12,
+        comments: 3,
+        shares: 1,
+        saves: 0,
+      },
+      {
+        id: "tt-other",
+        platform: "tiktok",
+        title: "Kalibrasi espresso pagi",
+        permalink: "https://tiktok.com/@tanabrew/video/1",
+        views: 300,
+        reach: 0,
+        likes: 10,
+        comments: 0,
+        shares: 0,
+        saves: 0,
+      },
+    ];
+
+    const matched = findMatchingLivePosts("Tanabrew Wrapper", livePosts);
+    expect(matched.map((p) => p.platform).sort()).toEqual(["instagram", "threads"]);
   });
 });

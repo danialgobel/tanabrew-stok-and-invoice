@@ -419,3 +419,67 @@ export const computeWeeklyFunnelSummary = (params: {
     spontaneousCount,
   };
 };
+
+const MATCH_STOP_WORDS = new Set([
+  "tanabrew",
+  "kopi",
+  "coffee",
+  "roastery",
+  "yang",
+  "dari",
+  "untuk",
+  "dengan",
+  "buat",
+  "bisa",
+  "atau",
+  "pada",
+  "konten",
+  "video",
+  "reels",
+  "post",
+  "baru",
+  "hari",
+  "minggu",
+]);
+
+const extractSignificantTokens = (raw?: string): string[] =>
+  Array.from(
+    new Set(
+      String(raw || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !MATCH_STOP_WORDS.has(w))
+    )
+  );
+
+/**
+ * Mencari postingan live (IG/Threads/TikTok) yang judul/caption-nya cocok dengan judul konten produksi,
+ * mengembalikan paling banyak 1 kandidat terbaik per platform.
+ */
+export const findMatchingLivePosts = <T extends Pick<StrategyLivePostInput, "id" | "platform" | "title" | "caption" | "permalink">>(
+  contentTitle: string,
+  livePosts: T[]
+): T[] => {
+  const titleTokens = extractSignificantTokens(contentTitle);
+  if (titleTokens.length === 0 || livePosts.length === 0) return [];
+
+  const requiredHits = titleTokens.length === 1 ? 1 : Math.min(2, titleTokens.length);
+  const bestByPlatform = new Map<StudioPlatform, { post: T; score: number }>();
+
+  for (const post of livePosts) {
+    const plat = post.platform || "instagram";
+    const hay = `${post.title || ""} ${post.caption || ""}`.toLowerCase();
+    let hits = 0;
+    for (const token of titleTokens) {
+      if (hay.includes(token)) hits += 1;
+    }
+    if (hits < requiredHits) continue;
+    const prev = bestByPlatform.get(plat);
+    if (!prev || hits > prev.score) {
+      bestByPlatform.set(plat, { post, score: hits });
+    }
+  }
+
+  return Array.from(bestByPlatform.values()).map((x) => x.post);
+};

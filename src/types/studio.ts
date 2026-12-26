@@ -298,11 +298,10 @@ export const DEFAULT_CHECKLIST_LABELS: string[] = [
 
 export const CONTENT_STATUS_ORDER: ContentStatus[] = [
   "Ide",
-  "Direncanakan",
+  "Terjadwal",
   "Produksi",
   "Editing",
   "Siap Tayang",
-  "Terjadwal",
   "Tayang",
   "Ditunda",
   "Batal",

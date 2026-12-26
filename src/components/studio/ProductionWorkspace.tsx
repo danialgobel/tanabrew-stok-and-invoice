@@ -48,6 +48,8 @@ import {
   sanitizeLinks,
 } from "@/lib/studioService";
 import type { ContentActivityLog } from "@/types/studio";
+import { findMatchingLivePosts } from "@/lib/studioStrategy";
+import type { MetaLivePost } from "./StudioMetaLiveCard";
 import { PlatformTag, PriorityTag, StatusTag, StudioPlatformIcon, contentStatusColor } from "./StudioBadges";
 import { StudioPostPreview } from "./StudioPostPreview";
 import { HoldToConfirmButton, SearchExpand, TabPillGlide } from "./StudioMotion";
@@ -56,6 +58,7 @@ import { triggerHaptic } from "@/lib/haptics";
 interface ProductionWorkspaceProps {
   contents: StudioContent[];
   variants: ContentVariant[];
+  livePosts?: MetaLivePost[];
   logs: ContentActivityLog[];
   pillars: ContentPillar[];
   campaigns: StudioCampaign[];
@@ -92,6 +95,7 @@ interface ProductionWorkspaceProps {
 export const ProductionWorkspace = ({
   contents,
   variants,
+  livePosts = [],
   logs,
   pillars,
   campaigns,
@@ -115,9 +119,10 @@ export const ProductionWorkspace = ({
 }: ProductionWorkspaceProps) => {
   const [newTitle, setNewTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>(
-    initialStatusFilter ?? "all"
+  const [filterStatus, setFilterStatus] = useState<"active" | "all" | ContentStatus>(
+    initialStatusFilter && initialStatusFilter !== "all" ? initialStatusFilter : "active"
   );
+  const [syncingLiveMatch, setSyncingLiveMatch] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist">("brief");
   const [showOptionalBrief, setShowOptionalBrief] = useState(false);
@@ -139,7 +144,7 @@ export const ProductionWorkspace = ({
 
   useEffect(() => {
     if (initialStatusFilter !== undefined) {
-      setFilterStatus(initialStatusFilter);
+      setFilterStatus(initialStatusFilter === "all" ? "active" : initialStatusFilter);
     }
   }, [initialStatusFilter]);
 
@@ -293,7 +298,11 @@ export const ProductionWorkspace = ({
   const filteredContents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return contents.filter((c) => {
-      if (filterStatus !== "all" && c.status !== filterStatus) return false;
+      if (filterStatus === "active") {
+        if (c.status === "Tayang" || c.status === "Batal") return false;
+      } else if (filterStatus !== "all" && c.status !== filterStatus) {
+        return false;
+      }
       if (quickFilter === "overdue") {
         if (
           !c.productionDeadline ||
@@ -324,12 +333,32 @@ export const ProductionWorkspace = ({
   }, [contents, searchQuery, filterStatus, quickFilter, todayIso]);
 
   const hasActiveFilter =
-    Boolean(searchQuery.trim()) || filterStatus !== "all" || quickFilter !== "all";
+    Boolean(searchQuery.trim()) || filterStatus !== "active" || quickFilter !== "all";
 
   const resetAllFilters = () => {
     setSearchQuery("");
-    setFilterStatus("all");
+    setFilterStatus("active");
     onClearQuickFilter?.();
+  };
+
+  const renderPlatformStatusBadge = (v: ContentVariant) => {
+    const isPosted = v.status === "Tayang" || Boolean(v.publishedUrl?.trim());
+    return (
+      <span
+        key={v.id}
+        className="ts-tag text-[10px] py-0.5 px-1.5 inline-flex items-center gap-1"
+        style={{
+          backgroundColor: isPosted ? "#C8E6C3" : "#FEF8DC",
+          color: "#161614",
+        }}
+        title={isPosted ? `${PLATFORM_META[v.platform].label}: Sudah Tayang` : `${PLATFORM_META[v.platform].label}: Belum Tayang`}
+      >
+        <StudioPlatformIcon platform={v.platform} size={10} />
+        <span>
+          {PLATFORM_META[v.platform].short} {isPosted ? "✓" : "· Belum"}
+        </span>
+      </span>
+    );
   };
 
   // === LIST VIEW (saat belum pilih konten) ===
@@ -364,11 +393,12 @@ export const ProductionWorkspace = ({
             />
             <select
               aria-label="Filter status produksi"
-              className="ts-input sm:w-44"
+              className="ts-input sm:w-52"
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as "all" | ContentStatus)}
+              onChange={(e) => setFilterStatus(e.target.value as "active" | "all" | ContentStatus)}
             >
-              <option value="all">Semua Status</option>
+              <option value="active">Aktif (Belum Tayang)</option>
+              <option value="all">Semua Status (Termasuk Tayang)</option>
               {CONTENT_STATUS_ORDER.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
@@ -464,7 +494,7 @@ export const ProductionWorkspace = ({
                       <td className="p-2.5">
                         <div className="flex flex-wrap gap-1">
                           {vars.length > 0 ? (
-                            vars.map((v) => <PlatformTag key={v.id} platform={v.platform} compact />)
+                            vars.map((v) => renderPlatformStatusBadge(v))
                           ) : (
                             <span className="text-[10px] font-semibold text-[#52524C]">-</span>
                           )}
@@ -506,9 +536,7 @@ export const ProductionWorkspace = ({
                       </h3>
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {vars.map((v) => (
-                        <PlatformTag key={v.id} platform={v.platform} compact />
-                      ))}
+                      {vars.map((v) => renderPlatformStatusBadge(v))}
                       {vars.length === 0 && (
                         <span className="text-[11px] font-semibold text-[#52524C]">
                           Belum ada variasi platform
@@ -693,6 +721,100 @@ export const ProductionWorkspace = ({
 
   const pct = checklistCompletionPercent(selected.checklist);
   const nextStep = getNextWorkflowStep(selected.status);
+  const allPlatforms: StudioPlatform[] = ["instagram", "tiktok", "threads", "facebook"];
+  const existingPlatforms = new Set(contentVariants.map((v) => v.platform));
+  const missingPlatforms = allPlatforms.filter((p) => !existingPlatforms.has(p));
+
+  const matchedLiveSuggestions = useMemo(() => {
+    const candidates = findMatchingLivePosts(selected.title, livePosts);
+    return candidates.filter((post) => {
+      const plat = post.platform || "instagram";
+      const existing = contentVariants.find((v) => v.platform === plat);
+      if (!existing) return true;
+      return existing.status !== "Tayang" && !existing.publishedUrl?.trim();
+    });
+  }, [selected.title, livePosts, contentVariants]);
+
+  const handleToggleVariantPosted = async (v: ContentVariant) => {
+    const isPosted = v.status === "Tayang" || Boolean(v.publishedUrl?.trim());
+    triggerHaptic(10);
+    await onUpdateVariant(
+      v.id,
+      {
+        status: isPosted ? "Siap Tayang" : "Tayang",
+        ...(isPosted ? { publishedUrl: "" } : {}),
+      },
+      isPosted ? "Status platform diubah" : "Platform ditandai tayang",
+      `${PLATFORM_META[v.platform].label} diubah menjadi ${isPosted ? "Belum Tayang" : "Tayang"}.`
+    );
+  };
+
+  const handleQuickAddPlatform = async (plat: StudioPlatform) => {
+    triggerHaptic(10);
+    await onAddVariant({
+      contentId: selected.id,
+      contentTitle: selected.title,
+      platform: plat,
+      format: PLATFORM_FORMATS[plat][0],
+      caption: "",
+      hashtags: "",
+      cta: selected.brief.callToAction || "",
+      relatedLink: "",
+      publishNotes: "",
+      finalAssetLink: "",
+      publishingDate: selected.productionDeadline || "",
+      publishingTime: "",
+      status: selected.status,
+      publishedUrl: "",
+      createdBy: currentUser.name,
+      updatedBy: currentUser.name,
+    });
+  };
+
+  const handleLinkMatchedLivePosts = async () => {
+    if (matchedLiveSuggestions.length === 0 || syncingLiveMatch) return;
+    setSyncingLiveMatch(true);
+    try {
+      for (const post of matchedLiveSuggestions) {
+        const plat = post.platform || "instagram";
+        const existing = contentVariants.find((v) => v.platform === plat);
+        if (existing) {
+          await onUpdateVariant(
+            existing.id,
+            {
+              status: "Tayang",
+              publishedUrl: post.permalink || existing.publishedUrl || "",
+              publishingDate: post.recordedAt || existing.publishingDate || "",
+            },
+            "Tersambung ke Live API",
+            `${PLATFORM_META[plat].label} otomatis ditandai Tayang dari Live API.`
+          );
+        } else {
+          await onAddVariant({
+            contentId: selected.id,
+            contentTitle: selected.title,
+            platform: plat,
+            format: post.format || PLATFORM_FORMATS[plat][0],
+            caption: post.caption || "",
+            hashtags: "",
+            cta: "",
+            relatedLink: "",
+            publishNotes: "",
+            finalAssetLink: "",
+            publishingDate: post.recordedAt || "",
+            publishingTime: "",
+            status: "Tayang",
+            publishedUrl: post.permalink || "",
+            createdBy: currentUser.name,
+            updatedBy: currentUser.name,
+          });
+        }
+      }
+      onNotify("Platform tersambung ke Live API", "Status tayang per platform berhasil diperbarui.");
+    } finally {
+      setSyncingLiveMatch(false);
+    }
+  };
 
   const subTabs = [
     { id: "brief", label: "Brief & Tugas" },
@@ -772,6 +894,65 @@ export const ProductionWorkspace = ({
             className="min-h-[40px] px-3 text-xs"
           />
         </div>
+      </div>
+
+      {/* Strip Cepat: Status Tayang per Platform + Tambah Platform + Deteksi Live API */}
+      <div className="ts-card p-3 sm:p-3.5 bg-[#FFFFFF] space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-black text-[#161614]">
+            Status Tayang per Platform (klik untuk tandai tayang)
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {contentVariants.map((v) => {
+              const isPosted = v.status === "Tayang" || Boolean(v.publishedUrl?.trim());
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => void handleToggleVariantPosted(v)}
+                  style={{ backgroundColor: isPosted ? "#C8E6C3" : "#FEF8DC" }}
+                  className="ts-btn min-h-[34px] px-2.5 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <StudioPlatformIcon platform={v.platform} size={12} />
+                  <span>
+                    {PLATFORM_META[v.platform].short} {isPosted ? "✓ Tayang" : "· Belum"}
+                  </span>
+                </button>
+              );
+            })}
+            {missingPlatforms.map((plat) => (
+              <button
+                key={plat}
+                type="button"
+                onClick={() => void handleQuickAddPlatform(plat)}
+                className="ts-btn min-h-[34px] px-2.5 text-xs font-bold bg-[#F6F3EB] text-[#52524C] hover:text-[#161614] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
+                <span>{PLATFORM_META[plat].short}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {matchedLiveSuggestions.length > 0 && (
+          <div className="rounded-[4px] border-2 border-[#0B4F19] bg-[#EBF5E8] p-2.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[#161614]">
+              Terdeteksi sudah tayang di Live API:{" "}
+              {matchedLiveSuggestions
+                .map((p) => PLATFORM_META[p.platform || "instagram"].label)
+                .join(", ")}
+              .
+            </p>
+            <button
+              type="button"
+              disabled={syncingLiveMatch}
+              onClick={() => void handleLinkMatchedLivePosts()}
+              className="ts-btn ts-btn-primary min-h-[36px] px-3 text-xs cursor-pointer disabled:opacity-60"
+            >
+              {syncingLiveMatch ? "Menyambungkan..." : "Sambungkan & Tandai Tayang"}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 3 Sub Tabs Ringkas dengan TabPillGlide */}

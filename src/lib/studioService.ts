@@ -506,16 +506,15 @@ export const getNextWorkflowStep = (
 ): { nextStatus: ContentStatus; buttonLabel: string } | null => {
   switch (status) {
     case "Ide":
-      return { nextStatus: "Direncanakan", buttonLabel: "Rencanakan" };
+      return { nextStatus: "Terjadwal", buttonLabel: "Jadwalkan" };
     case "Direncanakan":
+    case "Terjadwal":
       return { nextStatus: "Produksi", buttonLabel: "Mulai Produksi" };
     case "Produksi":
       return { nextStatus: "Editing", buttonLabel: "Serahkan ke Editor" };
     case "Editing":
       return { nextStatus: "Siap Tayang", buttonLabel: "Ajukan Siap Tayang" };
     case "Siap Tayang":
-      return { nextStatus: "Terjadwal", buttonLabel: "Tandai Terjadwal" };
-    case "Terjadwal":
       return { nextStatus: "Tayang", buttonLabel: "Tandai Tayang" };
     default:
       return null;
@@ -612,11 +611,12 @@ export const resolveHandoffTargets = (params: {
         detail = `"${content.title}" siap ditinjau & ditayangkan (${actorName}).`;
         break;
       case "Terjadwal":
-        addIfPresent(content.assignment.publisherUid);
-        getRoleUids(rolesConfig, ["publisher"]).forEach(addIfPresent);
-        targetLabel = "Publisher";
+        addIfPresent(content.assignment.plannerUid);
+        addIfPresent(content.assignment.creatorUid);
+        getRoleUids(rolesConfig, ["planner", "creator"]).forEach(addIfPresent);
+        targetLabel = "Planner & Creator";
         headline = "Tanabrew Studio - Konten Terjadwal";
-        detail = `"${content.title}" sudah terjadwal tayang (${actorName}).`;
+        detail = `"${content.title}" sudah masuk jadwal dan siap diproduksi (${actorName}).`;
         break;
       case "Tayang":
         getRoleUids(rolesConfig, ["lead"]).forEach(addIfPresent);

@@ -15,34 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.29.0",
-  versionLabel: "v3.29.0",
+  version: "3.29.1",
+  versionLabel: "v3.29.1",
   releaseDate: "27 Desember 2026",
-  title: "Tanabrew Studio: Otak Brand & AI, Meteran Mingguan Otomatis & Status Performa",
-  subtitle: "Menghadirkan kartu Otak Brand & AI khusus Developer yang otomatis memandu seluruh Gemini AI, Meteran Target Mingguan otomatis (Kalender + postingan spontan live IG/Threads/TikTok), Brief 4 Langkah opsional, Status Performa Otomatis + Catatan Belajar, serta cache 3 menit sinkronisasi sosmed",
+  title: "Alur Produksi Studio Lebih Natural, Status per Platform & Deteksi Live API",
+  subtitle: "Menyembunyikan konten yang sudah Tayang dari daftar aktif Produksi secara bawaan, merapikan urutan status menjadi Ide -> Terjadwal -> Produksi -> Editing -> Siap Tayang -> Tayang, menampilkan status tayang per platform (IG ✓ / TT · Belum), tombol tambah platform cepat, serta deteksi tayang otomatis dari Live API",
   highlights: [
     {
-      title: "Otak Brand & AI Tanabrew (Edit Khusus Developer, Baca Semua Tim)",
-      desc: "Di tab Pengaturan Studio, Developer kini bisa mengatur karakter brand, target pembeli B2B/B2C, daftar kata terlarang AI, contoh gaya kalimat favorit, dan target mingguan. Semua otomatis disuntikkan ke Bantu Ide, Brief, Caption, dan Audit Performa AI.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-    },
-    {
-      title: "Meteran Mingguan Otomatis (Kalender + Postingan Spontan Live)",
-      desc: "Di atas Kalender Studio tampil progress mingguan Jangkauan (Engagement), Kepercayaan (Authority), dan Jualan (Sales) yang otomatis menggabungkan jadwal Kalender dan postingan spontan IG/Threads/TikTok tanpa klik manual.",
-      badge: "Fitur",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
-    },
-    {
-      title: "Status Performa Otomatis + Catatan Belajar + Brief 4 Langkah",
-      desc: "Tiap postingan live otomatis mendapat status Unggulan, Stabil, Perlu Poles, Ganti Pola, atau Baru Tayang lengkap dengan tombol Jadikan Ide Sekuel. Ruang Produksi kini mendukung Brief 4 Langkah opsional, indikator Belum disimpan, dan cache 3 menit /api/meta-sync.",
+      title: "Filter Bawaan Aktif (Belum Tayang) & Urutan Status Lebih Masuk Akal",
+      desc: "Ruang Produksi kini otomatis menyembunyikan konten yang sudah Tayang atau Batal agar daftar kerja tetap bersih. Urutan status dirapikan menjadi Ide -> Terjadwal -> Produksi -> Editing -> Siap Tayang -> Tayang.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    },
+    {
+      title: "Status Tayang per Platform + Tambah Platform Cepat + Deteksi Live API",
+      desc: "Tiap kartu menampilkan status jelas per platform (misal IG ✓, TH ✓, TT · Belum), tersedia tombol 1-klik tambah/tandai tayang per platform di detail konten, serta deteksi otomatis postingan yang sudah tayang di Live API IG/Threads/TikTok.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.29.0",
+    versionLabel: "v3.29.0",
+    releaseDate: "27 Desember 2026",
+    title: "Tanabrew Studio: Otak Brand & AI, Meteran Mingguan Otomatis & Status Performa",
+    subtitle: "Menghadirkan kartu Otak Brand & AI khusus Developer yang otomatis memandu seluruh Gemini AI, Meteran Target Mingguan otomatis (Kalender + postingan spontan live IG/Threads/TikTok), Brief 4 Langkah opsional, Status Performa Otomatis + Catatan Belajar, serta cache 3 menit sinkronisasi sosmed",
+    highlights: [
+      {
+        title: "Otak Brand & AI Tanabrew (Edit Khusus Developer, Baca Semua Tim)",
+        desc: "Di tab Pengaturan Studio, Developer kini bisa mengatur karakter brand, target pembeli B2B/B2C, daftar kata terlarang AI, contoh gaya kalimat favorit, dan target mingguan. Semua otomatis disuntikkan ke Bantu Ide, Brief, Caption, dan Audit Performa AI.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Meteran Mingguan Otomatis (Kalender + Postingan Spontan Live)",
+        desc: "Di atas Kalender Studio tampil progress mingguan Jangkauan (Engagement), Kepercayaan (Authority), dan Jualan (Sales) yang otomatis menggabungkan jadwal Kalender dan postingan spontan IG/Threads/TikTok tanpa klik manual.",
+        badge: "Fitur",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Status Performa Otomatis + Catatan Belajar + Brief 4 Langkah",
+        desc: "Tiap postingan live otomatis mendapat status Unggulan, Stabil, Perlu Poles, Ganti Pola, atau Baru Tayang lengkap dengan tombol Jadikan Ide Sekuel. Ruang Produksi kini mendukung Brief 4 Langkah opsional, indikator Belum disimpan, dan cache 3 menit /api/meta-sync.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.28.4",
     versionLabel: "v3.28.4",

@@ -1377,6 +1377,11 @@ const ContentPlanner = () => {
                 <ProductionWorkspace
                   contents={contents}
                   variants={variants}
+                  livePosts={[
+                    ...metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const })),
+                    ...threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const })),
+                    ...tiktokLive.posts.map((p) => ({ ...p, platform: "tiktok" as const })),
+                  ]}
                   logs={logs}
                   pillars={settings.contentPillars}
                   campaigns={campaigns}
