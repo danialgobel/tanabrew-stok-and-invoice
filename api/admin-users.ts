@@ -137,10 +137,10 @@ const verifyRequester = async (authorization: string) => {
   }
 
   const role = (userData?.role || "").toLowerCase().trim();
-  const isAuthorizedRole = ["webdev", "developer", "dev", "godmode", "owner"].includes(role);
+  const isAuthorizedRole = ["webdev", "developer", "dev", "godmode"].includes(role);
 
   if (!isMasterDev && !isAuthorizedRole) {
-    throw new Error("Akses ditolak: Hanya role Developer atau Owner yang diizinkan.");
+    throw new Error("Akses ditolak: Hanya role Developer yang diizinkan.");
   }
 
   return { uid, userData, email, isMasterDev };

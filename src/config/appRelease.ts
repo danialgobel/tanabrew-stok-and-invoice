@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.26.0",
-  versionLabel: "v3.26.0",
+  version: "3.27.0",
+  versionLabel: "v3.27.0",
   releaseDate: "26 Desember 2026",
-  title: "Hardening Keamanan Tahap 1: Persetujuan Akun Baru, Dev Panel & Anti-Spam",
-  subtitle: "Menutup celah pendaftaran publik dengan sistem persetujuan Developer (pending), mengganti rute panel ke /dev (Dev Panel), mengunci anti-spam pengunjung secara persisten, serta memasang header Content-Security-Policy",
+  title: "Hardening Tahap 2: Otoritas Tertinggi Khusus Developer di Seluruh Sistem",
+  subtitle: "Mengunci seluruh kendali teknis dan root (Dev Panel, manajemen akun, token API sosmed, server WhatsApp, trigger cron, siaran update, serta peran Studio) eksklusif untuk Developer tanpa mengganggu operasional bisnis Owner, Admin, dan Staff",
   highlights: [
     {
-      title: "Sistem Persetujuan Akun Baru (Pending Approval) + Notif ke Developer",
-      desc: "Pendaftar baru di halaman /register kini otomatis masuk status Menunggu ACC dan tidak dapat mengakses data bisnis maupun API sampai disetujui di Dev Panel. Developer langsung menerima notifikasi push saat ada pendaftar baru dan dapat menyetujui atau menghapus akun secara permanen (Auth & Firestore).",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-    },
-    {
-      title: "Rute Panel Baru /dev (Dev Panel) dengan Redirect Aman",
-      desc: "Mengganti nama dan tautan panel menjadi /dev (Dev Panel) yang lebih singkat dan rapi, lengkap dengan badge jumlah akun menunggu persetujuan serta pengalihan otomatis dari rute lama agar bookmark tetap berfungsi.",
+      title: "Dev Panel (/dev) & Manajemen Akun Eksklusif Developer",
+      desc: "Akses halaman Dev Panel, daftar pengguna, ubah role, hapus akun, dan switch user kini terkunci khusus bagi Developer baik di tampilan maupun backend api/admin-users.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
     {
-      title: "Kunci Anti-Spam Pengunjung (5 Menit Persisten) & Content-Security-Policy",
-      desc: "Endpoint visitor-event kini membatasi origin resmi saja dengan throttle global persisten 5 menit di Firestore agar notifikasi dan kuota log aman dari spam bot, ditambah perlindungan header Content-Security-Policy di vercel.json.",
+      title: "Kendali Teknis Token Sosmed, Server WhatsApp, Cron & Siaran Update",
+      desc: "Tombol dan endpoint pengelolaan token IG/Threads/TikTok, pengaturan URL/pairing/disconnect WhatsApp, trigger cron manual, dan siaran notifikasi pembaruan aplikasi kini khusus Developer. Owner tetap penuh mengelola bisnis dan Arahan Owner.",
       badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+    },
+    {
+      title: "Pemisahan Keamanan Pengaturan Studio di Firestore",
+      desc: "Aturan Firestore studio_settings/workspace (Content Pillars) kini dikunci untuk Owner & Developer, sementara dokumen studio_settings/roles (untuk Role Studio di tahap berikutnya) dikunci 100% khusus Developer.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.26.0",
+    versionLabel: "v3.26.0",
+    releaseDate: "26 Desember 2026",
+    title: "Hardening Keamanan Tahap 1: Persetujuan Akun Baru, Dev Panel & Anti-Spam",
+    subtitle: "Menutup celah pendaftaran publik dengan sistem persetujuan Developer (pending), mengganti rute panel ke /dev (Dev Panel), mengunci anti-spam pengunjung secara persisten, serta memasang header Content-Security-Policy",
+    highlights: [
+      {
+        title: "Sistem Persetujuan Akun Baru (Pending Approval) + Notif ke Developer",
+        desc: "Pendaftar baru di halaman /register kini otomatis masuk status Menunggu ACC dan tidak dapat mengakses data bisnis maupun API sampai disetujui di Dev Panel. Developer langsung menerima notifikasi push saat ada pendaftar baru dan dapat menyetujui atau menghapus akun secara permanen (Auth & Firestore).",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Rute Panel Baru /dev (Dev Panel) dengan Redirect Aman",
+        desc: "Mengganti nama dan tautan panel menjadi /dev (Dev Panel) yang lebih singkat dan rapi, lengkap dengan badge jumlah akun menunggu persetujuan serta pengalihan otomatis dari rute lama agar bookmark tetap berfungsi.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Kunci Anti-Spam Pengunjung (5 Menit Persisten) & Content-Security-Policy",
+        desc: "Endpoint visitor-event kini membatasi origin resmi saja dengan throttle global persisten 5 menit di Firestore agar notifikasi dan kuota log aman dari spam bot, ditambah perlindungan header Content-Security-Policy di vercel.json.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+    ],
+  },
   {
     version: "3.25.0",
     versionLabel: "v3.25.0",

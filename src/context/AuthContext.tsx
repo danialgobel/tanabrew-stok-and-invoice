@@ -15,7 +15,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { isMasterDeveloper, isOwnerRole } from "@/lib/roleUtils";
+import { isDeveloperRole, isMasterDeveloper } from "@/lib/roleUtils";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 
 export type UserRole = "owner" | "admin" | "staff" | "webdev" | "pending";
@@ -245,7 +245,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       throw new Error(data.error || "Gagal membuat sesi login akun target");
     }
 
-    if (isOwnerRole(userProfile?.role, currentUser?.email)) {
+    if (isDeveloperRole(userProfile?.role, currentUser?.email)) {
       localStorage.setItem("tanabrew_original_dev_uid", currentUser.uid);
       localStorage.setItem("tanabrew_original_dev_name", userProfile?.name || "Developer");
     }

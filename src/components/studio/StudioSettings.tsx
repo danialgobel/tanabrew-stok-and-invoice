@@ -19,6 +19,7 @@ interface StudioSettingsProps {
   tiktokLive: MetaLiveState;
   postLimit?: 12 | 24;
   canManageTokens?: boolean;
+  canManagePillars?: boolean;
   refreshingTokens?: boolean;
   onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
@@ -88,6 +89,7 @@ export const StudioSettings = ({
   tiktokLive,
   postLimit = 12,
   canManageTokens = false,
+  canManagePillars = false,
   refreshingTokens = false,
   onChangePostLimit,
   onRefreshMeta,
@@ -160,44 +162,50 @@ export const StudioSettings = ({
           </p>
         </div>
 
-        <form onSubmit={handleAddPillar} className="flex flex-col sm:flex-row gap-2">
-          <input
-            aria-label="Nama kategori pilar baru"
-            className="ts-input flex-1"
-            placeholder="Tambah kategori baru..."
-            value={newPillarName}
-            onChange={(e) => setNewPillarName(e.target.value)}
-          />
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih warna kategori">
-            {PILLAR_COLORS.map((c) => {
-              const selected = newPillarColor === c.hex;
-              return (
-                <button
-                  key={c.hex}
-                  type="button"
-                  aria-label={`Pilih warna ${c.name}`}
-                  aria-pressed={selected}
-                  onClick={() => setNewPillarColor(c.hex)}
-                  style={{ backgroundColor: c.hex }}
-                  className={`h-11 w-11 rounded-[4px] border-2 border-[#161614] cursor-pointer inline-flex items-center justify-center ${
-                    selected ? "ring-2 ring-[#0B4F19] ring-offset-1" : ""
-                  }`}
-                >
-                  {selected && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#161614]" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            type="submit"
-            className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-            <span>Tambah</span>
-          </button>
-        </form>
+        {canManagePillars ? (
+          <form onSubmit={handleAddPillar} className="flex flex-col sm:flex-row gap-2">
+            <input
+              aria-label="Nama kategori pilar baru"
+              className="ts-input flex-1"
+              placeholder="Tambah kategori baru..."
+              value={newPillarName}
+              onChange={(e) => setNewPillarName(e.target.value)}
+            />
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih warna kategori">
+              {PILLAR_COLORS.map((c) => {
+                const selected = newPillarColor === c.hex;
+                return (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    aria-label={`Pilih warna ${c.name}`}
+                    aria-pressed={selected}
+                    onClick={() => setNewPillarColor(c.hex)}
+                    style={{ backgroundColor: c.hex }}
+                    className={`h-11 w-11 rounded-[4px] border-2 border-[#161614] cursor-pointer inline-flex items-center justify-center ${
+                      selected ? "ring-2 ring-[#0B4F19] ring-offset-1" : ""
+                    }`}
+                  >
+                    {selected && (
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#161614]" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="submit"
+              className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>Tambah</span>
+            </button>
+          </form>
+        ) : (
+          <p className="text-[11px] font-medium text-[#52524C] bg-[#F6F3EB] border border-[#161614]/20 px-3 py-2 rounded-[4px]">
+            Daftar kategori ini dikelola oleh Owner dan Developer.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {settings.contentPillars.map((pillar) => (
@@ -209,14 +217,16 @@ export const StudioSettings = ({
               <span className={`text-xs font-black ${pillar.archived ? "line-through opacity-70" : ""}`}>
                 {pillar.name}
               </span>
-              <button
-                type="button"
-                onClick={() => void handleToggleArchivePillar(pillar.id)}
-                className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <Archive size={12} aria-hidden="true" />
-                <span>{pillar.archived ? "Aktifkan" : "Arsip"}</span>
-              </button>
+              {canManagePillars && (
+                <button
+                  type="button"
+                  onClick={() => void handleToggleArchivePillar(pillar.id)}
+                  className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Archive size={12} aria-hidden="true" />
+                  <span>{pillar.archived ? "Aktifkan" : "Arsip"}</span>
+                </button>
+              )}
             </div>
           ))}
         </div>

@@ -4,7 +4,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
-import { isOwnerRole } from "@/lib/roleUtils";
+import { isDeveloperRole, isOwnerRole } from "@/lib/roleUtils";
 import {
   cleanupDuplicatePerformance,
   createContentVariant,
@@ -1247,7 +1247,8 @@ const ContentPlanner = () => {
               threadsLive={threadsLive}
               tiktokLive={tiktokLive}
               postLimit={metaPostLimit}
-              canManageTokens={isOwnerRole(userProfile?.role, currentUser?.email)}
+              canManageTokens={isDeveloperRole(userProfile?.role, currentUser?.email)}
+          canManagePillars={isOwnerRole(userProfile?.role, currentUser?.email)}
               refreshingTokens={refreshingTokens}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);

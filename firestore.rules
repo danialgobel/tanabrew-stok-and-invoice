@@ -122,7 +122,12 @@ rules_version = '2';
 //   - content_comments/{commentId}
 //   - content_activity_logs/{logId}
 //   - content_performance/{perfId}
-//   - studio_settings/{settingId} ('workspace')
+//   - studio_settings/workspace:
+//       contentPillars (list <= 30), metaIntegration (map <= 20),
+//       updatedAt (timestamp, optional), updatedBy (string <= 150, optional)
+//   - studio_settings/roles (read: active team; write/delete: Master Developer only):
+//       roleAssignments (map <= 200, optional), notifyEnabled (bool, optional),
+//       updatedAt (timestamp, optional), updatedBy (string <= 150, optional)
 //
 // Server-Only Collections (Admin SDK only, client denied):
 //   - studio_private_tokens/{docId}
@@ -749,11 +754,24 @@ service cloud.firestore {
     }
 
     function isValidStudioSettings(data) {
-      return data.keys().hasOnly([
+      return data.keys().hasAll(['contentPillars', 'metaIntegration'])
+        && data.keys().hasOnly([
           'contentPillars', 'metaIntegration', 'updatedAt', 'updatedBy'
         ])
         && isStudioList(data.contentPillars, 30)
         && data.metaIntegration is map && data.metaIntegration.size() <= 20
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && isStudioOptStr(data, 'updatedBy', 150);
+    }
+
+    function isValidStudioRoles(data) {
+      return data.keys().hasAny(['roleAssignments', 'notifyEnabled'])
+        && data.keys().hasOnly([
+          'roleAssignments', 'notifyEnabled', 'updatedAt', 'updatedBy'
+        ])
+        && (!('roleAssignments' in data) || (data.roleAssignments is map && data.roleAssignments.size() <= 200))
+        && (!('notifyEnabled' in data) || data.notifyEnabled is bool)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
         && isStudioOptStr(data, 'updatedBy', 150);
     }
 
@@ -959,13 +977,30 @@ service cloud.firestore {
     }
 
     match /studio_settings/{settingId} {
-      allow read: if isActiveTeamMember();
-      allow create, update: if isMasterDeveloper()
-        || (
-          isActiveTeamMember()
-          && settingId == 'workspace'
+      // 'workspace' & 'roles' are readable by all active team members;
+      // arbitrary docs and collection listing (GodMode backup) are Master Developer only.
+      allow read: if isMasterDeveloper()
+        || (isActiveTeamMember() && settingId in ['workspace', 'roles']);
+
+      // 'workspace': writable only by Owner or Developer with strict payload validation
+      //   (no longer writable by regular Staff or Admin).
+      // 'roles': 100% locked to Master Developer at the database level with schema validation.
+      // Any other settingId: Master Developer only.
+      allow create, update: if (
+          settingId == 'workspace'
+          && isOwnerOrDev()
           && isValidStudioSettings(request.resource.data)
+        )
+        || (
+          settingId == 'roles'
+          && isMasterDeveloper()
+          && isValidStudioRoles(request.resource.data)
+        )
+        || (
+          !(settingId in ['workspace', 'roles'])
+          && isMasterDeveloper()
         );
+
       allow delete: if isMasterDeveloper();
     }
 

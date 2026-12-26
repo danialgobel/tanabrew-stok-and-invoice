@@ -180,7 +180,7 @@ const verifyCronOrAdminAuth = async (req: ApiRequest): Promise<boolean> => {
     const fs = await getFirestoreAdmin();
     const snap = await fs.collection("users").doc(decoded.uid).get();
     const role = String(snap.data()?.role || "").toLowerCase().trim();
-    return ["webdev", "developer", "dev", "godmode", "owner"].includes(role);
+    return ["webdev", "developer", "dev", "godmode"].includes(role);
   } catch {
     return false;
   }
@@ -1387,8 +1387,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
-  // Action POST: tukar kode OAuth TikTok ke access_token + refresh_token server-only
+  // Action POST: tukar kode OAuth TikTok ke access_token + refresh_token server-only (khusus Developer)
   if (req.method === "POST" && req.body?.action === "tiktok-exchange") {
+    const canManage = await verifyCronOrAdminAuth(req);
+    if (!canManage) {
+      return res.status(403).json({
+        ok: false,
+        error: "Hanya Developer yang dapat menghubungkan atau mengganti token TikTok.",
+      });
+    }
     const code = String(req.body?.code || "").trim();
     const redirectUri = String(req.body?.redirectUri || TIKTOK_REDIRECT_URI).trim();
     if (!code) {

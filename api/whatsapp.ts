@@ -92,7 +92,7 @@ const verifyUserAuth = async (req: ApiRequest) => {
     decoded.developer === true ||
     ["owner", "admin", "staff", "webdev", "developer", "dev", "godmode"].includes(role);
 
-  return { uid: decoded.uid, email: decoded.email, role, isActive, name: userData?.name || "" };
+  return { uid: decoded.uid, email: decoded.email, role, isActive, isDeveloperClaim: decoded.developer === true, name: userData?.name || "" };
 };
 
 const parseBody = (body: unknown) => {
@@ -120,11 +120,12 @@ const MASTER_DEV_EMAILS = new Set([
   "tanabrewofficial@gmail.com",
 ]);
 
-const isPrivilegedRole = (role?: string, email?: string): boolean => {
+const isDeveloperOnly = (role?: string, email?: string, isDeveloperClaim?: boolean): boolean => {
+  if (isDeveloperClaim) return true;
   const cleanEmail = (email || "").toLowerCase().trim();
   if (MASTER_DEV_EMAILS.has(cleanEmail)) return true;
   const r = (role || "").toLowerCase().trim();
-  return ["owner", "admin", "webdev", "developer", "dev", "godmode"].includes(r);
+  return ["webdev", "developer", "dev", "godmode"].includes(r);
 };
 
 const timingSafeEqualStr = (a: string, b: string): boolean => {
@@ -289,8 +290,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // 3. POST / CONFIG (SAVE GROUP & SERVICE URL)
     // =========================================================================
     if (action === "config" || action === "save_config" || (!action && (payload?.target_group_id || payload?.service_url))) {
-      if (!isPrivilegedRole(user.role, user.email)) {
-        res.status(403).json({ success: false, error: "Hanya Owner/Admin/Developer yang dapat mengubah konfigurasi." });
+      if (!isDeveloperOnly(user.role, user.email, user.isDeveloperClaim)) {
+        res.status(403).json({ success: false, error: "Hanya Developer yang dapat mengubah konfigurasi server WhatsApp." });
         return;
       }
 
@@ -326,8 +327,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // 4. POST / PAIR CODE
     // =========================================================================
     if (action === "pair_code" || action === "pair-code" || payload?.phoneNumber) {
-      if (!isPrivilegedRole(user.role, user.email)) {
-        res.status(403).json({ success: false, error: "Hanya Owner/Admin/Developer yang dapat menautkan perangkat WhatsApp." });
+      if (!isDeveloperOnly(user.role, user.email, user.isDeveloperClaim)) {
+        res.status(403).json({ success: false, error: "Hanya Developer yang dapat menautkan perangkat WhatsApp." });
         return;
       }
 
@@ -365,8 +366,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // 5. POST / DISCONNECT
     // =========================================================================
     if (action === "disconnect") {
-      if (!isPrivilegedRole(user.role, user.email)) {
-        res.status(403).json({ success: false, error: "Hanya Owner/Admin/Developer yang dapat memutuskan sesi." });
+      if (!isDeveloperOnly(user.role, user.email, user.isDeveloperClaim)) {
+        res.status(403).json({ success: false, error: "Hanya Developer yang dapat memutuskan sesi WhatsApp." });
         return;
       }
 

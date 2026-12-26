@@ -807,7 +807,7 @@ const Akun = () => {
           <span className="font-mono font-bold text-foreground">Tanabrew {CURRENT_RELEASE.versionLabel}</span>
         </button>
 
-        {isAdminRole(userProfile?.role, currentUser?.email) && (
+        {isDeveloperRole(userProfile?.role, currentUser?.email) && (
           <div className="pt-1.5 border-t border-border/40">
             <button
               type="button"

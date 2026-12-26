@@ -477,7 +477,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const isMasterDev =
       requester.isDeveloperClaim ||
       MASTER_DEV_EMAILS.includes(requester.email);
-    const isOwnerOrDev = isMasterDev || ["owner", "webdev", "developer", "dev", "godmode"].includes(role);
+    const isDevOnly = isMasterDev || ["webdev", "developer", "dev", "godmode"].includes(role);
+    const isOwnerOrDev = isDevOnly || role === "owner";
     const isAdminOrAbove = isOwnerOrDev || role === "admin";
     const isActiveTeam = isAdminOrAbove || role === "staff";
 
@@ -520,11 +521,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     }
 
-    if (
-      (body.type === "OWNER_ANNOUNCEMENT" || body.type === "APP_UPDATE" || body.type === "USER_APPROVED") &&
-      !isOwnerOrDev
-    ) {
-      console.warn("[Tanabrew Notification] unauthorized broadcast attempt", {
+    if ((body.type === "APP_UPDATE" || body.type === "USER_APPROVED") && !isDevOnly) {
+      console.warn("[Tanabrew Notification] unauthorized developer broadcast attempt", {
         type: body.type,
         uid: verifiedRequesterUid,
         role,
@@ -532,7 +530,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(403).json({
         success: false,
         error: "UNAUTHORIZED_BROADCAST",
-        message: "Hanya Developer atau Owner yang dapat mengirim notifikasi ini.",
+        message: "Hanya Developer yang dapat mengirim notifikasi sistem ini.",
+      });
+    }
+
+    if (body.type === "OWNER_ANNOUNCEMENT" && !isOwnerOrDev) {
+      console.warn("[Tanabrew Notification] unauthorized owner broadcast attempt", {
+        type: body.type,
+        uid: verifiedRequesterUid,
+        role,
+      });
+      return res.status(403).json({
+        success: false,
+        error: "UNAUTHORIZED_BROADCAST",
+        message: "Hanya Owner atau Developer yang dapat mengirim arahan ini.",
       });
     }
 

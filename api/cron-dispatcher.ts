@@ -707,10 +707,10 @@ const verifyCronOrOwnerAuth = async (
     const { getFirestore } = await import("firebase-admin/firestore");
     const userSnap = await getFirestore(adminApp).collection("users").doc(decoded.uid).get();
     const role = String(userSnap.data()?.role || "").toLowerCase().trim();
-    if (["webdev", "developer", "dev", "godmode", "owner"].includes(role)) {
+    if (["webdev", "developer", "dev", "godmode"].includes(role)) {
       return { authorized: true, statusCode: 200 };
     }
-    return { authorized: false, statusCode: 403, error: "Akses ditolak: Hanya Developer atau Owner." };
+    return { authorized: false, statusCode: 403, error: "Akses ditolak: Hanya Developer yang diizinkan." };
   } catch {
     return { authorized: false, statusCode: 401, error: "Token tidak valid atau sudah kedaluwarsa." };
   }

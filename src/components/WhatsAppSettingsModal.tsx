@@ -8,7 +8,7 @@ import {
   requestWhatsAppPairingCode,
   type WhatsAppStatusResponse,
 } from "@/lib/whatsappClient";
-import { isAdminRole } from "@/lib/roleUtils";
+import { isDeveloperRole } from "@/lib/roleUtils";
 import {
   Dialog,
   DialogContent,
@@ -236,7 +236,7 @@ export default function WhatsAppSettingsModal({
     }
   };
 
-  const isOwnerOrAdmin = isAdminRole(userProfile?.role, currentUser?.email);
+  const isDev = isDeveloperRole(userProfile?.role, currentUser?.email);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -289,7 +289,7 @@ export default function WhatsAppSettingsModal({
                     )}
                   </div>
                 </div>
-                {isOwnerOrAdmin && (
+                {isDev && (
                   <button
                     type="button"
                     onClick={handleDisconnect}
@@ -317,7 +317,9 @@ export default function WhatsAppSettingsModal({
                   </div>
                 </div>
 
-                {/* Mode Switcher */}
+                {/* Mode Switcher (Developer Only) */}
+                {isDev ? (
+                  <>
                 <div className="grid grid-cols-2 gap-1.5 p-1 bg-muted/60 rounded-xl text-xs font-semibold">
                   <button
                     type="button"
@@ -422,6 +424,12 @@ export default function WhatsAppSettingsModal({
                     )}
                   </div>
                 )}
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground bg-muted/40 border border-border rounded-xl p-3">
+                    Hubungi Developer untuk menautkan ulang perangkat WhatsApp.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -455,7 +463,7 @@ export default function WhatsAppSettingsModal({
                     id="target-group-select"
                     value={selectedGroupId}
                     onChange={(e) => setSelectedGroupId(e.target.value)}
-                    disabled={!isOwnerOrAdmin || saving}
+                    disabled={!isDev || saving}
                     className="w-full text-xs rounded-lg border border-border bg-background px-3 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">-- Pilih Salah Satu Grup --</option>
@@ -473,7 +481,7 @@ export default function WhatsAppSettingsModal({
                   </select>
                 </div>
 
-                {isOwnerOrAdmin && (
+                {isDev && (
                   <button
                     type="button"
                     onClick={handleSaveGroup}
@@ -492,8 +500,8 @@ export default function WhatsAppSettingsModal({
             )}
           </div>
 
-          {/* 2.5 Server URL Configuration (for Owner/Admin) */}
-          {isOwnerOrAdmin && (
+          {/* 2.5 Server URL Configuration (Developer Only) */}
+          {isDev && (
             <div className="rounded-xl border border-border bg-card p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
@@ -552,10 +560,10 @@ export default function WhatsAppSettingsModal({
             </ul>
           </div>
 
-          {!isOwnerOrAdmin && (
+          {!isDev && (
             <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
               <ShieldAlert size={16} className="shrink-0" />
-              <span>Hanya Owner dan Admin yang memiliki hak untuk mengubah grup tujuan WhatsApp.</span>
+              <span>Hanya Developer yang memiliki hak untuk mengubah server, pairing, atau grup tujuan WhatsApp.</span>
             </div>
           )}
         </div>

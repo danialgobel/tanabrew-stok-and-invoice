@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { getNotificationPermissionState, requestNotificationPermission } from "@/lib/onesignal";
 import { addActivityLog } from "@/lib/activityLog";
-import { isOwnerRole } from "@/lib/roleUtils";
+import { isDeveloperRole } from "@/lib/roleUtils";
 import { CURRENT_RELEASE } from "@/config/appRelease";
 import {
   ALL_BACKUP_COLLECTIONS,
@@ -150,12 +150,12 @@ const GodMode = () => {
 
   const logsEndRef = useRef<HTMLDivElement>(null);
 
-  // Access check
+  // Access check (Developer only)
   useEffect(() => {
-    if (userProfile && !isOwnerRole(userProfile.role, currentUser?.email)) {
+    if (userProfile && !isDeveloperRole(userProfile.role, currentUser?.email)) {
       toast({
         title: "Akses Ditolak",
-        description: "Halaman ini hanya untuk Developer dan Owner.",
+        description: "Halaman ini khusus untuk Developer.",
         variant: "destructive",
       });
       navigate("/");
@@ -1050,7 +1050,7 @@ const GodMode = () => {
     });
   }, [explorerData, searchQuery]);
 
-  if (!isOwnerRole(userProfile?.role, currentUser?.email)) {
+  if (!isDeveloperRole(userProfile?.role, currentUser?.email)) {
     return (
       <div className="mx-auto w-full max-w-lg px-4 py-16 text-center space-y-4">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive border border-destructive/20">
@@ -1058,7 +1058,7 @@ const GodMode = () => {
         </div>
         <h2 className="text-lg font-bold text-foreground">Akses Terbatas</h2>
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-          Halaman Developer khusus ditujukan bagi Owner dan Developer Tanabrew.
+          Halaman Dev Panel khusus ditujukan bagi Developer Tanabrew.
         </p>
         <button
           type="button"

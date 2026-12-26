@@ -20,7 +20,7 @@ import { CURRENT_RELEASE } from "@/config/appRelease";
 import { openAppChangelogModal } from "@/components/AppUpdateAnnouncementModal";
 import { useUnreadChat } from "@/hooks/useUnreadChat";
 import { useNewWebOrdersBadge, useUnpaidInvoiceBadge } from "@/hooks/useNavBadges";
-import { isOwnerRole, getCleanRoleLabel } from "@/lib/roleUtils";
+import { isDeveloperRole, getCleanRoleLabel } from "@/lib/roleUtils";
 
 interface DesktopSidebarProps {
   onSecretLogoClick?: () => void;
@@ -88,7 +88,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     });
   };
 
-  const isOwnerOrDev = isOwnerRole(userProfile?.role, currentUser?.email);
+  const isDev = isDeveloperRole(userProfile?.role, currentUser?.email);
 
   const navItems = [
     { path: "/", label: "Beranda", icon: Home, desc: "Dashboard & Aksi Cepat" },
@@ -97,7 +97,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     { path: "/tools", label: "Tools", icon: LayoutGrid, desc: "Finance & Tanabrew Studio" },
     { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, badge: hasNewWebOrder, desc: "Order masuk dari web" },
     { path: "/akun", label: "Akun Saya", icon: User, desc: "Profil & Pengaturan" },
-    ...(isOwnerOrDev
+    ...(isDev
       ? [{ path: "/dev", label: "Dev Panel", icon: ShieldAlert, desc: "Akses Developer" }]
       : []),
   ];
