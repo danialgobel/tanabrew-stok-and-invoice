@@ -31,9 +31,12 @@ import {
 } from "@/types/studio";
 import {
   checklistCompletionPercent,
+  copyStudioText,
   createContentAssetLink,
   createContentComment,
   deleteContentAssetLink,
+  formatReadyToPostText,
+  formatStudioBriefText,
   formatStudioDate,
   formatTimestampLabel,
   getNextWorkflowStep,
@@ -115,6 +118,21 @@ export const ProductionWorkspace = ({
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist">("brief");
   const [showOptionalBrief, setShowOptionalBrief] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleQuickCopy = async (key: string, text: string, label: string) => {
+    const ok = await copyStudioText(text);
+    if (!ok) {
+      onNotify("Gagal menyalin ke clipboard");
+      return;
+    }
+    triggerHaptic(10);
+    setCopiedId(key);
+    onNotify(label);
+    window.setTimeout(() => {
+      setCopiedId((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
 
   useEffect(() => {
     if (initialStatusFilter !== undefined) {
@@ -721,14 +739,45 @@ export const ProductionWorkspace = ({
           <form onSubmit={saveBasicAndBrief} className="ts-card p-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm sm:text-base font-black text-[#161614]">Brief Inti</h3>
-              <button
-                type="button"
-                onClick={() => onOpenAiBrief(selected)}
-                className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <PenLine size={13} strokeWidth={2.4} aria-hidden="true" />
-                <span>Bantu Brief AI</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleQuickCopy(
+                      "workspace-brief",
+                      formatStudioBriefText({
+                        title: draftTitle || selected.title,
+                        hook: draftBrief.hook,
+                        mainIdea: draftBrief.mainIdea,
+                        keyMessage: draftBrief.keyMessage,
+                        storyline: draftBrief.storyline,
+                        visualDirection: draftBrief.visualDirection,
+                        callToAction: draftBrief.callToAction,
+                        notes: draftBrief.notes,
+                      }),
+                      "Brief konten disalin"
+                    )
+                  }
+                  className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
+                    copiedId === "workspace-brief" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+                  }`}
+                >
+                  {copiedId === "workspace-brief" ? (
+                    <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                  ) : (
+                    <Copy size={13} aria-hidden="true" />
+                  )}
+                  <span>{copiedId === "workspace-brief" ? "Tersalin" : "Salin Brief"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAiBrief(selected)}
+                  className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <PenLine size={13} strokeWidth={2.4} aria-hidden="true" />
+                  <span>Bantu Brief AI</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -1044,6 +1093,22 @@ export const ProductionWorkspace = ({
                       </a>
                       <button
                         type="button"
+                        onClick={() =>
+                          void handleQuickCopy(`asset-${asset.id}`, asset.url, `Link ${asset.label} disalin`)
+                        }
+                        aria-label={`Salin link aset ${asset.label}`}
+                        className={`ts-btn h-10 w-10 inline-flex items-center justify-center cursor-pointer ${
+                          copiedId === `asset-${asset.id}` ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+                        }`}
+                      >
+                        {copiedId === `asset-${asset.id}` ? (
+                          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                        ) : (
+                          <Copy size={14} aria-hidden="true" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleDeleteAsset(asset)}
                         aria-label={`Hapus aset ${asset.label}`}
                         className="ts-btn h-10 w-10 bg-[#F3C1C1] inline-flex items-center justify-center cursor-pointer"
@@ -1275,15 +1340,20 @@ const VariantEditorCard = ({
     );
   };
 
-  const copyText = (text: string, label: string) => {
-    if (!navigator.clipboard?.writeText) {
-      onNotify("Browser tidak mendukung salin otomatis");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyText = async (key: string, text: string, label: string) => {
+    const ok = await copyStudioText(text);
+    if (!ok) {
+      onNotify("Gagal menyalin ke clipboard");
       return;
     }
-    void navigator.clipboard
-      .writeText(text)
-      .then(() => onNotify(label))
-      .catch(() => onNotify("Gagal menyalin ke clipboard"));
+    triggerHaptic(10);
+    setCopiedKey(key);
+    onNotify(label);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
   };
 
   return (
@@ -1396,20 +1466,57 @@ const VariantEditorCard = ({
         </button>
         <button
           type="button"
-          onClick={() => copyText(caption, `Caption ${meta.label} disalin`)}
-          className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+          onClick={() =>
+            void copyText(
+              "ready",
+              formatReadyToPostText({
+                platform: variant.platform,
+                caption,
+                cta,
+                hashtags,
+              }),
+              `Teks siap posting ${meta.label} disalin`
+            )
+          }
+          className="ts-btn min-h-[40px] px-3 bg-[#C8E6C3] text-xs inline-flex items-center gap-1 cursor-pointer"
         >
-          <Copy size={12} aria-hidden="true" />
-          <span>Salin Caption</span>
+          {copiedKey === "ready" ? (
+            <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+          ) : (
+            <Copy size={12} aria-hidden="true" />
+          )}
+          <span>{copiedKey === "ready" ? "Tersalin" : "Salin Siap Posting"}</span>
         </button>
         <button
           type="button"
-          onClick={() => copyText(hashtags, `Hashtag ${meta.label} disalin`)}
-          className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+          onClick={() => void copyText("caption", caption, `Caption ${meta.label} disalin`)}
+          className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer ${
+            copiedKey === "caption" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+          }`}
         >
-          <Copy size={12} aria-hidden="true" />
-          <span>Salin Hashtag</span>
+          {copiedKey === "caption" ? (
+            <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+          ) : (
+            <Copy size={12} aria-hidden="true" />
+          )}
+          <span>{copiedKey === "caption" ? "Tersalin" : "Salin Caption"}</span>
         </button>
+        {variant.platform !== "threads" && (
+          <button
+            type="button"
+            onClick={() => void copyText("hashtags", hashtags, `Hashtag ${meta.label} disalin`)}
+            className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer ${
+              copiedKey === "hashtags" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+            }`}
+          >
+            {copiedKey === "hashtags" ? (
+              <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+            ) : (
+              <Copy size={12} aria-hidden="true" />
+            )}
+            <span>{copiedKey === "hashtags" ? "Tersalin" : "Salin Hashtag"}</span>
+          </button>
+        )}
       </div>
     </article>
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   CheckCheck,
+  Copy,
   Edit2,
   ExternalLink,
   Eye,
@@ -21,7 +22,8 @@ import {
   type ContentPerformance,
   type StudioPlatform,
 } from "@/types/studio";
-import { calculateEngagementRate, normalizePerformanceUrl } from "@/lib/studioService";
+import { calculateEngagementRate, copyStudioText, normalizePerformanceUrl } from "@/lib/studioService";
+import { triggerHaptic } from "@/lib/haptics";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { ThreadsPostCover, formatDurationSec, type MetaLivePost } from "./StudioMetaLiveCard";
@@ -107,6 +109,7 @@ export const StudioPerformance = ({
   const [auditError, setAuditError] = useState("");
   const [auditResult, setAuditResult] = useState<PerformanceAuditResult | null>(null);
   const [savedActionIdx, setSavedActionIdx] = useState<number[]>([]);
+  const [auditCopied, setAuditCopied] = useState(false);
 
   useEffect(() => {
     try {
@@ -503,7 +506,45 @@ export const StudioPerformance = ({
                   : "Membaca data performa live IG, Threads, dan TikTok kamu."}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {auditResult && !auditing && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const text = [
+                      "LAPORAN AUDIT PERFORMA TANABREW STUDIO",
+                      `Ringkasan Performa:\n${auditResult.summary}`,
+                      `Format Terkuat:\n${auditResult.winningFormat}`,
+                      `Pola Audiens:\n${auditResult.bestPattern}`,
+                      auditResult.nextWeekActions.length > 0
+                        ? `Rekomendasi Konten Minggu Depan:\n${auditResult.nextWeekActions
+                            .map(
+                              (a, i) =>
+                                `${i + 1}. [${PLATFORM_META[a.platform].label} · ${a.format}] ${a.title}\nPanduan: ${a.executionGuide}\nAlasan: ${a.reason}`
+                            )
+                            .join("\n\n")}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join("\n\n");
+                    const ok = await copyStudioText(text);
+                    if (!ok) return;
+                    triggerHaptic(10);
+                    setAuditCopied(true);
+                    window.setTimeout(() => setAuditCopied(false), 1800);
+                  }}
+                  className={`ts-btn min-h-[38px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer ${
+                    auditCopied ? "bg-[#C8E6C3]" : "bg-[#F6D658]"
+                  }`}
+                >
+                  {auditCopied ? (
+                    <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                  ) : (
+                    <Copy size={12} aria-hidden="true" />
+                  )}
+                  <span>{auditCopied ? "Laporan Tersalin" : "Salin Laporan"}</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={auditing}

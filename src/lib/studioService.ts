@@ -32,6 +32,7 @@ import {
   type StudioContent,
   type StudioIdea,
   type StudioMember,
+  type StudioPlatform,
   type StudioRoleEntry,
   type StudioRoleKey,
   type StudioRolesConfig,
@@ -88,6 +89,96 @@ export const sanitizeLinks = (raw: string): string[] =>
     .split(/\r?\n|,/)
     .map((s) => s.trim())
     .filter(Boolean);
+
+/**
+ * Salin teks ke clipboard dengan fallback textarea agar andal di iOS Safari & Android WebView.
+ */
+export const copyStudioText = async (text: string): Promise<boolean> => {
+  const value = String(text || "");
+  if (!value.trim() || typeof window === "undefined") return false;
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Lanjut ke fallback execCommand
+  }
+
+  try {
+    const el = document.createElement("textarea");
+    el.value = value;
+    el.setAttribute("readonly", "");
+    el.style.position = "fixed";
+    el.style.top = "-9999px";
+    el.style.opacity = "0";
+    document.body.appendChild(el);
+    el.focus();
+    el.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Gabungkan caption, CTA, dan hashtag menjadi teks siap posting (khusus Threads tanpa hashtag).
+ */
+export const formatReadyToPostText = (params: {
+  platform: StudioPlatform;
+  caption?: string;
+  cta?: string;
+  hashtags?: string;
+}): string => {
+  const caption = String(params.caption || "").trim();
+  const cta = String(params.cta || "").trim();
+  const hashtags = String(params.hashtags || "").trim();
+
+  const parts: string[] = [];
+  if (caption) parts.push(caption);
+  if (cta && !caption.toLowerCase().includes(cta.toLowerCase())) {
+    parts.push(cta);
+  }
+  if (params.platform !== "threads" && hashtags) {
+    parts.push(hashtags);
+  }
+  return parts.join("\n\n").trim();
+};
+
+/**
+ * Format creative brief menjadi teks terstruktur siap kirim ke WA / catatan shooting.
+ */
+export const formatStudioBriefText = (params: {
+  title?: string;
+  hook?: string;
+  mainIdea?: string;
+  keyMessage?: string;
+  storyline?: string;
+  visualDirection?: string;
+  callToAction?: string;
+  notes?: string;
+}): string => {
+  const rows: Array<[string, string | undefined]> = [
+    ["Judul", params.title],
+    ["Hook", params.hook],
+    ["Ide Utama", params.mainIdea],
+    ["Pesan Utama", params.keyMessage],
+    ["Alur Cerita", params.storyline],
+    ["Arahan Visual", params.visualDirection],
+    ["CTA", params.callToAction],
+    ["Catatan", params.notes],
+  ];
+  return rows
+    .map(([label, val]) => {
+      const clean = String(val || "").trim();
+      return clean ? `${label}:\n${clean}` : "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+};
 
 export const logStudioActivity = async (params: {
   contentId?: string;

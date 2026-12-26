@@ -3,6 +3,8 @@ import {
   buildDefaultAssignmentFromRoles,
   calculateEngagementRate,
   checklistCompletionPercent,
+  formatReadyToPostText,
+  formatStudioBriefText,
   getMyTurnContents,
   getNextWorkflowStep,
   normalizePerformanceUrl,
@@ -154,5 +156,33 @@ describe("studioService helpers", () => {
     ];
     expect(getMyTurnContents(list, "uid-editor", sampleRoles).map((c) => c.id)).toEqual(["c-edit"]);
     expect(getMyTurnContents(list, "uid-pub", sampleRoles).map((c) => c.id)).toEqual(["c-ready"]);
+  });
+
+  it("memformat teks siap posting dan brief rapi termasuk aturan 0 hashtag Threads", () => {
+    expect(
+      formatReadyToPostText({
+        platform: "instagram",
+        caption: "Baru keluar dari mesin sangrai pagi ini.",
+        cta: "Pesan via link di bio.",
+        hashtags: "#tanabrew #kopijogja",
+      })
+    ).toBe("Baru keluar dari mesin sangrai pagi ini.\n\nPesan via link di bio.\n\n#tanabrew #kopijogja");
+
+    expect(
+      formatReadyToPostText({
+        platform: "threads",
+        caption: "Tim V60 panas atau Japanese Iced?",
+        hashtags: "#tanabrew",
+      })
+    ).toBe("Tim V60 panas atau Japanese Iced?");
+
+    const brief = formatStudioBriefText({
+      title: "Roast Gayo",
+      hook: "Bunyi crack pertama paling candu",
+      callToAction: "Tulis favoritmu di komentar",
+    });
+    expect(brief).toContain("Judul:\nRoast Gayo");
+    expect(brief).toContain("Hook:\nBunyi crack pertama paling candu");
+    expect(brief).toContain("CTA:\nTulis favoritmu di komentar");
   });
 });

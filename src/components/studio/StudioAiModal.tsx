@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
+import { Check, Copy, Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
 import { PLATFORM_FORMATS, PLATFORM_META, type StudioPlatform } from "@/types/studio";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { triggerHaptic } from "@/lib/haptics";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
+import { copyStudioText, formatReadyToPostText, formatStudioBriefText } from "@/lib/studioService";
 
 export interface GeneratedIdeaResult {
   platform?: StudioPlatform;
@@ -75,6 +76,7 @@ export const StudioAiModal = ({
   const [tone, setTone] = useState("santai dan natural");
   const [loading, setLoading] = useState(false);
   const [savingAll, setSavingAll] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const lastSubmitAtRef = useRef(0);
   const [ideas, setIdeas] = useState<GeneratedIdeaResult[]>([]);
@@ -213,6 +215,16 @@ export const StudioAiModal = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCopy = async (key: string, text: string) => {
+    const ok = await copyStudioText(text);
+    if (!ok) return;
+    triggerHaptic(10);
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
   };
 
   const handleSaveAllIdeas = async () => {
@@ -515,19 +527,61 @@ export const StudioAiModal = ({
                   <p className="text-xs text-[#42423D] leading-relaxed whitespace-pre-line">
                     {idea.caption}
                   </p>
-                  {onApplyIdea && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {onApplyIdea && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onApplyIdea(idea, ideaPlatform);
+                          setIdeas((prev) => prev.filter((_, i) => i !== idx));
+                        }}
+                        className="ts-btn min-h-[40px] px-3 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                        <span>Simpan ke Bank Ide</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        onApplyIdea(idea, ideaPlatform);
-                        setIdeas((prev) => prev.filter((_, i) => i !== idx));
-                      }}
-                      className="ts-btn min-h-[44px] px-3.5 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      onClick={() => void handleCopy(`idea-cap-${idx}`, idea.caption)}
+                      className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
+                        copiedKey === `idea-cap-${idx}` ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+                      }`}
                     >
-                      <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                      <span>Simpan ke Bank Ide</span>
+                      {copiedKey === `idea-cap-${idx}` ? (
+                        <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} aria-hidden="true" />
+                      )}
+                      <span>{copiedKey === `idea-cap-${idx}` ? "Tersalin" : "Salin Caption"}</span>
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      aria-label={`Salin paket ide ${idea.title}`}
+                      onClick={() =>
+                        void handleCopy(
+                          `idea-all-${idx}`,
+                          [
+                            `[${PLATFORM_META[ideaPlatform].label}${idea.format ? ` · ${idea.format}` : ""}] ${idea.title}`,
+                            idea.executionGuide ? `Panduan Eksekusi:\n${idea.executionGuide}` : "",
+                            idea.caption ? `Caption:\n${idea.caption}` : "",
+                          ]
+                            .filter(Boolean)
+                            .join("\n\n")
+                        )
+                      }
+                      className={`ts-btn min-h-[40px] px-2.5 text-xs inline-flex items-center gap-1 cursor-pointer ${
+                        copiedKey === `idea-all-${idx}` ? "bg-[#C8E6C3]" : "bg-[#F6F3EB]"
+                      }`}
+                    >
+                      {copiedKey === `idea-all-${idx}` ? (
+                        <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} aria-hidden="true" />
+                      )}
+                      <span>{copiedKey === `idea-all-${idx}` ? "Tersalin" : "Salin Ide"}</span>
+                    </button>
+                  </div>
                 </article>
               );
             })}
@@ -566,16 +620,40 @@ export const StudioAiModal = ({
                 <p className="mt-0.5 text-[#161614]">{briefResult.visualDirection}</p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                onApplyBrief(briefResult);
-                onClose();
-              }}
-              className="ts-btn w-full min-h-[44px] bg-[#C8E6C3] text-xs cursor-pointer mt-2"
-            >
-              Masukkan ke Brief Konten
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onApplyBrief(briefResult);
+                  onClose();
+                }}
+                className="ts-btn w-full min-h-[44px] bg-[#C8E6C3] text-xs cursor-pointer"
+              >
+                Masukkan ke Brief Konten
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleCopy(
+                    "ai-brief",
+                    formatStudioBriefText({
+                      title: topic.trim(),
+                      ...briefResult,
+                    })
+                  )
+                }
+                className={`ts-btn w-full min-h-[44px] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  copiedKey === "ai-brief" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+                }`}
+              >
+                {copiedKey === "ai-brief" ? (
+                  <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  <Copy size={14} aria-hidden="true" />
+                )}
+                <span>{copiedKey === "ai-brief" ? "Brief Tersalin" : "Salin Brief"}</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -593,16 +671,41 @@ export const StudioAiModal = ({
                 <p className="mt-0.5 text-[#42423D]">{captionResult.hashtags}</p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                onApplyCaption(captionResult);
-                onClose();
-              }}
-              className="ts-btn w-full min-h-[44px] bg-[#C8E6C3] text-xs cursor-pointer mt-2"
-            >
-              Pakai Caption Ini
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onApplyCaption(captionResult);
+                  onClose();
+                }}
+                className="ts-btn w-full min-h-[44px] bg-[#C8E6C3] text-xs cursor-pointer"
+              >
+                Pakai Caption Ini
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleCopy(
+                    "ai-caption",
+                    formatReadyToPostText({
+                      platform,
+                      caption: captionResult.caption,
+                      hashtags: captionResult.hashtags,
+                    })
+                  )
+                }
+                className={`ts-btn w-full min-h-[44px] text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  copiedKey === "ai-caption" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+                }`}
+              >
+                {copiedKey === "ai-caption" ? (
+                  <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  <Copy size={14} aria-hidden="true" />
+                )}
+                <span>{copiedKey === "ai-caption" ? "Tersalin" : "Salin Siap Posting"}</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

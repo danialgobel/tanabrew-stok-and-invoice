@@ -4,6 +4,7 @@ import {
   Bookmark,
   Check,
   Clock,
+  Copy,
   ExternalLink,
   Eye,
   Heart,
@@ -17,7 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { PLATFORM_META } from "@/types/studio";
-import { calculateEngagementRate } from "@/lib/studioService";
+import { calculateEngagementRate, copyStudioText } from "@/lib/studioService";
+import { triggerHaptic } from "@/lib/haptics";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { formatDurationSec, ThreadsPostCover, type MetaLivePost } from "./StudioMetaLiveCard";
 
@@ -41,6 +43,17 @@ export const StudioPostDetailModal = ({
   onSaveToPerformance,
 }: StudioPostDetailModalProps) => {
   const [saving, setSaving] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopy = async (key: string, value: string) => {
+    const ok = await copyStudioText(value);
+    if (!ok) return;
+    triggerHaptic(10);
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
 
   useEffect(() => {
     if (!post) return;
@@ -217,6 +230,48 @@ export const StudioPostDetailModal = ({
             </p>
           </div>
         )}
+
+        {/* Aksi Salin Cepat */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {(post.caption || post.title) && (
+            <button
+              type="button"
+              onClick={() => void handleCopy("caption", post.caption || post.title)}
+              className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
+                copiedKey === "caption" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+              }`}
+            >
+              {copiedKey === "caption" ? (
+                <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Copy size={13} aria-hidden="true" />
+              )}
+              <span>
+                {copiedKey === "caption"
+                  ? "Tersalin"
+                  : isThreads
+                    ? "Salin Teks Utas"
+                    : "Salin Caption"}
+              </span>
+            </button>
+          )}
+          {post.permalink && (
+            <button
+              type="button"
+              onClick={() => void handleCopy("link", post.permalink)}
+              className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
+                copiedKey === "link" ? "bg-[#C8E6C3]" : "bg-[#FFFFFF]"
+              }`}
+            >
+              {copiedKey === "link" ? (
+                <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Copy size={13} aria-hidden="true" />
+              )}
+              <span>{copiedKey === "link" ? "Link Tersalin" : "Salin Link"}</span>
+            </button>
+          )}
+        </div>
 
         {/* Aksi */}
         <div className="grid grid-cols-2 gap-2 pt-1">

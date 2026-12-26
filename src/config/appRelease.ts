@@ -15,34 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.28.0",
-  versionLabel: "v3.28.0",
+  version: "3.28.1",
+  versionLabel: "v3.28.1",
   releaseDate: "26 Desember 2026",
-  title: "Role Tim Studio, Notifikasi Estafet & Pilih Format AI Multi-Platform",
-  subtitle: "Menghadirkan pengaturan Role Studio khusus Developer (bisa rangkap) dengan notifikasi push estafet otomatis per peran, kartu Giliran Kamu di Beranda Studio, serta pemilih format per platform (Reels, Carousel, Video Pendek, Utas) sebelum generate ide AI",
+  title: "Tombol Salin Cepat di Seluruh Output AI & Ruang Kerja Studio",
+  subtitle: "Menambahkan tombol Salin dengan konfirmasi Tersalin dan fallback clipboard aman HP di modal Bantu AI (Ide, Brief, Caption), Laporan Audit Performa AI, Ruang Produksi (Siap Posting, Brief, Link Aset), serta Detail Postingan Live",
   highlights: [
     {
-      title: "Pengaturan Role Studio (Khusus Developer) + Auto-Isi Petugas",
-      desc: "Di tab Pengaturan Studio, Developer kini dapat menetapkan peran Lead, Planner, Creator, Editor, dan Publisher untuk tiap anggota aktif (boleh rangkap) serta menyalakan/mematikan notifikasi estafet. Semua anggota aktif tetap bebas mengerjakan seluruh tahap konten.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-    },
-    {
-      title: "Notifikasi Push Estafet Otomatis + Kartu Giliran Kamu",
-      desc: "Saat status konten berpindah tahap atau ada catatan baru di Ruang Produksi, sistem otomatis mengirim push notification OneSignal ke HP peran berikutnya (tidak ke diri sendiri) yang saat diklik langsung membuka kartu kontennya. Beranda Studio juga menampilkan daftar Giliran Kamu.",
-      badge: "Fitur",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
-    },
-    {
-      title: "Pilih Platform & Format Sebelum Generate Ide AI (Opsi B)",
-      desc: "Modal Bantu Ide AI kini mendukung pemilihan 1 platform (3 variasi ide untuk format terpilih atau Otomatis) maupun 2 sampai 4 platform sekaligus dengan pilihan format spesifik per platform (Reels, Carousel, Video Pendek, Slide Foto, Utas Teks) serta tombol Simpan Semua ke Bank Ide.",
+      title: "Tombol Salin di Semua Mode AI & Laporan Audit Performa",
+      desc: "Hasil Bantu Ide AI kini punya Salin Caption dan Salin Ide, Bantu Brief AI punya Salin Brief, Bantu Caption AI punya Salin Siap Posting (Threads otomatis 0 hashtag), dan panel Audit Performa AI punya Salin Laporan untuk langsung dibagikan ke grup WA tim.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    },
+    {
+      title: "Salin Siap Posting, Brief, Link Aset & Postingan Live",
+      desc: "Di Ruang Produksi tersedia Salin Siap Posting (gabung caption, CTA, dan hashtag sekali klik), Salin Brief untuk shooting, Salin Link di tiap file Drive/Canva, serta Salin Caption dan Link di detail postingan live.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.28.0",
+    versionLabel: "v3.28.0",
+    releaseDate: "26 Desember 2026",
+    title: "Role Tim Studio, Notifikasi Estafet & Pilih Format AI Multi-Platform",
+    subtitle: "Menghadirkan pengaturan Role Studio khusus Developer (bisa rangkap) dengan notifikasi push estafet otomatis per peran, kartu Giliran Kamu di Beranda Studio, serta pemilih format per platform (Reels, Carousel, Video Pendek, Utas) sebelum generate ide AI",
+    highlights: [
+      {
+        title: "Pengaturan Role Studio (Khusus Developer) + Auto-Isi Petugas",
+        desc: "Di tab Pengaturan Studio, Developer kini dapat menetapkan peran Lead, Planner, Creator, Editor, dan Publisher untuk tiap anggota aktif (boleh rangkap) serta menyalakan/mematikan notifikasi estafet. Semua anggota aktif tetap bebas mengerjakan seluruh tahap konten.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Notifikasi Push Estafet Otomatis + Kartu Giliran Kamu",
+        desc: "Saat status konten berpindah tahap atau ada catatan baru di Ruang Produksi, sistem otomatis mengirim push notification OneSignal ke HP peran berikutnya (tidak ke diri sendiri) yang saat diklik langsung membuka kartu kontennya. Beranda Studio juga menampilkan daftar Giliran Kamu.",
+        badge: "Fitur",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Pilih Platform & Format Sebelum Generate Ide AI (Opsi B)",
+        desc: "Modal Bantu Ide AI kini mendukung pemilihan 1 platform (3 variasi ide untuk format terpilih atau Otomatis) maupun 2 sampai 4 platform sekaligus dengan pilihan format spesifik per platform (Reels, Carousel, Video Pendek, Slide Foto, Utas Teks) serta tombol Simpan Semua ke Bank Ide.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.27.0",
     versionLabel: "v3.27.0",
