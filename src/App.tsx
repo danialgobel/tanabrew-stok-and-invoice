@@ -169,7 +169,7 @@ const AppRoutes = () => {
       <ImpersonationBanner />
       {showNav && <DesktopSidebar />}
       {showNav && (
-        <div className="fixed top-3 right-3 z-40">
+        <div className="hidden lg:block fixed top-3 right-3 z-40">
           <ThemeToggleButton />
         </div>
       )}

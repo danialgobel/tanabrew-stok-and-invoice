@@ -99,6 +99,7 @@ const UpdateStok = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
   const [editingProductName, setEditingProductName] = useState("");
   const [highlightEditForm, setHighlightEditForm] = useState(false);
+  const [showMobileForm, setShowMobileForm] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -596,6 +597,7 @@ const UpdateStok = () => {
       setEditId(null);
       setEditingProductName("");
       setHighlightEditForm(false);
+      setShowMobileForm(false);
     } catch {
       toast({ title: "Error", description: "Gagal menyimpan", variant: "destructive" });
     } finally {
@@ -634,6 +636,7 @@ const UpdateStok = () => {
     setEditId(p.id!);
     setEditingProductName(p.nama_barang);
     setHighlightEditForm(true);
+    setShowMobileForm(true);
 
     if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current);
     window.requestAnimationFrame(() => {
@@ -755,10 +758,44 @@ const UpdateStok = () => {
       </div>
 
       {isOwner ? (
+        <>
+          {/* Tombol lipat form di HP agar pencarian & daftar stok langsung terlihat di layar pertama */}
+          <div className="lg:hidden mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                if (showMobileForm && editId) {
+                  setEditId(null);
+                  setEditingProductName("");
+                  setForm(emptyForm);
+                }
+                setShowMobileForm((prev) => !prev);
+              }}
+              className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-ui active:scale-[0.98] cursor-pointer ${
+                showMobileForm
+                  ? "border border-border bg-card text-foreground hover:bg-muted"
+                  : "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
+              }`}
+            >
+              {showMobileForm ? (
+                <>
+                  <X size={16} aria-hidden="true" />
+                  <span>{editId ? "Batal Edit & Tutup Form" : "Tutup Form Tambah Produk"}</span>
+                </>
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Tambah Produk Baru</span>
+                </>
+              )}
+            </button>
+          </div>
+
         <form
           ref={formRef}
           onSubmit={handleSubmit}
-          className={`space-y-3 mb-6 bg-card rounded-xl border p-4 transition-colors ${
+          className={`${showMobileForm || editId ? "block" : "hidden lg:block"} space-y-3 mb-6 bg-card rounded-xl border p-4 transition-colors ${
             editId ? "tanabrew-edit-form-active border-primary/40 bg-primary/5" : "border-border"
           } ${highlightEditForm ? "tanabrew-edit-form-highlight" : ""}`}
         >
@@ -1162,13 +1199,14 @@ const UpdateStok = () => {
           {editId && (
             <button
               type="button"
-              onClick={() => { setForm(emptyForm); setEditId(null); setEditingProductName(""); setHighlightEditForm(false); }}
+              onClick={() => { setForm(emptyForm); setEditId(null); setEditingProductName(""); setHighlightEditForm(false); setShowMobileForm(false); }}
               className="w-full bg-muted text-muted-foreground rounded-lg py-2.5 text-sm font-medium"
             >
               Batal
             </button>
           )}
         </form>
+        </>
       ) : (
         <div className="mb-6 rounded-xl border border-border bg-card p-4 text-center">
           <p className="text-xs font-semibold text-muted-foreground">

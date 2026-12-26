@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.28.2",
-  versionLabel: "v3.28.2",
+  version: "3.28.3",
+  versionLabel: "v3.28.3",
   releaseDate: "27 Desember 2026",
-  title: "Perbaikan Loading Awal PWA & Anti-Bengong Saat Pindah Tab",
-  subtitle: "Mengaktifkan cache lokal Firestore IndexedDB + auto-detect long polling, menambahkan fallback anti-bengong pada listener Produk & Beranda, serta mempercepat muat rute utama dan prefetch tab harian di PWA",
+  title: "Tampilan HP Lebih Bersih, Ringkas & Bebas Duplikasi",
+  subtitle: "Menghapus kartu profil duplikat di Beranda HP, mengganti tab Obrolan nonaktif di menu bawah menjadi Pesanan Web, memindahkan tombol tema HP agar tidak melayang menutupi konten, membersihkan item redundan di Akun, serta melipat form tambah produk di Update Stok HP",
   highlights: [
     {
-      title: "Cache Lokal Firestore & Anti-Bengong Saat Buka PWA",
-      desc: "Firestore kini memakai persistentLocalCache multi-tab dan experimentalAutoDetectLongPolling sehingga data terakhir langsung muncul saat PWA dibuka dan koneksi tidak lagi nyangkut diam-diam sampai harus pindah tab.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
-    },
-    {
-      title: "Muat Beranda Langsung, Auto-Retry & Prefetch Tab Harian",
-      desc: "Halaman Beranda dimuat langsung tanpa antre lazy chunk, rute lain dilengkapi retry otomatis jika jaringan tersendat, serta tab harian (Stok, Invoice, Riwayat, Tools) di-prefetch ringan di latar belakang.",
+      title: "Beranda HP & Menu Bawah Lebih Fokus",
+      desc: "Kartu profil duplikat di Beranda HP dihapus (cukup lewat tab Akun), tab Obrolan nonaktif di menu bawah diganti langsung menjadi Pesanan Web dengan indikator order baru, serta kartu Pengingat Admin di HP hanya tampil saat ada peringatan aktif.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    },
+    {
+      title: "Tombol Tema Tidak Lagi Melayang di HP + Halaman Akun & Stok Lebih Rapi",
+      desc: "Tombol ganti tema di HP kini terpasang rapi di kanan atas Beranda (ikut scroll) dan di halaman Akun. Item duplikat/mati di Akun dibersihkan, kartu WhatsApp dikhususkan untuk Developer, dan form Tambah Produk di Update Stok HP kini terlipat agar daftar stok langsung terlihat.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.28.2",
+    versionLabel: "v3.28.2",
+    releaseDate: "27 Desember 2026",
+    title: "Perbaikan Loading Awal PWA & Anti-Bengong Saat Pindah Tab",
+    subtitle: "Mengaktifkan cache lokal Firestore IndexedDB + auto-detect long polling, menambahkan fallback anti-bengong pada listener Produk & Beranda, serta mempercepat muat rute utama dan prefetch tab harian di PWA",
+    highlights: [
+      {
+        title: "Cache Lokal Firestore & Anti-Bengong Saat Buka PWA",
+        desc: "Firestore kini memakai persistentLocalCache multi-tab dan experimentalAutoDetectLongPolling sehingga data terakhir langsung muncul saat PWA dibuka dan koneksi tidak lagi nyangkut diam-diam sampai harus pindah tab.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Muat Beranda Langsung, Auto-Retry & Prefetch Tab Harian",
+        desc: "Halaman Beranda dimuat langsung tanpa antre lazy chunk, rute lain dilengkapi retry otomatis jika jaringan tersendat, serta tab harian (Stok, Invoice, Riwayat, Tools) di-prefetch ringan di latar belakang.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.28.1",
     versionLabel: "v3.28.1",

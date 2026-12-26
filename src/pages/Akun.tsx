@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { BottomSheet } from "@/components/BottomSheet";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import WhatsAppSettingsModal from "@/components/WhatsAppSettingsModal";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { fetchWhatsAppStatus, type WhatsAppStatusResponse } from "@/lib/whatsappClient";
@@ -100,8 +101,10 @@ const Akun = () => {
     }
   }, [userProfile?.name]);
 
+  const isDevAccount = isDeveloperRole(userProfile?.role, currentUser?.email);
+
   const loadWhatsAppStatus = async () => {
-    if (!currentUser) return;
+    if (!currentUser || !isDevAccount) return;
     setLoadingWaStatus(true);
     try {
       const res = await fetchWhatsAppStatus(currentUser);
@@ -116,8 +119,9 @@ const Akun = () => {
   };
 
   useEffect(() => {
+    if (!isDevAccount) return;
     void loadWhatsAppStatus();
-  }, [currentUser, showWhatsAppModal]);
+  }, [currentUser, isDevAccount, showWhatsAppModal]);
 
   const handleBroadcastAppUpdate = async () => {
     if (!currentUser || !userProfile) return;
@@ -470,17 +474,6 @@ const Akun = () => {
             </div>
           </div>
         </div>
-
-        {/* Quick status bar */}
-        <div className="flex items-center justify-between rounded-2xl bg-muted/40 p-3 text-xs border border-border/50">
-          <div className="flex items-center gap-1.5">
-            <Store size={14} className="text-primary" />
-            <span className="font-semibold text-foreground">Tanabrew Coffee & Roastery</span>
-          </div>
-          <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground text-[11px]">
-            Firebase Firestore
-          </span>
-        </div>
       </div>
 
       {/* 2. GRUP AKUN & KEAMANAN (GROUPED INSET) */}
@@ -490,17 +483,6 @@ const Akun = () => {
         </h2>
 
         <div className="divide-y divide-border/60 text-xs">
-          {/* Email Terdaftar */}
-          <div className="flex items-center justify-between py-3 px-1">
-            <div>
-              <p className="font-semibold text-foreground">Email Terdaftar</p>
-              <p className="text-muted-foreground text-[11px]">{currentUser?.email}</p>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <Check size={10} /> Terverifikasi
-            </span>
-          </div>
-
           {/* Ganti Kata Sandi */}
           <div className="flex items-center justify-between py-3 px-1">
             <div>
@@ -613,7 +595,17 @@ const Akun = () => {
             </button>
           </div>
 
-          {/* Otomasi WhatsApp Invoice Card */}
+          {/* Mode Tampilan (Terang / Gelap) */}
+          <div className="flex items-center justify-between pt-2.5 border-t border-border/60 px-1">
+            <div>
+              <p className="font-semibold text-foreground">Mode Tampilan</p>
+              <p className="text-[11px] text-muted-foreground">Ubah tema terang atau gelap</p>
+            </div>
+            <ThemeToggleButton className="h-10 w-10 shadow-sm" />
+          </div>
+
+          {/* Otomasi WhatsApp Invoice Card (Khusus Developer) */}
+          {isDevAccount && (
           <button
             type="button"
             onClick={() => {
@@ -685,6 +677,7 @@ const Akun = () => {
               <span className="text-primary font-semibold">Kelola</span>
             </div>
           </button>
+          )}
         </div>
       </div>
 
@@ -695,27 +688,6 @@ const Akun = () => {
         </h2>
 
         <div className="divide-y divide-border/60 text-xs">
-          {/* Shortcut Ruang Obrolan */}
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(15);
-              navigate("/obrolan");
-            }}
-            className="w-full text-left flex items-center justify-between py-3 px-1 hover:bg-muted/30 rounded-xl transition-colors"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <MessageSquare size={15} aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Ruang Obrolan Tim</p>
-                <p className="text-muted-foreground text-[11px]">Dinonaktifkan sementara (Mode hemat kuota)</p>
-              </div>
-            </div>
-            <ChevronRight size={15} className="text-muted-foreground" aria-hidden="true" />
-          </button>
-
           {/* Izin Notifikasi Web Push */}
           <div className="flex items-center justify-between py-3 px-1">
             <div>

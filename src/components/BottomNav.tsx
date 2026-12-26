@@ -1,14 +1,13 @@
 import { useEffect, useState, useRef, useLayoutEffect, useCallback, startTransition } from "react";
-import { Home, LayoutGrid, History, User, MessageSquare } from "lucide-react";
+import { Home, LayoutGrid, History, User, Globe } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { triggerHaptic } from "@/lib/haptics";
-import { useUnreadChat } from "@/hooks/useUnreadChat";
-import { useUnpaidInvoiceBadge } from "@/hooks/useNavBadges";
+import { useNewWebOrdersBadge, useUnpaidInvoiceBadge } from "@/hooks/useNavBadges";
 
 const BottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { hasUnreadChat } = useUnreadChat();
+  const newWebOrders = useNewWebOrdersBadge();
   const hasUnpaid = useUnpaidInvoiceBadge();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevIdxRef = useRef<number>(-1);
@@ -20,7 +19,7 @@ const BottomNav = () => {
 
   const tabs = [
     { path: "/", label: "Beranda", icon: Home },
-    { path: "/obrolan", label: "Obrolan", icon: MessageSquare, badge: hasUnreadChat, paused: true },
+    { path: "/pesanan-web", label: "Pesanan", icon: Globe, badge: newWebOrders.length > 0 },
     { path: "/riwayat", label: "Riwayat", icon: History, badge: hasUnpaid },
     { path: "/tools", label: "Tools", icon: LayoutGrid },
     { path: "/akun", label: "Akun", icon: User },
@@ -85,7 +84,7 @@ const BottomNav = () => {
               }}
               type="button"
               aria-current={active ? "page" : undefined}
-              title={tab.paused ? `${tab.label} (Dinonaktifkan sementara)` : tab.label}
+              title={tab.label}
               onClick={() => {
                 triggerHaptic(active ? 8 : 14);
                 startTransition(() => {

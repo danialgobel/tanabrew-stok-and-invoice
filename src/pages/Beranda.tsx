@@ -14,6 +14,7 @@ import { CardSkeleton, Skeleton } from "@/components/Skeleton";
 import { PillTabs } from "@/components/motion/PillTabs";
 import PullToRefresh from "@/components/PullToRefresh";
 import { BottomSheet } from "@/components/BottomSheet";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { addActivityLog } from "@/lib/activityLog";
 import { triggerHaptic } from "@/lib/haptics";
@@ -1223,7 +1224,10 @@ const Beranda = () => {
 
       <div className={`px-4 sm:px-6 lg:px-8 pb-28 sm:pb-32 pt-4 lg:pt-8 max-w-lg lg:max-w-7xl mx-auto ${homeIntroReady ? "tanabrew-page-enter" : "opacity-0"}`}>
         {/* Mobile Header Logo & Brand (Hidden on Desktop) */}
-        <div className="lg:hidden tanabrew-waterfall-1 flex flex-col items-center mb-6">
+        <div className="relative lg:hidden tanabrew-waterfall-1 flex flex-col items-center mb-6">
+          <div className="absolute top-0 right-0">
+            <ThemeToggleButton />
+          </div>
           <button
             type="button"
             onClick={handleLogoClick}
@@ -1509,7 +1513,7 @@ const Beranda = () => {
                   setProfileModalOpen(true);
                 }
               }}
-              className="tanabrew-waterfall-1 tanabrew-glass-card rounded-2xl border border-border/80 p-4 flex items-center justify-between gap-3 shadow-sm cursor-pointer hover:border-primary/40 active:scale-[0.99] transition-ui order-1 lg:order-none"
+              className="hidden lg:flex tanabrew-waterfall-1 tanabrew-glass-card rounded-2xl border border-border/80 p-4 items-center justify-between gap-3 shadow-sm cursor-pointer hover:border-primary/40 active:scale-[0.99] transition-ui order-1 lg:order-none"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm border border-primary/20 shrink-0 overflow-hidden">
@@ -1633,14 +1637,14 @@ const Beranda = () => {
               </div>
             )}
 
-            {/* Shortcut Pesanan Website (utama untuk akses HP) */}
+            {/* Shortcut Pesanan Website (Desktop saja; di HP sudah langsung di menu bawah Pesanan) */}
             <button
               type="button"
               onClick={() => {
                 triggerHaptic(12);
                 navigate("/pesanan-web");
               }}
-              className="w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 flex items-center justify-between gap-3 text-left transition-ui active:scale-[0.98] order-3 lg:order-none"
+              className="hidden lg:flex w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 items-center justify-between gap-3 text-left transition-ui active:scale-[0.98] order-3 lg:order-none"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -1881,7 +1885,12 @@ const Beranda = () => {
             )}
 
             {isAdmin && (
-              <div className="tanabrew-card-enter rounded-2xl border border-border bg-card p-4 shadow-sm order-6 lg:order-none" style={{ animationDelay: "70ms" }}>
+              <div
+                className={`tanabrew-card-enter rounded-2xl border border-border bg-card p-4 shadow-sm order-6 lg:order-none ${
+                  !hasAdminWarning ? "hidden lg:block" : ""
+                }`}
+                style={{ animationDelay: "70ms" }}
+              >
                 <h2 className="text-sm font-bold text-primary mb-3">Pengingat Admin</h2>
 
                 {!hasAdminWarning ? (
