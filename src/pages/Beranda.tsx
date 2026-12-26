@@ -1224,8 +1224,8 @@ const Beranda = () => {
 
       <div className={`px-4 sm:px-6 lg:px-8 pb-28 sm:pb-32 pt-4 lg:pt-8 max-w-lg lg:max-w-7xl mx-auto ${homeIntroReady ? "tanabrew-page-enter" : "opacity-0"}`}>
         {/* Mobile Header Logo & Brand (Hidden on Desktop) */}
-        <div className="relative lg:hidden tanabrew-waterfall-1 flex flex-col items-center mb-6">
-          <div className="absolute top-0 right-0">
+        <div className="relative lg:hidden tanabrew-waterfall-1 flex flex-col items-center pt-8 mb-6">
+          <div className="absolute top-1 right-0">
             <ThemeToggleButton />
           </div>
           <button
@@ -1637,14 +1637,14 @@ const Beranda = () => {
               </div>
             )}
 
-            {/* Shortcut Pesanan Website (Desktop saja; di HP sudah langsung di menu bawah Pesanan) */}
+            {/* Shortcut Pesanan Website (utama untuk akses HP) */}
             <button
               type="button"
               onClick={() => {
                 triggerHaptic(12);
                 navigate("/pesanan-web");
               }}
-              className="hidden lg:flex w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 items-center justify-between gap-3 text-left transition-ui active:scale-[0.98] order-3 lg:order-none"
+              className="w-full rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 px-4 py-3 flex items-center justify-between gap-3 text-left transition-ui active:scale-[0.98] order-3 lg:order-none"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">

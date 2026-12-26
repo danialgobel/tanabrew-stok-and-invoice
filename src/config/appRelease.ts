@@ -15,21 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.28.3",
-  versionLabel: "v3.28.3",
+  version: "3.28.4",
+  versionLabel: "v3.28.4",
   releaseDate: "27 Desember 2026",
-  title: "Tampilan HP Lebih Bersih, Ringkas & Bebas Duplikasi",
-  subtitle: "Menghapus kartu profil duplikat di Beranda HP, mengganti tab Obrolan nonaktif di menu bawah menjadi Pesanan Web, memindahkan tombol tema HP agar tidak melayang menutupi konten, membersihkan item redundan di Akun, serta melipat form tambah produk di Update Stok HP",
+  title: "Penyesuaian Posisi Logo Beranda HP & Menu Bawah Obrolan",
+  subtitle: "Menurunkan posisi logo Tanabrew Trademark di Beranda HP agar lebih proporsional serta mengembalikan tab Obrolan (mode nonaktif sementara) di menu bawah dan shortcut Pesanan Website di Beranda",
   highlights: [
     {
-      title: "Beranda HP & Menu Bawah Lebih Fokus",
-      desc: "Kartu profil duplikat di Beranda HP dihapus (cukup lewat tab Akun), tab Obrolan nonaktif di menu bawah diganti langsung menjadi Pesanan Web dengan indikator order baru, serta kartu Pengingat Admin di HP hanya tampil saat ada peringatan aktif.",
+      title: "Posisi Logo Beranda HP Lebih Lega",
+      desc: "Menambah jarak atas pada logo Tanabrew Trademark dan seluruh elemen di bawahnya pada tampilan HP agar tidak terlalu mepet ke tepi atas layar.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
     {
-      title: "Tombol Tema Tidak Lagi Melayang di HP + Halaman Akun & Stok Lebih Rapi",
-      desc: "Tombol ganti tema di HP kini terpasang rapi di kanan atas Beranda (ikut scroll) dan di halaman Akun. Item duplikat/mati di Akun dibersihkan, kartu WhatsApp dikhususkan untuk Developer, dan form Tambah Produk di Update Stok HP kini terlipat agar daftar stok langsung terlihat.",
+      title: "Tab Obrolan Kembali di Menu Bawah + Shortcut Pesanan Web di Beranda",
+      desc: "Tab Obrolan kembali hadir di menu bawah (tetap dalam status dinonaktifkan sementara saat ditekan) dan tombol akses cepat Pesanan Website kembali tersedia di Beranda HP.",
       badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
@@ -37,6 +37,27 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.28.3",
+    versionLabel: "v3.28.3",
+    releaseDate: "27 Desember 2026",
+    title: "Tampilan HP Lebih Bersih, Ringkas & Bebas Duplikasi",
+    subtitle: "Menghapus kartu profil duplikat di Beranda HP, mengganti tab Obrolan nonaktif di menu bawah menjadi Pesanan Web, memindahkan tombol tema HP agar tidak melayang menutupi konten, membersihkan item redundan di Akun, serta melipat form tambah produk di Update Stok HP",
+    highlights: [
+      {
+        title: "Beranda HP & Menu Bawah Lebih Fokus",
+        desc: "Kartu profil duplikat di Beranda HP dihapus (cukup lewat tab Akun), tab Obrolan nonaktif di menu bawah diganti langsung menjadi Pesanan Web dengan indikator order baru, serta kartu Pengingat Admin di HP hanya tampil saat ada peringatan aktif.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Tombol Tema Tidak Lagi Melayang di HP + Halaman Akun & Stok Lebih Rapi",
+        desc: "Tombol ganti tema di HP kini terpasang rapi di kanan atas Beranda (ikut scroll) dan di halaman Akun. Item duplikat/mati di Akun dibersihkan, kartu WhatsApp dikhususkan untuk Developer, dan form Tambah Produk di Update Stok HP kini terlipat agar daftar stok langsung terlihat.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+    ],
+  },
   {
     version: "3.28.2",
     versionLabel: "v3.28.2",
