@@ -20,21 +20,41 @@ import { initTheme } from "@/lib/themeUtils";
 import { isActiveTeamRole } from "@/lib/roleUtils";
 import { Analytics } from "@vercel/analytics/react";
 
-const Beranda = lazy(() => import("@/pages/Beranda"));
-const UpdateStok = lazy(() => import("@/pages/UpdateStok"));
-const CetakInvoice = lazy(() => import("@/pages/CetakInvoice"));
-const Riwayat = lazy(() => import("@/pages/Riwayat"));
-const Login = lazy(() => import("@/pages/Login"));
-const Register = lazy(() => import("@/pages/Register"));
-const NotFound = lazy(() => import("@/pages/NotFound"));
-const Akun = lazy(() => import("@/pages/Akun"));
-const GodMode = lazy(() => import("@/pages/GodMode"));
-const Obrolan = lazy(() => import("@/pages/Obrolan"));
-const PesananWeb = lazy(() => import("@/pages/PesananWeb"));
-const PriceListPublic = lazy(() => import("@/pages/PriceListPublic"));
-const Tools = lazy(() => import("@/pages/Tools"));
-const ContentPlanner = lazy(() => import("@/pages/ContentPlanner"));
-const PriceListManagerModal = lazy(() => import("@/components/PriceListManagerModal"));
+import Beranda from "@/pages/Beranda";
+
+// Helper lazy import dengan retry 1x agar chunk PWA tidak nyangkut lama saat jaringan tersendat
+function lazyWithRetry<T extends { default: React.ComponentType<any> }>(
+  importer: () => Promise<T>,
+) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return await importer();
+    }
+  });
+}
+
+const loadUpdateStok = () => import("@/pages/UpdateStok");
+const loadCetakInvoice = () => import("@/pages/CetakInvoice");
+const loadRiwayat = () => import("@/pages/Riwayat");
+const loadTools = () => import("@/pages/Tools");
+
+const UpdateStok = lazyWithRetry(loadUpdateStok);
+const CetakInvoice = lazyWithRetry(loadCetakInvoice);
+const Riwayat = lazyWithRetry(loadRiwayat);
+const Login = lazyWithRetry(() => import("@/pages/Login"));
+const Register = lazyWithRetry(() => import("@/pages/Register"));
+const NotFound = lazyWithRetry(() => import("@/pages/NotFound"));
+const Akun = lazyWithRetry(() => import("@/pages/Akun"));
+const GodMode = lazyWithRetry(() => import("@/pages/GodMode"));
+const Obrolan = lazyWithRetry(() => import("@/pages/Obrolan"));
+const PesananWeb = lazyWithRetry(() => import("@/pages/PesananWeb"));
+const PriceListPublic = lazyWithRetry(() => import("@/pages/PriceListPublic"));
+const Tools = lazyWithRetry(loadTools);
+const ContentPlanner = lazyWithRetry(() => import("@/pages/ContentPlanner"));
+const PriceListManagerModal = lazyWithRetry(() => import("@/components/PriceListManagerModal"));
 
 const queryClient = new QueryClient();
 
@@ -71,6 +91,19 @@ const AppRoutes = () => {
   useEffect(() => {
     initTheme();
   }, []);
+
+  // Prefetch ringan rute harian setelah halaman utama tenang agar perpindahan tab di PWA instan
+  useEffect(() => {
+    if (!isActiveAccount || loading) return;
+    const runPrefetch = () => {
+      void loadUpdateStok().catch(() => {});
+      void loadCetakInvoice().catch(() => {});
+      void loadRiwayat().catch(() => {});
+      void loadTools().catch(() => {});
+    };
+    const timer = window.setTimeout(runPrefetch, 1200);
+    return () => window.clearTimeout(timer);
+  }, [isActiveAccount, loading]);
 
   // Tangkap callback OAuth TikTok pada root URL (/?code=...&state=tanabrew_tiktok_auth)
   useEffect(() => {

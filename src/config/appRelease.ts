@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.28.1",
-  versionLabel: "v3.28.1",
-  releaseDate: "26 Desember 2026",
-  title: "Tombol Salin Cepat di Seluruh Output AI & Ruang Kerja Studio",
-  subtitle: "Menambahkan tombol Salin dengan konfirmasi Tersalin dan fallback clipboard aman HP di modal Bantu AI (Ide, Brief, Caption), Laporan Audit Performa AI, Ruang Produksi (Siap Posting, Brief, Link Aset), serta Detail Postingan Live",
+  version: "3.28.2",
+  versionLabel: "v3.28.2",
+  releaseDate: "27 Desember 2026",
+  title: "Perbaikan Loading Awal PWA & Anti-Bengong Saat Pindah Tab",
+  subtitle: "Mengaktifkan cache lokal Firestore IndexedDB + auto-detect long polling, menambahkan fallback anti-bengong pada listener Produk & Beranda, serta mempercepat muat rute utama dan prefetch tab harian di PWA",
   highlights: [
     {
-      title: "Tombol Salin di Semua Mode AI & Laporan Audit Performa",
-      desc: "Hasil Bantu Ide AI kini punya Salin Caption dan Salin Ide, Bantu Brief AI punya Salin Brief, Bantu Caption AI punya Salin Siap Posting (Threads otomatis 0 hashtag), dan panel Audit Performa AI punya Salin Laporan untuk langsung dibagikan ke grup WA tim.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      title: "Cache Lokal Firestore & Anti-Bengong Saat Buka PWA",
+      desc: "Firestore kini memakai persistentLocalCache multi-tab dan experimentalAutoDetectLongPolling sehingga data terakhir langsung muncul saat PWA dibuka dan koneksi tidak lagi nyangkut diam-diam sampai harus pindah tab.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
     {
-      title: "Salin Siap Posting, Brief, Link Aset & Postingan Live",
-      desc: "Di Ruang Produksi tersedia Salin Siap Posting (gabung caption, CTA, dan hashtag sekali klik), Salin Brief untuk shooting, Salin Link di tiap file Drive/Canva, serta Salin Caption dan Link di detail postingan live.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      title: "Muat Beranda Langsung, Auto-Retry & Prefetch Tab Harian",
+      desc: "Halaman Beranda dimuat langsung tanpa antre lazy chunk, rute lain dilengkapi retry otomatis jika jaringan tersendat, serta tab harian (Stok, Invoice, Riwayat, Tools) di-prefetch ringan di latar belakang.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.28.1",
+    versionLabel: "v3.28.1",
+    releaseDate: "26 Desember 2026",
+    title: "Tombol Salin Cepat di Seluruh Output AI & Ruang Kerja Studio",
+    subtitle: "Menambahkan tombol Salin dengan konfirmasi Tersalin dan fallback clipboard aman HP di modal Bantu AI (Ide, Brief, Caption), Laporan Audit Performa AI, Ruang Produksi (Siap Posting, Brief, Link Aset), serta Detail Postingan Live",
+    highlights: [
+      {
+        title: "Tombol Salin di Semua Mode AI & Laporan Audit Performa",
+        desc: "Hasil Bantu Ide AI kini punya Salin Caption dan Salin Ide, Bantu Brief AI punya Salin Brief, Bantu Caption AI punya Salin Siap Posting (Threads otomatis 0 hashtag), dan panel Audit Performa AI punya Salin Laporan untuk langsung dibagikan ke grup WA tim.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Salin Siap Posting, Brief, Link Aset & Postingan Live",
+        desc: "Di Ruang Produksi tersedia Salin Siap Posting (gabung caption, CTA, dan hashtag sekali klik), Salin Brief untuk shooting, Salin Link di tiap file Drive/Canva, serta Salin Caption dan Link di detail postingan live.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.28.0",
     versionLabel: "v3.28.0",

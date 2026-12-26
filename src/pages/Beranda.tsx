@@ -64,6 +64,10 @@ interface MonthOption {
 
 const hasWelcomeAnimationFlag = () => sessionStorage.getItem("showWelcomeAnimation") === "true";
 
+// Cache ringan di memori agar saat kembali ke Beranda tidak berkedip skeleton dari nol
+let cachedBerandaInvoices: Invoice[] = [];
+let hasBerandaInvoicesLoaded = false;
+
 const Beranda = () => {
   const { products, loading } = useProducts();
   const { currentUser, userProfile, logout } = useAuth();
@@ -85,9 +89,9 @@ const Beranda = () => {
     }
   });
   const [tickerIndex, setTickerIndex] = useState(0);
-  const [adminInvoices, setAdminInvoices] = useState<Invoice[]>([]);
-  const [dashboardInvoices, setDashboardInvoices] = useState<Invoice[]>([]);
-  const [loadingDashboard, setLoadingDashboard] = useState(true);
+  const [adminInvoices, setAdminInvoices] = useState<Invoice[]>(cachedBerandaInvoices);
+  const [dashboardInvoices, setDashboardInvoices] = useState<Invoice[]>(cachedBerandaInvoices);
+  const [loadingDashboard, setLoadingDashboard] = useState(!hasBerandaInvoicesLoaded);
   const [invoiceReminderError, setInvoiceReminderError] = useState(false);
   const [notificationStatus, setNotificationStatus] = useState<OneSignalPermissionState>(() => getNotificationPermissionState());
   const [notificationLoading, setNotificationLoading] = useState(false);
@@ -316,27 +320,60 @@ const Beranda = () => {
       return;
     }
 
-    setLoadingDashboard(true);
+    if (!hasBerandaInvoicesLoaded) {
+      setLoadingDashboard(true);
+    }
+    let settled = false;
     const q = query(collection(db, "invoices"), orderBy("created_at", "desc"), limit(80));
+
+    const applyInvoiceDocs = (docs: { id: string; data: () => Record<string, unknown> }[]) => {
+      const data = docs.map((invoiceDoc) => ({ id: invoiceDoc.id, ...invoiceDoc.data() } as Invoice));
+      data.sort((a, b) => getInvoiceDateValue(b) - getInvoiceDateValue(a));
+      cachedBerandaInvoices = data;
+      hasBerandaInvoicesLoaded = true;
+      setAdminInvoices(data);
+      setDashboardInvoices(data);
+      setLoadingDashboard(false);
+      setInvoiceReminderError(false);
+    };
+
+    const fallbackTimer = setTimeout(() => {
+      if (settled) return;
+      void getDocs(q)
+        .then((snap) => {
+          if (!settled) {
+            settled = true;
+            applyInvoiceDocs(snap.docs);
+          }
+        })
+        .catch(() => {
+          if (!settled) setLoadingDashboard(false);
+        });
+    }, 4000);
+
     const unsubscribe = onSnapshot(
       q,
       (snap) => {
-        const data = snap.docs.map((invoiceDoc) => ({ id: invoiceDoc.id, ...invoiceDoc.data() } as Invoice));
-        data.sort((a, b) => getInvoiceDateValue(b) - getInvoiceDateValue(a));
-        setAdminInvoices(data);
-        setDashboardInvoices(data);
-        setLoadingDashboard(false);
-        setInvoiceReminderError(false);
+        settled = true;
+        clearTimeout(fallbackTimer);
+        applyInvoiceDocs(snap.docs);
       },
       () => {
+        settled = true;
+        clearTimeout(fallbackTimer);
         setInvoiceReminderError(true);
-        setAdminInvoices([]);
-        setDashboardInvoices([]);
+        if (!hasBerandaInvoicesLoaded) {
+          setAdminInvoices([]);
+          setDashboardInvoices([]);
+        }
         setLoadingDashboard(false);
       },
     );
 
-    return () => unsubscribe();
+    return () => {
+      clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, []);
 
   const unprintedInvoices = useMemo(

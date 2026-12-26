@@ -4,7 +4,13 @@ import {
   indexedDBLocalPersistence,
   browserLocalPersistence,
 } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -23,6 +29,20 @@ export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence],
 });
 
-export const db = getFirestore(app);
+// Aktifkan cache lokal IndexedDB + auto-detect long polling agar PWA HP langsung tampil & tidak bengong di cold start
+const createFirestoreInstance = (): Firestore => {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+      experimentalAutoDetectLongPolling: true,
+    });
+  } catch {
+    return getFirestore(app);
+  }
+};
+
+export const db = createFirestoreInstance();
 export const storage = getStorage(app);
 

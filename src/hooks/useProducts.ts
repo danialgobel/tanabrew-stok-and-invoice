@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { collection, documentId, onSnapshot, query, where } from "firebase/firestore";
+import { collection, documentId, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product } from "@/types";
 
@@ -54,25 +54,68 @@ export const useProducts = () => {
     activeRefCount++;
 
     // Kecualikan dokumen config_pricelist (~205 KB base64) langsung di query Firestore agar hemat bandwidth egress
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    const productsQuery = query(
+      collection(db, "products"),
+      where(documentId(), "!=", "config_pricelist")
+    );
+
+    const publishProducts = (docs: { id: string; data: () => Record<string, unknown> }[]) => {
+      const data = docs
+        .filter((d) => d.id !== "config_pricelist" && !d.data().is_system_config)
+        .map((d) => ({ id: d.id, ...d.data() } as Product));
+      cachedProducts = data;
+      hasLoadedOnce = true;
+      productSubscribers.forEach((cb) => cb(data));
+    };
+
     if (!activeUnsubscribe) {
-      const productsQuery = query(
-        collection(db, "products"),
-        where(documentId(), "!=", "config_pricelist")
+      activeUnsubscribe = onSnapshot(
+        productsQuery,
+        (snap) => {
+          if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
+          publishProducts(snap.docs);
+        },
+        (error) => {
+          console.warn("[useProducts] Listener produk terputus, mencoba ambil ulang sekali:", error);
+          if (activeUnsubscribe) {
+            activeUnsubscribe();
+            activeUnsubscribe = null;
+          }
+          void getDocs(productsQuery)
+            .then((snap) => publishProducts(snap.docs))
+            .catch(() => {
+              productSubscribers.forEach((cb) => cb(cachedProducts));
+            });
+        }
       );
-      activeUnsubscribe = onSnapshot(productsQuery, (snap) => {
-        const data = snap.docs
-          .filter((doc) => doc.id !== "config_pricelist" && !doc.data().is_system_config)
-          .map((doc) => ({ id: doc.id, ...doc.data() } as Product));
-        cachedProducts = data;
-        hasLoadedOnce = true;
-        productSubscribers.forEach((cb) => cb(data));
-      });
+
+      // Fallback anti-bengong di PWA cold start: jika 4 detik belum ada snapshot pertama, tarik sekali via getDocs
+      if (!hasLoadedOnce) {
+        fallbackTimer = setTimeout(() => {
+          if (hasLoadedOnce) return;
+          void getDocs(productsQuery)
+            .then((snap) => {
+              if (!hasLoadedOnce) publishProducts(snap.docs);
+            })
+            .catch(() => {
+              if (!hasLoadedOnce) productSubscribers.forEach((cb) => cb(cachedProducts));
+            });
+        }, 4000);
+      }
     } else if (hasLoadedOnce) {
       setProducts(cachedProducts);
       setLoading(false);
     }
 
     return () => {
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
       productSubscribers.delete(updateHandler);
       activeRefCount--;
       // Jika tidak ada komponen yang menggunakan produk selama 10 detik, tutup listener agar hemat kuota
