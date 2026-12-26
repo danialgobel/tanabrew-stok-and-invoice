@@ -124,7 +124,7 @@ export const ProductionWorkspace = ({
   );
   const [syncingLiveMatch, setSyncingLiveMatch] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
-  const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist">("brief");
+  const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist" | null>("brief");
   const [showOptionalBrief, setShowOptionalBrief] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -268,6 +268,8 @@ export const ProductionWorkspace = ({
     setCommentError("");
     setShowAllComments(false);
     setShowAllLogs(false);
+    // Konten yang sudah Tayang/Batal dibuka dalam mode ringkas (tab Brief/Platform/Checklist terlipat sampai diklik)
+    setActiveTab(selected.status === "Tayang" || selected.status === "Batal" ? null : "brief");
     void loadContentAssets(selected.id)
       .then(setAssets)
       .catch(() => {
@@ -599,7 +601,7 @@ export const ProductionWorkspace = ({
         pillarName: pillar?.name || "",
         campaignId: campaign?.id || "",
         campaignName: campaign?.name || "",
-        funnel: draftFunnel || undefined,
+        ...(draftFunnel ? { funnel: draftFunnel } : {}),
         priority: draftPriority,
         brief: {
           mainIdea: draftBrief.mainIdea,
@@ -818,10 +820,12 @@ export const ProductionWorkspace = ({
   };
 
   const subTabs = [
-    { id: "brief", label: "Brief & Tugas" },
-    { id: "platform", label: `Platform & Aset (${contentVariants.length})` },
-    { id: "checklist", label: `Checklist & Diskusi (${pct}%)` },
+    { id: "brief", label: "Brief" },
+    { id: "platform", label: `Platform (${contentVariants.length})` },
+    { id: "checklist", label: `Checklist (${pct}%)` },
   ] as const;
+
+  const isPublishedContent = selected.status === "Tayang" || selected.status === "Batal";
 
   return (
     <div className="space-y-4">
@@ -956,15 +960,44 @@ export const ProductionWorkspace = ({
         )}
       </div>
 
-      {/* 3 Sub Tabs Ringkas dengan TabPillGlide */}
-      <TabPillGlide
-        size="sm"
-        fullWidth
-        ariaLabel="Sub menu ruang produksi"
-        value={activeTab}
-        onChange={(next) => setActiveTab(next)}
-        options={subTabs.map((t) => ({ id: t.id, label: t.label }))}
-      />
+      {/* 3 Sub Tabs Ringkas (Label pendek anti-kepotong di HP; untuk konten Tayang bisa diklik untuk buka/tutup) */}
+      {isPublishedContent ? (
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-bold text-[#52524C]">
+            Konten sudah {selected.status.toLowerCase()}. Pilih bagian di bawah jika ingin membuka detailnya:
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {subTabs.map((t) => {
+              const isOpen = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => {
+                    triggerHaptic(8);
+                    setActiveTab((prev) => (prev === t.id ? null : t.id));
+                  }}
+                  className={`ts-btn min-h-[42px] px-2 text-xs font-black cursor-pointer ${
+                    isOpen ? "bg-[#0B4F19] text-[#F6F3EB]" : "bg-[#FFFFFF] text-[#161614]"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <TabPillGlide
+          size="sm"
+          fullWidth
+          ariaLabel="Sub menu ruang produksi"
+          value={activeTab || "brief"}
+          onChange={(next) => setActiveTab(next)}
+          options={subTabs.map((t) => ({ id: t.id, label: t.label }))}
+        />
+      )}
 
       {/* TAB 1: BRIEF & PIC */}
       {activeTab === "brief" && (

@@ -10,6 +10,7 @@ import {
   normalizePerformanceUrl,
   resolveHandoffTargets,
   sanitizeLinks,
+  stripUndefinedDeep,
 } from "./studioService";
 import { EMPTY_ASSIGNMENT, EMPTY_BRIEF, type StudioContent, type StudioRolesConfig } from "@/types/studio";
 
@@ -184,5 +185,22 @@ describe("studioService helpers", () => {
     expect(brief).toContain("Judul:\nRoast Gayo");
     expect(brief).toContain("1. Pembuka (3 Detik Awal):\nBunyi crack pertama paling candu");
     expect(brief).toContain("4. Ajakan + Alasan:\nTulis favoritmu di komentar");
+  });
+
+  it("stripUndefinedDeep membuang nilai undefined secara rekursif tanpa merusak data valid", () => {
+    const cleaned = stripUndefinedDeep({
+      title: "Wrapper",
+      funnel: undefined,
+      brief: { hook: "Tes", tension: undefined, links: ["https://a.com", undefined] },
+      count: 0,
+      active: false,
+    });
+    expect(cleaned).toEqual({
+      title: "Wrapper",
+      brief: { hook: "Tes", links: ["https://a.com"] },
+      count: 0,
+      active: false,
+    });
+    expect("funnel" in cleaned).toBe(false);
   });
 });

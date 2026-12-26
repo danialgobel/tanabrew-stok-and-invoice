@@ -96,6 +96,33 @@ export const sanitizeLinks = (raw: string): string[] =>
     .filter(Boolean);
 
 /**
+ * Hapus seluruh key bernilai undefined secara rekursif sebelum dikirim ke Firestore
+ * agar addDoc / updateDoc / setDoc tidak pernah gagal karena "Unsupported field value: undefined".
+ */
+export const stripUndefinedDeep = <T>(input: T): T => {
+  if (input === null || input === undefined) return input;
+  if (Array.isArray(input)) {
+    return input
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (typeof input === "object") {
+    const proto = Object.getPrototypeOf(input);
+    // Jangan sentuh instance khusus seperti FieldValue (serverTimestamp), Timestamp, atau Date
+    if (proto !== Object.prototype && proto !== null) {
+      return input;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+      if (v === undefined) continue;
+      out[k] = stripUndefinedDeep(v);
+    }
+    return out as T;
+  }
+  return input;
+};
+
+/**
  * Salin teks ke clipboard dengan fallback textarea agar andal di iOS Safari & Android WebView.
  */
 export const copyStudioText = async (text: string): Promise<boolean> => {
@@ -702,13 +729,13 @@ export const createStudioIdea = async (
   data: Omit<StudioIdea, "id" | "createdAt" | "updatedAt">,
   actor: { uid: string; name: string }
 ): Promise<string> => {
-  const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.ideas), {
+  const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.ideas), stripUndefinedDeep({
     ...data,
     createdAt: serverTimestamp(),
     createdBy: actor.name,
     updatedAt: serverTimestamp(),
     updatedBy: actor.name,
-  });
+  }));
   await logStudioActivity({
     action: "Ide dibuat",
     detail: `Menambahkan ide "${data.title}".`,
@@ -724,11 +751,11 @@ export const updateStudioIdea = async (
   actor: { uid: string; name: string }
 ) => {
   const { id: _ignore, ...rest } = patch as StudioIdea;
-  await updateDoc(doc(db, STUDIO_COLLECTIONS.ideas, id), {
+  await updateDoc(doc(db, STUDIO_COLLECTIONS.ideas, id), stripUndefinedDeep({
     ...rest,
     updatedAt: serverTimestamp(),
     updatedBy: actor.name,
-  });
+  }));
 };
 
 export const deleteStudioIdea = async (
@@ -821,6 +848,10 @@ export const loadStudioContents = async (maxRows = 150): Promise<StudioContent[]
       campaignName: raw.campaignName || "",
       pillarId: raw.pillarId || "",
       pillarName: raw.pillarName || "",
+      funnel:
+        raw.funnel === "engagement" || raw.funnel === "authority" || raw.funnel === "sales"
+          ? raw.funnel
+          : undefined,
       objective: raw.objective || "",
       targetAudience: raw.targetAudience || "",
       priority: raw.priority || "Sedang",
@@ -845,13 +876,13 @@ export const createStudioContent = async (
   data: Omit<StudioContent, "id" | "createdAt" | "updatedAt">,
   actor: { uid: string; name: string }
 ): Promise<string> => {
-  const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.contents), {
+  const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.contents), stripUndefinedDeep({
     ...data,
     createdAt: serverTimestamp(),
     createdBy: actor.name,
     updatedAt: serverTimestamp(),
     updatedBy: actor.name,
-  });
+  }));
   await logStudioActivity({
     contentId: ref.id,
     contentTitle: data.title,
@@ -874,11 +905,11 @@ export const updateStudioContent = async (
   logDetail?: string
 ) => {
   const { id: _ignore, ...rest } = patch as StudioContent;
-  await updateDoc(doc(db, STUDIO_COLLECTIONS.contents, id), {
+  await updateDoc(doc(db, STUDIO_COLLECTIONS.contents, id), stripUndefinedDeep({
     ...rest,
     updatedAt: serverTimestamp(),
     updatedBy: actor.name,
-  });
+  }));
   if (logAction) {
     await logStudioActivity({
       contentId: id,
@@ -922,13 +953,13 @@ export const createContentVariant = async (
   data: Omit<ContentVariant, "id" | "createdAt" | "updatedAt">,
   actor: { uid: string; name: string }
 ): Promise<string> => {
-  const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.variants), {
+  const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.variants), stripUndefinedDeep({
     ...data,
     createdAt: serverTimestamp(),
     createdBy: actor.name,
     updatedAt: serverTimestamp(),
     updatedBy: actor.name,
-  });
+  }));
   await logStudioActivity({
     contentId: data.contentId,
     contentTitle: data.contentTitle,
@@ -948,11 +979,11 @@ export const updateContentVariant = async (
   logDetail?: string
 ) => {
   const { id: _ignore, ...rest } = patch as ContentVariant;
-  await updateDoc(doc(db, STUDIO_COLLECTIONS.variants, id), {
+  await updateDoc(doc(db, STUDIO_COLLECTIONS.variants, id), stripUndefinedDeep({
     ...rest,
     updatedAt: serverTimestamp(),
     updatedBy: actor.name,
-  });
+  }));
   if (logAction) {
     await logStudioActivity({
       contentId: patch.contentId,

@@ -15,21 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.29.2",
-  versionLabel: "v3.29.2",
+  version: "3.29.3",
+  versionLabel: "v3.29.3",
   releaseDate: "27 Desember 2026",
-  title: "Hotfix Buka Kartu Produksi Studio & Default Filter Semua Status",
-  subtitle: "Memperbaiki error React #310 saat membuka detail kartu konten di Ruang Produksi serta mengembalikan filter bawaan Produksi ke Semua Status",
+  title: "Perbaikan Permanen Simpan Brief Studio & Tampilan Ringkas Konten Tayang",
+  subtitle: "Menghilangkan error Firestore undefined saat menyimpan Brief/Ide/Variasi secara permanen, memperbaiki label tab HP agar tidak terpotong titik-titik, serta membuka konten yang sudah Tayang dalam mode ringkas (Brief/Platform/Checklist baru muncul saat diklik)",
   highlights: [
     {
-      title: "Perbaikan Error Saat Membuka Kartu Konten di Ruang Produksi",
-      desc: "Memindahkan urutan hook useMemo deteksi Live API ke atas blok early-return sehingga membuka kartu konten (baik yang aktif maupun sudah Tayang) berjalan mulus tanpa error.",
+      title: "Perbaikan Permanen Simpan Brief & Anti-Error Undefined di Semua Penyimpanan Studio",
+      desc: "Menambahkan pembersih otomatis stripUndefinedDeep sebelum seluruh penyimpanan Firestore Studio dan memuat ulang field tujuan (funnel) dengan akurat sehingga tombol Simpan Brief selalu lancar.",
       badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
     {
-      title: "Default Filter Produksi Kembali ke Semua Status",
-      desc: "Tab Produksi kini langsung menampilkan Semua Status secara bawaan, dengan pilihan filter Aktif (Belum Tayang) tetap tersedia di dropdown.",
+      title: "Label Tab HP Jelas (Anti-Kepotong) & Mode Ringkas untuk Konten Sudah Tayang",
+      desc: "Label tab diringkas menjadi Brief, Platform, dan Checklist agar selalu terbaca utuh di HP. Untuk konten berstatus Tayang, detail panjang terlipat rapi secara bawaan dan baru terbuka saat tombolnya diklik.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
@@ -37,6 +37,27 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.29.2",
+    versionLabel: "v3.29.2",
+    releaseDate: "27 Desember 2026",
+    title: "Hotfix Buka Kartu Produksi Studio & Default Filter Semua Status",
+    subtitle: "Memperbaiki error React #310 saat membuka detail kartu konten di Ruang Produksi serta mengembalikan filter bawaan Produksi ke Semua Status",
+    highlights: [
+      {
+        title: "Perbaikan Error Saat Membuka Kartu Konten di Ruang Produksi",
+        desc: "Memindahkan urutan hook useMemo deteksi Live API ke atas blok early-return sehingga membuka kartu konten (baik yang aktif maupun sudah Tayang) berjalan mulus tanpa error.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Default Filter Produksi Kembali ke Semua Status",
+        desc: "Tab Produksi kini langsung menampilkan Semua Status secara bawaan, dengan pilihan filter Aktif (Belum Tayang) tetap tersedia di dropdown.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.29.1",
     versionLabel: "v3.29.1",
