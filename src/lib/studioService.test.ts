@@ -1,10 +1,48 @@
 import { describe, it, expect } from "vitest";
 import {
+  buildDefaultAssignmentFromRoles,
   calculateEngagementRate,
   checklistCompletionPercent,
+  getMyTurnContents,
+  getNextWorkflowStep,
   normalizePerformanceUrl,
+  resolveHandoffTargets,
   sanitizeLinks,
 } from "./studioService";
+import { EMPTY_ASSIGNMENT, EMPTY_BRIEF, type StudioContent, type StudioRolesConfig } from "@/types/studio";
+
+const sampleRoles: StudioRolesConfig = {
+  notifyEnabled: true,
+  roleAssignments: {
+    "uid-lead": { name: "Bel", roles: ["lead"] },
+    "uid-creator": { name: "Raka", roles: ["creator", "planner"] },
+    "uid-editor": { name: "Dina", roles: ["editor"] },
+    "uid-pub": { name: "Sari", roles: ["publisher"] },
+  },
+};
+
+const makeContent = (overrides: Partial<StudioContent> = {}): StudioContent => ({
+  id: "cnt-1",
+  title: "Behind The Roast Gayo",
+  description: "",
+  campaignId: "",
+  campaignName: "",
+  pillarId: "p1",
+  pillarName: "Behind The Scenes",
+  objective: "",
+  targetAudience: "",
+  priority: "Sedang",
+  status: "Produksi",
+  productionDeadline: "",
+  brief: { ...EMPTY_BRIEF },
+  assignment: { ...EMPTY_ASSIGNMENT },
+  checklist: [],
+  createdByUid: "uid-lead",
+  createdByName: "Bel",
+  createdBy: "Bel",
+  updatedBy: "Bel",
+  ...overrides,
+});
 
 describe("studioService helpers", () => {
   it("menghitung Engagement Rate berbasis reach secara akurat", () => {
@@ -49,5 +87,72 @@ describe("studioService helpers", () => {
     expect(normalizePerformanceUrl("  https://www.instagram.com/p/abc123/  ")).toBe(
       "https://www.instagram.com/p/abc123"
     );
+  });
+
+  it("mengisi default assignment otomatis dari peta Role Studio", () => {
+    const a = buildDefaultAssignmentFromRoles(sampleRoles);
+    expect(a.plannerUid).toBe("uid-creator");
+    expect(a.creatorUid).toBe("uid-creator");
+    expect(a.editorUid).toBe("uid-editor");
+    expect(a.publisherUid).toBe("uid-pub");
+  });
+
+  it("menentukan target notifikasi estafet tanpa mengirim ke pelaku aksi sendiri", () => {
+    const resEdit = resolveHandoffTargets({
+      content: makeContent(),
+      nextStatus: "Editing",
+      rolesConfig: sampleRoles,
+      actorUid: "uid-creator",
+      actorName: "Raka",
+    });
+    expect(resEdit.targetUids).toEqual(["uid-editor"]);
+    expect(resEdit.title).toContain("Editing");
+
+    // Jika Editor sendiri yang pindah ke Editing, tidak kirim ke dirinya sendiri
+    const selfEdit = resolveHandoffTargets({
+      content: makeContent(),
+      nextStatus: "Editing",
+      rolesConfig: sampleRoles,
+      actorUid: "uid-editor",
+      actorName: "Dina",
+    });
+    expect(selfEdit.targetUids).toEqual([]);
+
+    // Siap Tayang mengarah ke Lead dan Publisher
+    const ready = resolveHandoffTargets({
+      content: makeContent(),
+      nextStatus: "Siap Tayang",
+      rolesConfig: sampleRoles,
+      actorUid: "uid-editor",
+      actorName: "Dina",
+    });
+    expect(ready.targetUids.sort()).toEqual(["uid-lead", "uid-pub"]);
+
+    // Saat saklar notifikasi dimatikan, tidak ada target
+    const muted = resolveHandoffTargets({
+      content: makeContent(),
+      nextStatus: "Editing",
+      rolesConfig: { ...sampleRoles, notifyEnabled: false },
+      actorUid: "uid-creator",
+      actorName: "Raka",
+    });
+    expect(muted.targetUids).toEqual([]);
+  });
+
+  it("memetakan langkah estafet berikutnya dan daftar Giliran Kamu per role", () => {
+    expect(getNextWorkflowStep("Produksi")).toEqual({
+      nextStatus: "Editing",
+      buttonLabel: "Serahkan ke Editor",
+    });
+    expect(getNextWorkflowStep("Tayang")).toBeNull();
+
+    const list = [
+      makeContent({ id: "c-prod", status: "Produksi" }),
+      makeContent({ id: "c-edit", status: "Editing" }),
+      makeContent({ id: "c-ready", status: "Siap Tayang" }),
+      makeContent({ id: "c-done", status: "Tayang" }),
+    ];
+    expect(getMyTurnContents(list, "uid-editor", sampleRoles).map((c) => c.id)).toEqual(["c-edit"]);
+    expect(getMyTurnContents(list, "uid-pub", sampleRoles).map((c) => c.id)).toEqual(["c-ready"]);
   });
 });

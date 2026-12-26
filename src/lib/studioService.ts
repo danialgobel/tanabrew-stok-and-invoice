@@ -19,17 +19,24 @@ import {
   DEFAULT_CONTENT_PILLARS,
   EMPTY_ASSIGNMENT,
   EMPTY_BRIEF,
+  EMPTY_STUDIO_ROLES_CONFIG,
+  STUDIO_ROLE_ORDER,
   type ContentActivityLog,
   type ContentAssetLink,
   type ContentComment,
   type ContentPerformance,
+  type ContentStatus,
   type ContentVariant,
   type StudioCampaign,
   type StudioChecklistItem,
   type StudioContent,
   type StudioIdea,
   type StudioMember,
+  type StudioRoleEntry,
+  type StudioRoleKey,
+  type StudioRolesConfig,
   type StudioSettings,
+  type StudioTeamAssignment,
 } from "@/types/studio";
 
 export const STUDIO_COLLECTIONS = {
@@ -150,6 +157,272 @@ export const saveStudioSettings = async (
     },
     { merge: true }
   );
+};
+
+// === STUDIO ROLES & HANDOFF WORKFLOW (studio_settings/roles, write: Master Developer only) ===
+export const loadStudioRoles = async (): Promise<StudioRolesConfig> => {
+  try {
+    const ref = doc(db, STUDIO_COLLECTIONS.settings, "roles");
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      return { ...EMPTY_STUDIO_ROLES_CONFIG, roleAssignments: {} };
+    }
+    const raw = snap.data() as Record<string, unknown>;
+    const rawMap =
+      raw.roleAssignments && typeof raw.roleAssignments === "object"
+        ? (raw.roleAssignments as Record<string, unknown>)
+        : {};
+    const validKeys = new Set<string>(STUDIO_ROLE_ORDER);
+    const cleaned: Record<string, StudioRoleEntry> = {};
+
+    for (const [uid, entry] of Object.entries(rawMap)) {
+      if (!uid || !entry || typeof entry !== "object") continue;
+      const obj = entry as { name?: unknown; roles?: unknown };
+      const roles = Array.isArray(obj.roles)
+        ? obj.roles.filter((r): r is StudioRoleKey => typeof r === "string" && validKeys.has(r))
+        : [];
+      if (roles.length === 0) continue;
+      cleaned[uid] = {
+        name: String(obj.name || "Anggota").trim().slice(0, 100),
+        roles: Array.from(new Set(roles)),
+      };
+    }
+
+    return {
+      roleAssignments: cleaned,
+      notifyEnabled: typeof raw.notifyEnabled === "boolean" ? raw.notifyEnabled : true,
+      updatedAt: raw.updatedAt,
+      updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : undefined,
+    };
+  } catch {
+    return { ...EMPTY_STUDIO_ROLES_CONFIG, roleAssignments: {} };
+  }
+};
+
+export const saveStudioRoles = async (
+  config: Pick<StudioRolesConfig, "roleAssignments" | "notifyEnabled">,
+  actorName: string
+) => {
+  const ref = doc(db, STUDIO_COLLECTIONS.settings, "roles");
+  const validKeys = new Set<string>(STUDIO_ROLE_ORDER);
+  const cleaned: Record<string, StudioRoleEntry> = {};
+
+  for (const [uid, entry] of Object.entries(config.roleAssignments || {})) {
+    if (!uid || !entry) continue;
+    const roles = Array.from(
+      new Set((entry.roles || []).filter((r): r is StudioRoleKey => validKeys.has(r)))
+    );
+    if (roles.length === 0) continue;
+    cleaned[uid] = {
+      name: String(entry.name || "Anggota").trim().slice(0, 100),
+      roles,
+    };
+  }
+
+  await setDoc(ref, {
+    roleAssignments: cleaned,
+    notifyEnabled: Boolean(config.notifyEnabled),
+    updatedAt: serverTimestamp(),
+    updatedBy: actorName,
+  });
+};
+
+export const buildDefaultAssignmentFromRoles = (
+  rolesConfig: StudioRolesConfig
+): StudioTeamAssignment => {
+  const assignment: StudioTeamAssignment = { ...EMPTY_ASSIGNMENT };
+  const entries = Object.entries(rolesConfig.roleAssignments || {});
+
+  const pickFirst = (role: StudioRoleKey) => {
+    const found = entries.find(([, entry]) => entry.roles.includes(role));
+    return found ? { uid: found[0], name: found[1].name } : { uid: "", name: "" };
+  };
+
+  const planner = pickFirst("planner");
+  const creator = pickFirst("creator");
+  const editor = pickFirst("editor");
+  const publisher = pickFirst("publisher");
+
+  assignment.plannerUid = planner.uid;
+  assignment.plannerName = planner.name;
+  assignment.creatorUid = creator.uid;
+  assignment.creatorName = creator.name;
+  assignment.editorUid = editor.uid;
+  assignment.editorName = editor.name;
+  assignment.publisherUid = publisher.uid;
+  assignment.publisherName = publisher.name;
+
+  return assignment;
+};
+
+export const getNextWorkflowStep = (
+  status: ContentStatus
+): { nextStatus: ContentStatus; buttonLabel: string } | null => {
+  switch (status) {
+    case "Ide":
+      return { nextStatus: "Direncanakan", buttonLabel: "Rencanakan" };
+    case "Direncanakan":
+      return { nextStatus: "Produksi", buttonLabel: "Mulai Produksi" };
+    case "Produksi":
+      return { nextStatus: "Editing", buttonLabel: "Serahkan ke Editor" };
+    case "Editing":
+      return { nextStatus: "Siap Tayang", buttonLabel: "Ajukan Siap Tayang" };
+    case "Siap Tayang":
+      return { nextStatus: "Terjadwal", buttonLabel: "Tandai Terjadwal" };
+    case "Terjadwal":
+      return { nextStatus: "Tayang", buttonLabel: "Tandai Tayang" };
+    default:
+      return null;
+  }
+};
+
+const getRoleUids = (rolesConfig: StudioRolesConfig, roles: StudioRoleKey[]): string[] => {
+  const set = new Set<string>();
+  for (const [uid, entry] of Object.entries(rolesConfig.roleAssignments || {})) {
+    if (roles.some((r) => entry.roles.includes(r))) {
+      set.add(uid);
+    }
+  }
+  return Array.from(set);
+};
+
+export const resolveHandoffTargets = (params: {
+  content: Pick<StudioContent, "id" | "title" | "assignment" | "status">;
+  nextStatus?: ContentStatus;
+  eventType?: "status" | "comment";
+  rolesConfig: StudioRolesConfig;
+  actorUid: string;
+  actorName: string;
+}): {
+  targetUids: string[];
+  targetLabel: string;
+  title: string;
+  message: string;
+} => {
+  const { content, nextStatus, eventType = "status", rolesConfig, actorUid, actorName } = params;
+  if (!rolesConfig.notifyEnabled) {
+    return { targetUids: [], targetLabel: "", title: "", message: "" };
+  }
+
+  const stage = nextStatus || content.status;
+  const uids = new Set<string>();
+  let targetLabel = "";
+  let headline = "";
+  let detail = "";
+
+  const addIfPresent = (uid?: string) => {
+    if (uid && uid.trim()) uids.add(uid.trim());
+  };
+
+  if (eventType === "comment") {
+    if (stage === "Produksi") {
+      addIfPresent(content.assignment.creatorUid);
+      getRoleUids(rolesConfig, ["creator"]).forEach(addIfPresent);
+      targetLabel = "Creator";
+    } else if (stage === "Editing") {
+      addIfPresent(content.assignment.editorUid);
+      getRoleUids(rolesConfig, ["editor"]).forEach(addIfPresent);
+      targetLabel = "Editor";
+    } else if (stage === "Siap Tayang" || stage === "Terjadwal") {
+      addIfPresent(content.assignment.publisherUid);
+      getRoleUids(rolesConfig, ["lead", "publisher"]).forEach(addIfPresent);
+      targetLabel = "Lead & Publisher";
+    } else {
+      addIfPresent(content.assignment.plannerUid);
+      getRoleUids(rolesConfig, ["planner", "lead"]).forEach(addIfPresent);
+      targetLabel = "Tim Konten";
+    }
+    headline = "Tanabrew Studio - Catatan Baru";
+    detail = `${actorName} menulis catatan pada "${content.title}".`;
+  } else {
+    switch (stage) {
+      case "Direncanakan":
+        addIfPresent(content.assignment.plannerUid);
+        addIfPresent(content.assignment.creatorUid);
+        getRoleUids(rolesConfig, ["planner", "creator"]).forEach(addIfPresent);
+        targetLabel = "Planner & Creator";
+        headline = "Tanabrew Studio - Konten Direncanakan";
+        detail = `"${content.title}" masuk jadwal rencana (${actorName}).`;
+        break;
+      case "Produksi":
+        addIfPresent(content.assignment.creatorUid);
+        getRoleUids(rolesConfig, ["creator"]).forEach(addIfPresent);
+        targetLabel = "Creator";
+        headline = "Tanabrew Studio - Giliran Produksi";
+        detail = `"${content.title}" siap diproduksi (${actorName}).`;
+        break;
+      case "Editing":
+        addIfPresent(content.assignment.editorUid);
+        getRoleUids(rolesConfig, ["editor"]).forEach(addIfPresent);
+        targetLabel = "Editor";
+        headline = "Tanabrew Studio - Giliran Editing";
+        detail = `Bahan "${content.title}" siap diedit (${actorName}).`;
+        break;
+      case "Siap Tayang":
+        addIfPresent(content.assignment.publisherUid);
+        getRoleUids(rolesConfig, ["lead", "publisher"]).forEach(addIfPresent);
+        targetLabel = "Lead & Publisher";
+        headline = "Tanabrew Studio - Siap Tayang";
+        detail = `"${content.title}" siap ditinjau & ditayangkan (${actorName}).`;
+        break;
+      case "Terjadwal":
+        addIfPresent(content.assignment.publisherUid);
+        getRoleUids(rolesConfig, ["publisher"]).forEach(addIfPresent);
+        targetLabel = "Publisher";
+        headline = "Tanabrew Studio - Konten Terjadwal";
+        detail = `"${content.title}" sudah terjadwal tayang (${actorName}).`;
+        break;
+      case "Tayang":
+        getRoleUids(rolesConfig, ["lead"]).forEach(addIfPresent);
+        targetLabel = "Lead";
+        headline = "Tanabrew Studio - Konten Tayang";
+        detail = `"${content.title}" sudah ditandai tayang oleh ${actorName}.`;
+        break;
+      default:
+        break;
+    }
+  }
+
+  // Jangan kirim notifikasi ke pelaku aksi sendiri
+  uids.delete(actorUid);
+
+  return {
+    targetUids: Array.from(uids),
+    targetLabel,
+    title: headline,
+    message: detail,
+  };
+};
+
+export const getMyTurnContents = (
+  contents: StudioContent[],
+  uid: string,
+  rolesConfig: StudioRolesConfig
+): StudioContent[] => {
+  if (!uid) return [];
+  const myRoles = new Set<StudioRoleKey>(rolesConfig.roleAssignments?.[uid]?.roles || []);
+
+  return contents.filter((c) => {
+    if (c.status === "Tayang" || c.status === "Batal" || c.status === "Ditunda") return false;
+    const a = c.assignment;
+
+    if (c.status === "Produksi") {
+      return a.creatorUid === uid || (!a.creatorUid && myRoles.has("creator")) || myRoles.has("creator");
+    }
+    if (c.status === "Editing") {
+      return a.editorUid === uid || myRoles.has("editor");
+    }
+    if (c.status === "Siap Tayang") {
+      return a.publisherUid === uid || myRoles.has("lead") || myRoles.has("publisher");
+    }
+    if (c.status === "Terjadwal") {
+      return a.publisherUid === uid || myRoles.has("publisher");
+    }
+    if (c.status === "Direncanakan" || c.status === "Ide") {
+      return a.plannerUid === uid || (c.status === "Direncanakan" && a.creatorUid === uid) || myRoles.has("planner");
+    }
+    return false;
+  });
 };
 
 // === TEAM MEMBERS (diambil langsung dari koleksi users Tanabrew) ===

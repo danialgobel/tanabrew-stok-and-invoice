@@ -9,7 +9,8 @@ export type TanabrewNotificationType =
   | "TEAM_CHAT_MESSAGE"
   | "APP_UPDATE"
   | "NEW_USER_PENDING"
-  | "USER_APPROVED";
+  | "USER_APPROVED"
+  | "STUDIO_WORKFLOW";
 
 export type TanabrewNotificationRole = "owner" | "admin" | "staff" | "webdev" | "pending";
 
@@ -25,6 +26,7 @@ export interface TanabrewNotificationPayload {
   message?: string;
   targetSegment?: string;
   targetUids?: string[];
+  contentId?: string;
 }
 
 export const sendTanabrewNotification = async (

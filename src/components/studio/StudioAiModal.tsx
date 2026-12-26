@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
-import { PLATFORM_META, type StudioPlatform } from "@/types/studio";
-import { StudioPlatformIcon } from "./StudioBadges";
+import { Check, Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
+import { PLATFORM_FORMATS, PLATFORM_META, type StudioPlatform } from "@/types/studio";
+import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { triggerHaptic } from "@/lib/haptics";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
 
 export interface GeneratedIdeaResult {
+  platform?: StudioPlatform;
   tag: string;
   format?: string;
   whyFormat?: string;
@@ -43,6 +44,15 @@ interface StudioAiModalProps {
   onApplyCaption?: (data: { caption: string; hashtags: string }) => void;
 }
 
+const ALL_PLATFORMS: StudioPlatform[] = ["instagram", "tiktok", "threads", "facebook"];
+
+const DEFAULT_FORMAT_MAP: Record<StudioPlatform, string> = {
+  instagram: "auto",
+  tiktok: "auto",
+  threads: "auto",
+  facebook: "auto",
+};
+
 export const StudioAiModal = ({
   open,
   mode,
@@ -56,9 +66,15 @@ export const StudioAiModal = ({
   onApplyCaption,
 }: StudioAiModalProps) => {
   const [platform, setPlatform] = useState<StudioPlatform>(defaultPlatform);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<StudioPlatform[]>([defaultPlatform]);
+  const [formatByPlatform, setFormatByPlatform] = useState<Record<StudioPlatform, string>>({
+    ...DEFAULT_FORMAT_MAP,
+  });
+  const [singleFormat, setSingleFormat] = useState<string>(defaultFormat || "");
   const [topic, setTopic] = useState(defaultTopic);
   const [tone, setTone] = useState("santai dan natural");
   const [loading, setLoading] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const lastSubmitAtRef = useRef(0);
   const [ideas, setIdeas] = useState<GeneratedIdeaResult[]>([]);
@@ -75,12 +91,15 @@ export const StudioAiModal = ({
   useEffect(() => {
     if (!open) return;
     setPlatform(defaultPlatform);
+    setSelectedPlatforms([defaultPlatform]);
+    setFormatByPlatform({ ...DEFAULT_FORMAT_MAP });
+    setSingleFormat(defaultFormat || "");
     setTopic(defaultTopic);
     setErrorMsg("");
     setIdeas([]);
     setBriefResult(null);
     setCaptionResult(null);
-  }, [open, defaultPlatform, defaultTopic]);
+  }, [open, defaultPlatform, defaultTopic, defaultFormat]);
 
   useEffect(() => {
     if (!open) return;
@@ -100,16 +119,27 @@ export const StudioAiModal = ({
         ? "Bantu Susun Brief"
         : "Bantu Tulis Caption";
 
+  const toggleIdeaPlatform = (pid: StudioPlatform) => {
+    triggerHaptic(10);
+    setSelectedPlatforms((prev) => {
+      if (prev.includes(pid)) {
+        if (prev.length === 1) return prev; // Minimal 1 platform selalu aktif
+        return prev.filter((p) => p !== pid);
+      }
+      return ALL_PLATFORMS.filter((p) => prev.includes(p) || p === pid);
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topic.trim() || loading) return;
     const now = Date.now();
     if (now - lastSubmitAtRef.current < 3000) {
-      setErrorMsg("Tunggu sebentar sebelum meminta saran lagi agar kuota AI tetap hemat.");
+      setErrorMsg("Tunggu sebentar sebelum meminta saran AI lagi.");
       return;
     }
     lastSubmitAtRef.current = now;
-    triggerHaptic(10);
+    triggerHaptic(15);
     setLoading(true);
     setErrorMsg("");
     setIdeas([]);
@@ -123,22 +153,35 @@ export const StudioAiModal = ({
           : mode === "brief"
             ? "generate-brief"
             : "generate-caption";
+
+      const activePlatform = mode === "idea" ? selectedPlatforms[0] || "instagram" : platform;
+      const targets =
+        mode === "idea"
+          ? selectedPlatforms.map((pid) => ({
+              platform: pid,
+              format: formatByPlatform[pid] === "auto" ? "" : formatByPlatform[pid],
+            }))
+          : undefined;
+
       const scopedBrandContext = brandContext
         ? {
-            topPosts: brandContext.topPostsByPlatform[platform] || [],
+            topPosts: brandContext.topPostsByPlatform[activePlatform] || [],
+            topPostsByPlatform: mode === "idea" && selectedPlatforms.length > 1 ? brandContext.topPostsByPlatform : undefined,
             recentTitles: brandContext.recentTitles,
             activeCampaigns: brandContext.activeCampaigns,
           }
         : undefined;
+
       const res = await studioAuthFetch("/api/studio-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action,
-          platform,
+          platform: activePlatform,
+          targets,
           topic: topic.trim(),
           tone,
-          format: mode !== "idea" && defaultFormat ? defaultFormat : undefined,
+          format: mode !== "idea" && singleFormat ? singleFormat : undefined,
           brandContext: scopedBrandContext,
         }),
       });
@@ -172,6 +215,22 @@ export const StudioAiModal = ({
     }
   };
 
+  const handleSaveAllIdeas = async () => {
+    if (!onApplyIdea || ideas.length === 0 || savingAll) return;
+    setSavingAll(true);
+    try {
+      for (const idea of ideas) {
+        const targetPlat = idea.platform || selectedPlatforms[0] || "instagram";
+        await Promise.resolve(onApplyIdea(idea, targetPlat));
+      }
+      setIdeas([]);
+    } finally {
+      setSavingAll(false);
+    }
+  };
+
+  const activeSingleIdeaPlatform = selectedPlatforms[0] || "instagram";
+
   return createPortal(
     <div
       className="fixed inset-0 z-[150] bg-[#161614]/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -202,23 +261,162 @@ export const StudioAiModal = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Pilih platform">
-            {(["instagram", "tiktok", "threads", "facebook"] as StudioPlatform[]).map((pid) => (
-              <button
-                key={pid}
-                type="button"
-                aria-pressed={platform === pid}
-                onClick={() => setPlatform(pid)}
-                style={{ backgroundColor: platform === pid ? PLATFORM_META[pid].bg : "#FFFFFF" }}
-                className={`ts-btn min-h-[44px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                  platform === pid ? "ts-btn-active" : ""
-                }`}
-              >
-                <StudioPlatformIcon platform={pid} size={14} />
-                <span>{PLATFORM_META[pid].short}</span>
-              </button>
-            ))}
+          {/* Pemilihan Platform */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black text-[#161614]">
+                {mode === "idea" ? "Pilih Platform (boleh lebih dari 1)" : "Pilih Platform"}
+              </span>
+              {mode === "idea" && (
+                <span className="text-[11px] font-bold text-[#0B4F19]">
+                  {selectedPlatforms.length === 1
+                    ? "1 platform -> 3 variasi ide"
+                    : `${selectedPlatforms.length} platform -> 1 ide/platform`}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Pilih platform">
+              {ALL_PLATFORMS.map((pid) => {
+                const isSelected = mode === "idea" ? selectedPlatforms.includes(pid) : platform === pid;
+                return (
+                  <button
+                    key={pid}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      if (mode === "idea") {
+                        toggleIdeaPlatform(pid);
+                      } else {
+                        setPlatform(pid);
+                        setSingleFormat("");
+                      }
+                    }}
+                    style={{ backgroundColor: isSelected ? PLATFORM_META[pid].bg : "#FFFFFF" }}
+                    className={`ts-btn min-h-[44px] px-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                      isSelected ? "ts-btn-active" : ""
+                    }`}
+                  >
+                    <StudioPlatformIcon platform={pid} size={14} />
+                    <span>{PLATFORM_META[pid].short}</span>
+                    {mode === "idea" && isSelected && (
+                      <Check size={12} strokeWidth={2.8} aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {/* Opsi B: Pemilih Format per Platform sebelum generate */}
+          {mode === "idea" ? (
+            <div className="space-y-1.5">
+              <span className="text-xs font-black text-[#161614] block">
+                Format Konten
+              </span>
+              {selectedPlatforms.length === 1 ? (
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={`Pilih format ${PLATFORM_META[activeSingleIdeaPlatform].label}`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={formatByPlatform[activeSingleIdeaPlatform] === "auto"}
+                    onClick={() =>
+                      setFormatByPlatform((prev) => ({
+                        ...prev,
+                        [activeSingleIdeaPlatform]: "auto",
+                      }))
+                    }
+                    className={`ts-btn min-h-[38px] px-2.5 text-[11px] cursor-pointer ${
+                      formatByPlatform[activeSingleIdeaPlatform] === "auto"
+                        ? "bg-[#0B4F19] text-[#F6F3EB]"
+                        : "bg-[#FFFFFF] text-[#161614]"
+                    }`}
+                  >
+                    Otomatis (Campur)
+                  </button>
+                  {PLATFORM_FORMATS[activeSingleIdeaPlatform].map((fmt) => {
+                    const active = formatByPlatform[activeSingleIdeaPlatform] === fmt;
+                    return (
+                      <button
+                        key={fmt}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setFormatByPlatform((prev) => ({
+                            ...prev,
+                            [activeSingleIdeaPlatform]: fmt,
+                          }))
+                        }
+                        className={`ts-btn min-h-[38px] px-2.5 text-[11px] cursor-pointer ${
+                          active
+                            ? "bg-[#F6D658] text-[#161614] ts-btn-active"
+                            : "bg-[#FFFFFF] text-[#161614]"
+                        }`}
+                      >
+                        {fmt}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {selectedPlatforms.map((pid) => (
+                    <div
+                      key={pid}
+                      className="flex items-center justify-between gap-2 bg-[#FFFFFF] border-2 border-[#161614] rounded-[4px] px-2.5 py-1.5"
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#161614] shrink-0">
+                        <span
+                          className="h-6 w-6 rounded-full border border-[#161614] inline-flex items-center justify-center"
+                          style={{ backgroundColor: PLATFORM_META[pid].bg }}
+                        >
+                          <StudioPlatformIcon platform={pid} size={12} />
+                        </span>
+                        <span>{PLATFORM_META[pid].label}</span>
+                      </span>
+                      <select
+                        aria-label={`Pilih format untuk ${PLATFORM_META[pid].label}`}
+                        value={formatByPlatform[pid]}
+                        onChange={(e) =>
+                          setFormatByPlatform((prev) => ({
+                            ...prev,
+                            [pid]: e.target.value,
+                          }))
+                        }
+                        className="ts-input min-h-[38px] py-1 px-2 text-xs max-w-[190px]"
+                      >
+                        <option value="auto">Otomatis (AI pilihkan)</option>
+                        {PLATFORM_FORMATS[pid].map((fmt) => (
+                          <option key={fmt} value={fmt}>
+                            {fmt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <label className="block space-y-1 text-xs font-black text-[#161614]">
+              <span>Format Konten ({PLATFORM_META[platform].label})</span>
+              <select
+                className="ts-input"
+                value={singleFormat}
+                onChange={(e) => setSingleFormat(e.target.value)}
+              >
+                <option value="">Otomatis</option>
+                {PLATFORM_FORMATS[platform].map((fmt) => (
+                  <option key={fmt} value={fmt}>
+                    {fmt}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="block space-y-1 text-xs font-black text-[#161614]">
             <span>Topik atau Judul Konten</span>
@@ -229,15 +427,6 @@ export const StudioAiModal = ({
               onChange={(e) => setTopic(e.target.value)}
               required
             />
-            {mode === "idea" ? (
-              <p className="text-[11px] font-medium text-[#52524C]">
-                AI otomatis memilihkan 3 format berbeda (Reels, Carousel, Story, dll.). Sebutkan nama format di topik jika ingin fokus 1 format saja.
-              </p>
-            ) : defaultFormat ? (
-              <p className="text-[11px] font-bold text-[#0B4F19]">
-                Format otomatis mengikuti kartu: {defaultFormat}
-              </p>
-            ) : null}
           </label>
 
           <label className="block space-y-1 text-xs font-black text-[#161614]">
@@ -281,46 +470,67 @@ export const StudioAiModal = ({
 
         {ideas.length > 0 && (
           <div className="space-y-2.5">
-            {ideas.map((idea, idx) => (
-              <article key={idx} className="ts-card-flat bg-[#FFFFFF] p-3.5 space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {idea.format && (
-                    <span className="ts-tag bg-[#A5E8F5] text-[#161614]">{idea.format}</span>
-                  )}
-                  <span className="ts-tag bg-[#F6D658]">{idea.tag}</span>
-                </div>
-                <p className="text-sm font-black text-[#161614]">{idea.title}</p>
-                {idea.whyFormat && (
-                  <p className="text-[11px] font-bold text-[#0B4F19] leading-snug">
-                    {idea.whyFormat}
-                  </p>
-                )}
-                {idea.executionGuide && (
-                  <div className="border-l-4 border-[#0B4F19] bg-[#FBF9F4] px-2.5 py-2 text-xs text-[#161614] leading-relaxed">
-                    <p className="text-[10.5px] font-black text-[#0B4F19] mb-0.5">
-                      Panduan Eksekusi ({idea.format || "Konten"})
-                    </p>
-                    <p>{idea.executionGuide}</p>
-                  </div>
-                )}
-                <p className="text-xs text-[#42423D] leading-relaxed whitespace-pre-line">
-                  {idea.caption}
+            {onApplyIdea && ideas.length > 1 && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-black text-[#161614]">
+                  {ideas.length} Ide Siap Dipakai
                 </p>
-                {onApplyIdea && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onApplyIdea(idea, platform);
-                      setIdeas((prev) => prev.filter((_, i) => i !== idx));
-                    }}
-                    className="ts-btn min-h-[44px] px-3.5 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                    <span>Simpan ke Bank Ide</span>
-                  </button>
-                )}
-              </article>
-            ))}
+                <button
+                  type="button"
+                  disabled={savingAll}
+                  onClick={() => void handleSaveAllIdeas()}
+                  className="ts-btn ts-btn-primary min-h-[40px] px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                  <span>{savingAll ? "Menyimpan..." : `Simpan Semua (${ideas.length})`}</span>
+                </button>
+              </div>
+            )}
+
+            {ideas.map((idea, idx) => {
+              const ideaPlatform = idea.platform || selectedPlatforms[0] || "instagram";
+              return (
+                <article key={idx} className="ts-card-flat bg-[#FFFFFF] p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <PlatformTag platform={ideaPlatform} compact />
+                    {idea.format && (
+                      <span className="ts-tag bg-[#A5E8F5] text-[#161614]">{idea.format}</span>
+                    )}
+                    <span className="ts-tag bg-[#F6D658]">{idea.tag}</span>
+                  </div>
+                  <p className="text-sm font-black text-[#161614]">{idea.title}</p>
+                  {idea.whyFormat && (
+                    <p className="text-[11px] font-bold text-[#0B4F19] leading-snug">
+                      {idea.whyFormat}
+                    </p>
+                  )}
+                  {idea.executionGuide && (
+                    <div className="border-l-4 border-[#0B4F19] bg-[#FBF9F4] px-2.5 py-2 text-xs text-[#161614] leading-relaxed">
+                      <p className="text-[10.5px] font-black text-[#0B4F19] mb-0.5">
+                        Panduan Eksekusi ({idea.format || "Konten"})
+                      </p>
+                      <p>{idea.executionGuide}</p>
+                    </div>
+                  )}
+                  <p className="text-xs text-[#42423D] leading-relaxed whitespace-pre-line">
+                    {idea.caption}
+                  </p>
+                  {onApplyIdea && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onApplyIdea(idea, ideaPlatform);
+                        setIdeas((prev) => prev.filter((_, i) => i !== idx));
+                      }}
+                      className="ts-btn min-h-[44px] px-3.5 bg-[#C8E6C3] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                      <span>Simpan ke Bank Ide</span>
+                    </button>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
 

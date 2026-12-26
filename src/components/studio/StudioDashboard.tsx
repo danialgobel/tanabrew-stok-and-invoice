@@ -13,17 +13,21 @@ import {
   Users,
 } from "lucide-react";
 import {
+  EMPTY_STUDIO_ROLES_CONFIG,
   PLATFORM_META,
+  STUDIO_ROLE_META,
   type ContentActivityLog,
   type ContentPerformance,
   type ContentStatus,
   type ContentVariant,
   type StudioContent,
+  type StudioRolesConfig,
 } from "@/types/studio";
 import {
   calculateEngagementRate,
   formatStudioShortDate,
   formatTimestampLabel,
+  getMyTurnContents,
 } from "@/lib/studioService";
 import { PlatformTag, StatusTag, StudioPlatformIcon } from "./StudioBadges";
 import {
@@ -39,6 +43,7 @@ import { MagneticButton, TabPillGlide } from "./StudioMotion";
 
 interface StudioDashboardProps {
   currentUid: string;
+  rolesConfig?: StudioRolesConfig;
   contents: StudioContent[];
   variants: ContentVariant[];
   records: ContentPerformance[];
@@ -111,6 +116,7 @@ const AccountAvatar = ({
 
 export const StudioDashboard = ({
   currentUid,
+  rolesConfig = EMPTY_STUDIO_ROLES_CONFIG,
   contents,
   variants,
   records,
@@ -407,16 +413,11 @@ export const StudioDashboard = ({
     ];
   }, [platformTab, activeLivePosts, threadsLive.posts, tiktokLive.posts, tiktokManualRecords, onSelectMetaPost, onEditPerformance]);
 
-  const myTasks = contents.filter((c) => {
-    if (c.status === "Tayang" || c.status === "Batal") return false;
-    const a = c.assignment;
-    return (
-      a.plannerUid === currentUid ||
-      a.creatorUid === currentUid ||
-      a.editorUid === currentUid ||
-      a.publisherUid === currentUid
-    );
-  });
+  const myStudioRoles = rolesConfig.roleAssignments?.[currentUid]?.roles || [];
+  const myTurnTasks = useMemo(
+    () => getMyTurnContents(contents, currentUid, rolesConfig),
+    [contents, currentUid, rolesConfig]
+  );
 
   const upcomingVariants = variants
     .filter((v) => v.publishingDate && v.publishingDate >= todayIso && v.status !== "Tayang" && v.status !== "Batal")
@@ -1092,22 +1093,52 @@ export const StudioDashboard = ({
               )}
             </section>
 
-            <section className="ts-card p-3.5 space-y-2 bg-[#FBF9F4]">
-              <h3 className="text-xs sm:text-sm font-black text-[#161614]">Tugas Saya ({myTasks.length})</h3>
-              {myTasks.length === 0 ? (
+            <section
+              className={`ts-card p-3.5 space-y-2 ${
+                myTurnTasks.length > 0 ? "bg-[#FEF9E7]" : "bg-[#FBF9F4]"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <h3 className="text-xs sm:text-sm font-black text-[#161614]">
+                  Giliran Kamu ({myTurnTasks.length})
+                </h3>
+                {myStudioRoles.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {myStudioRoles.map((rk) => (
+                      <span
+                        key={rk}
+                        style={{ backgroundColor: STUDIO_ROLE_META[rk].bg }}
+                        className="ts-tag text-[10px] text-[#161614]"
+                      >
+                        {STUDIO_ROLE_META[rk].label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {myTurnTasks.length === 0 ? (
                 <p className="text-xs font-semibold text-[#52524C]">
-                  Belum ada konten yang ditugaskan ke akunmu.
+                  {myStudioRoles.length > 0
+                    ? "Belum ada konten yang sedang menunggu tahap peranmu."
+                    : "Belum ada konten yang ditugaskan ke akunmu."}
                 </p>
               ) : (
                 <div className="divide-y divide-[#161614]/15">
-                  {myTasks.slice(0, 4).map((c) => (
+                  {myTurnTasks.slice(0, 5).map((c) => (
                     <button
                       key={c.id}
                       type="button"
                       onClick={() => onOpenContent(c.id)}
-                      className="w-full min-h-[40px] py-2 px-1.5 -mx-1.5 rounded-[3px] text-left hover:bg-[#F6D658]/30 flex items-center justify-between gap-2 cursor-pointer"
+                      className="w-full min-h-[44px] py-2 px-1.5 -mx-1.5 rounded-[3px] text-left hover:bg-[#F6D658]/35 flex items-center justify-between gap-2 cursor-pointer"
                     >
-                      <span className="text-xs font-black text-[#161614] truncate">{c.title}</span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-black text-[#161614] truncate">{c.title}</p>
+                        {c.productionDeadline && (
+                          <p className="text-[10.5px] font-semibold text-[#52524C]">
+                            Batas: {formatStudioShortDate(c.productionDeadline)}
+                          </p>
+                        )}
+                      </div>
                       <StatusTag status={c.status} />
                     </button>
                   ))}

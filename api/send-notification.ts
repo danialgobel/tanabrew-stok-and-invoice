@@ -9,7 +9,8 @@ type InvoiceNotificationType =
   | "TEAM_CHAT_MESSAGE"
   | "APP_UPDATE"
   | "NEW_USER_PENDING"
-  | "USER_APPROVED";
+  | "USER_APPROVED"
+  | "STUDIO_WORKFLOW";
 type InvoiceNotificationRole = "owner" | "admin" | "staff" | "webdev" | "pending";
 
 type ApiRequest = {
@@ -36,6 +37,7 @@ type InvoiceNotificationPayload = {
   title?: string;
   message?: string;
   targetUids?: string[];
+  contentId?: string;
 };
 
 type FirebaseServiceAccountJson = {
@@ -61,6 +63,7 @@ const allowedTypes: InvoiceNotificationType[] = [
   "APP_UPDATE",
   "NEW_USER_PENDING",
   "USER_APPROVED",
+  "STUDIO_WORKFLOW",
 ];
 
 const getHeader = (req: ApiRequest, name: string) => {
@@ -94,7 +97,7 @@ const isValidPayload = (payload: Record<string, unknown> | null): payload is Inv
   const isOwnerAnnouncement = type === "OWNER_ANNOUNCEMENT";
   const isTeamChatMessage = type === "TEAM_CHAT_MESSAGE";
   const isAppUpdate = type === "APP_UPDATE";
-  const isUserLifecycle = type === "NEW_USER_PENDING" || type === "USER_APPROVED";
+  const isUserLifecycle = type === "NEW_USER_PENDING" || type === "USER_APPROVED" || type === "STUDIO_WORKFLOW";
 
   return (
     allowedTypes.includes(type) &&
@@ -162,6 +165,13 @@ const buildNotificationContent = (payload: InvoiceNotificationPayload) => {
     return {
       title: payload.title || "Tanabrew - Akun Disetujui",
       message: payload.message || "Akun Tanabrew Anda sudah aktif. Silakan buka aplikasi.",
+    };
+  }
+
+  if (payload.type === "STUDIO_WORKFLOW") {
+    return {
+      title: payload.title || "Tanabrew Studio - Pembaruan Konten",
+      message: payload.message || `Ada pembaruan konten dari ${payload.actorName}.`,
     };
   }
 
@@ -575,9 +585,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         message: "Gagal memuat target Developer untuk notifikasi pendaftar baru.",
       });
     }
-  } else if (body.type === "USER_APPROVED") {
+  } else if (body.type === "USER_APPROVED" || body.type === "STUDIO_WORKFLOW") {
     recipientUids = Array.isArray(body.targetUids)
-      ? body.targetUids.map((id) => String(id || "").trim()).filter(Boolean).slice(0, 20)
+      ? Array.from(
+          new Set(
+            body.targetUids
+              .map((id) => String(id || "").trim())
+              .filter((id) => Boolean(id) && (body.type !== "STUDIO_WORKFLOW" || id !== verifiedRequesterUid)),
+          ),
+        ).slice(0, 20)
       : [];
   } else {
     try {
@@ -620,16 +636,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const { title, message } = buildNotificationContent(normalizedBody);
   const origin = getRequestOrigin(req);
+  const studioContentPath =
+    body.contentId && typeof body.contentId === "string" && body.contentId.trim()
+      ? `/content-planner?content=${encodeURIComponent(body.contentId.trim())}`
+      : "/content-planner";
   const targetUrl =
-    body.type === "NEW_USER_PENDING"
-      ? (origin ? `${origin}/dev?tab=users` : "/dev?tab=users")
-      : body.type === "USER_APPROVED"
-        ? (origin ? `${origin}/` : "/")
-        : body.type === "TEAM_CHAT_MESSAGE"
-          ? (origin ? `${origin}/obrolan` : "/obrolan")
-          : body.type === "APP_UPDATE"
-            ? (origin ? `${origin}/akun` : "/akun")
-            : (origin ? `${origin}/riwayat` : "/riwayat");
+    body.type === "STUDIO_WORKFLOW"
+      ? (origin ? `${origin}${studioContentPath}` : studioContentPath)
+      : body.type === "NEW_USER_PENDING"
+        ? (origin ? `${origin}/dev?tab=users` : "/dev?tab=users")
+        : body.type === "USER_APPROVED"
+          ? (origin ? `${origin}/` : "/")
+          : body.type === "TEAM_CHAT_MESSAGE"
+            ? (origin ? `${origin}/obrolan` : "/obrolan")
+            : body.type === "APP_UPDATE"
+              ? (origin ? `${origin}/akun` : "/akun")
+              : (origin ? `${origin}/riwayat` : "/riwayat");
 
   const avatarUrl = origin
     ? `${origin}/api/user-avatar?name=${encodeURIComponent(body.actorName)}`

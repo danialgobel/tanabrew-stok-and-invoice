@@ -345,25 +345,119 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return res.status(400).json({ error: "Topik ide wajib diisi." });
       }
 
-      const prompt = [
-        `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
-        TANABREW_VOICE_RULES,
-        platformToneHint,
-        brandContextBlock,
-        `Buat 3 ide konten ${platformLabel} berdasarkan topik: "${topic}".`,
-        `Gaya bahasa: ${tone}, Bahasa Indonesia natural.`,
-        `Daftar format resmi ${platformLabel}: ${allowedFormats.join(", ")}.`,
-        `Aturan format: jika topik menyebut format spesifik (misal reels/carousel/story/slide/utas/polling), fokuskan ke format tersebut. Jika tidak disebut, WAJIB pilih 3 format BERBEDA yang paling cocok dari daftar format resmi di atas.`,
-        `Untuk setiap ide, isi field:`,
-        `- tag: salah satu dari EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI`,
-        `- format: wajib persis salah satu dari daftar format resmi ${platformLabel}`,
-        `- whyFormat: 1 kalimat singkat (maks 15 kata) kenapa format ini cocok`,
-        `- executionGuide: panduan eksekusi padat maks 2 kalimat sesuai formatnya (Reels/Video Pendek: hook 3 detik + urutan adegan; Carousel/Slide: poin Slide 1 s/d akhir; Foto: angle visual; Story: 2-3 frame + stiker interaktif; Threads: kalimat pancingan + balasan)`,
-        `- title: judul singkat & tajam`,
-        `- caption: caption siap posting sesuai gaya ${platformLabel}`,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      // Opsi B: dukung 1 platform (3 variasi ide) atau multi-platform 2..4 (1 ide adaptasi per platform)
+      const validPlatformKeys = ["instagram", "tiktok", "threads", "facebook"];
+      const rawTargets = Array.isArray(body.targets) ? body.targets : [];
+      const seenPlatforms = new Set<string>();
+      const normalizedTargets: Array<{ platform: string; format: string }> = [];
+
+      for (const item of rawTargets) {
+        const pKey = String(item?.platform || "").toLowerCase().trim();
+        if (!validPlatformKeys.includes(pKey) || seenPlatforms.has(pKey)) continue;
+        seenPlatforms.add(pKey);
+        const list = PLATFORM_FORMATS_LIST[pKey] || PLATFORM_FORMATS_LIST.instagram;
+        const reqFmt = String(item?.format || "").trim();
+        const matched =
+          reqFmt && reqFmt.toLowerCase() !== "auto"
+            ? list.find((f) => f.toLowerCase() === reqFmt.toLowerCase()) || ""
+            : "";
+        normalizedTargets.push({ platform: pKey, format: matched });
+      }
+
+      if (normalizedTargets.length === 0) {
+        const reqFmt = String(body.format || "").trim();
+        const matched =
+          reqFmt && reqFmt.toLowerCase() !== "auto"
+            ? allowedFormats.find((f) => f.toLowerCase() === reqFmt.toLowerCase()) || ""
+            : "";
+        normalizedTargets.push({
+          platform: validPlatformKeys.includes(platformKey) ? platformKey : "instagram",
+          format: matched,
+        });
+      }
+
+      const isMultiPlatform = normalizedTargets.length > 1;
+      const singleTarget = normalizedTargets[0];
+      const singleLabel = PLATFORM_LABEL[singleTarget.platform] || "Instagram";
+      const singleFormats = PLATFORM_FORMATS_LIST[singleTarget.platform] || PLATFORM_FORMATS_LIST.instagram;
+
+      // Untuk multi-platform, kumpulkan contoh top post masing-masing platform terpilih
+      const multiBrandContext = (() => {
+        if (!isMultiPlatform) return brandContextBlock;
+        const raw = body.brandContext;
+        if (!raw || typeof raw !== "object") return "";
+        const lines: string[] = [];
+        if (raw.topPostsByPlatform && typeof raw.topPostsByPlatform === "object") {
+          for (const t of normalizedTargets) {
+            const arr = raw.topPostsByPlatform[t.platform];
+            if (!Array.isArray(arr) || arr.length === 0) continue;
+            const summary = arr
+              .slice(0, 2)
+              .map((p: any) => `[${p?.format || "Post"}] "${String(p?.snippet || "").slice(0, 85)}" (${safeNumber(p?.views)} views)`)
+              .join("; ");
+            lines.push(`Gaya post terbaik ${PLATFORM_LABEL[t.platform]}: ${summary}`);
+          }
+        }
+        if (Array.isArray(raw.recentTitles) && raw.recentTitles.length > 0) {
+          lines.push(`Ide terbaru (jangan diulang): ${raw.recentTitles.slice(0, 8).join(" | ")}`);
+        }
+        if (Array.isArray(raw.activeCampaigns) && raw.activeCampaigns.length > 0) {
+          lines.push(`Kampanye aktif: ${raw.activeCampaigns.slice(0, 3).join(", ")}`);
+        }
+        return lines.join("\n");
+      })();
+
+      const prompt = isMultiPlatform
+        ? [
+            `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
+            TANABREW_VOICE_RULES,
+            `Aturan platform: khusus Threads WAJIB gaya obrolan singkat manusia asli yang memancing balasan dengan 0 hashtag; untuk Instagram/TikTok/Facebook maksimal 3-5 hashtag relevan.`,
+            multiBrandContext,
+            `Buat tepat ${normalizedTargets.length} ide konten dari topik: "${topic}" (1 ide khusus untuk setiap platform di bawah sesuai urutannya).`,
+            `Gaya bahasa: ${tone}, Bahasa Indonesia natural.`,
+            `Daftar target platform & format:`,
+            ...normalizedTargets.map((t, idx) => {
+              const pList = PLATFORM_FORMATS_LIST[t.platform] || [];
+              const fmtRule = t.format
+                ? `WAJIB format "${t.format}"`
+                : `pilih 1 format paling cocok dari [${pList.join(", ")}]`;
+              return `${idx + 1}. platform="${t.platform}" (${PLATFORM_LABEL[t.platform]}) -> ${fmtRule}`;
+            }),
+            `Untuk setiap ide, isi field:`,
+            `- platform: wajib persis salah satu dari [${normalizedTargets.map((t) => t.platform).join(", ")}]`,
+            `- tag: salah satu dari EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI`,
+            `- format: wajib persis format yang diminta/resmi untuk platform tersebut`,
+            `- whyFormat: 1 kalimat singkat (maks 15 kata) kenapa format ini cocok`,
+            `- executionGuide: panduan eksekusi padat maks 2 kalimat sesuai formatnya (Reels/Video Pendek: hook 3 detik + urutan adegan; Carousel/Slide: poin Slide 1 s/d akhir; Foto: angle visual; Story: 2-3 frame + stiker; Threads: kalimat pancingan + balasan)`,
+            `- title: judul singkat & tajam`,
+            `- caption: caption siap posting sesuai karakter platformnya`,
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : [
+            `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
+            TANABREW_VOICE_RULES,
+            singleTarget.platform === "threads"
+              ? "Khusus Threads: tulis seperti obrolan pendek manusia asli yang memancing balasan, TANPA hashtag (0 hashtag)."
+              : `Khusus ${singleLabel}: pakai maksimal 3-5 hashtag paling relevan saja.`,
+            brandContextBlock,
+            `Buat 3 ide konten ${singleLabel} berdasarkan topik: "${topic}".`,
+            `Gaya bahasa: ${tone}, Bahasa Indonesia natural.`,
+            `Daftar format resmi ${singleLabel}: ${singleFormats.join(", ")}.`,
+            singleTarget.format
+              ? `Aturan format KETAT: KETIGA ide WAJIB menggunakan format "${singleTarget.format}", tetapi masing-masing ide harus punya sudut pandang (angle) berbeda (misal Edukasi, Behind the Scenes, dan Promo/Diskusi).`
+              : `Aturan format: jika topik menyebut format spesifik (misal reels/carousel/story/slide/utas/polling), fokuskan ke format tersebut. Jika tidak disebut, WAJIB pilih 3 format BERBEDA yang paling cocok dari daftar format resmi di atas.`,
+            `Untuk setiap ide, isi field:`,
+            `- platform: "${singleTarget.platform}"`,
+            `- tag: salah satu dari EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI`,
+            `- format: wajib persis ${singleTarget.format ? `"${singleTarget.format}"` : `salah satu dari daftar format resmi ${singleLabel}`}`,
+            `- whyFormat: 1 kalimat singkat (maks 15 kata) kenapa format ini cocok`,
+            `- executionGuide: panduan eksekusi padat maks 2 kalimat sesuai formatnya (Reels/Video Pendek: hook 3 detik + urutan adegan; Carousel/Slide: poin Slide 1 s/d akhir; Foto: angle visual; Story: 2-3 frame + stiker interaktif; Threads: kalimat pancingan + balasan)`,
+            `- title: judul singkat & tajam`,
+            `- caption: caption siap posting sesuai gaya ${singleLabel}`,
+          ]
+            .filter(Boolean)
+            .join("\n");
 
       const data = await callGemini(apiKey, {
         input: prompt,
@@ -378,6 +472,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
                 items: {
                   type: "object",
                   properties: {
+                    platform: { type: "string" },
                     tag: { type: "string" },
                     format: { type: "string" },
                     whyFormat: { type: "string" },
@@ -385,7 +480,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
                     title: { type: "string" },
                     caption: { type: "string" },
                   },
-                  required: ["tag", "format", "whyFormat", "executionGuide", "title", "caption"],
+                  required: ["platform", "tag", "format", "whyFormat", "executionGuide", "title", "caption"],
                 },
               },
             },
@@ -395,16 +490,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
 
       const parsed = parseJsonFromResponse(data);
+      const maxIdeas = isMultiPlatform ? normalizedTargets.length : 3;
       const ideas = Array.isArray(parsed?.ideas)
         ? parsed.ideas
             .filter((x: any) => x?.title)
-            .slice(0, 3)
-            .map((x: any) => {
+            .slice(0, maxIdeas)
+            .map((x: any, idx: number) => {
+              const rawPlat = String(x.platform || "").toLowerCase().trim();
+              const target = isMultiPlatform
+                ? normalizedTargets.find((t) => t.platform === rawPlat) || normalizedTargets[idx] || singleTarget
+                : singleTarget;
+              const pList = PLATFORM_FORMATS_LIST[target.platform] || PLATFORM_FORMATS_LIST.instagram;
               const rawFmt = String(x.format || "").trim();
               const matchedFmt =
-                allowedFormats.find((f) => f.toLowerCase() === rawFmt.toLowerCase()) ||
-                allowedFormats[0];
+                target.format ||
+                pList.find((f) => f.toLowerCase() === rawFmt.toLowerCase()) ||
+                pList[0];
               return {
+                platform: target.platform,
                 tag: String(x.tag || "IDE").toUpperCase(),
                 format: matchedFmt,
                 whyFormat: String(x.whyFormat || "").trim(),

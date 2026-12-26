@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.27.0",
-  versionLabel: "v3.27.0",
+  version: "3.28.0",
+  versionLabel: "v3.28.0",
   releaseDate: "26 Desember 2026",
-  title: "Hardening Tahap 2: Otoritas Tertinggi Khusus Developer di Seluruh Sistem",
-  subtitle: "Mengunci seluruh kendali teknis dan root (Dev Panel, manajemen akun, token API sosmed, server WhatsApp, trigger cron, siaran update, serta peran Studio) eksklusif untuk Developer tanpa mengganggu operasional bisnis Owner, Admin, dan Staff",
+  title: "Role Tim Studio, Notifikasi Estafet & Pilih Format AI Multi-Platform",
+  subtitle: "Menghadirkan pengaturan Role Studio khusus Developer (bisa rangkap) dengan notifikasi push estafet otomatis per peran, kartu Giliran Kamu di Beranda Studio, serta pemilih format per platform (Reels, Carousel, Video Pendek, Utas) sebelum generate ide AI",
   highlights: [
     {
-      title: "Dev Panel (/dev) & Manajemen Akun Eksklusif Developer",
-      desc: "Akses halaman Dev Panel, daftar pengguna, ubah role, hapus akun, dan switch user kini terkunci khusus bagi Developer baik di tampilan maupun backend api/admin-users.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      title: "Pengaturan Role Studio (Khusus Developer) + Auto-Isi Petugas",
+      desc: "Di tab Pengaturan Studio, Developer kini dapat menetapkan peran Lead, Planner, Creator, Editor, dan Publisher untuk tiap anggota aktif (boleh rangkap) serta menyalakan/mematikan notifikasi estafet. Semua anggota aktif tetap bebas mengerjakan seluruh tahap konten.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Kendali Teknis Token Sosmed, Server WhatsApp, Cron & Siaran Update",
-      desc: "Tombol dan endpoint pengelolaan token IG/Threads/TikTok, pengaturan URL/pairing/disconnect WhatsApp, trigger cron manual, dan siaran notifikasi pembaruan aplikasi kini khusus Developer. Owner tetap penuh mengelola bisnis dan Arahan Owner.",
-      badge: "Perbaikan",
+      title: "Notifikasi Push Estafet Otomatis + Kartu Giliran Kamu",
+      desc: "Saat status konten berpindah tahap atau ada catatan baru di Ruang Produksi, sistem otomatis mengirim push notification OneSignal ke HP peran berikutnya (tidak ke diri sendiri) yang saat diklik langsung membuka kartu kontennya. Beranda Studio juga menampilkan daftar Giliran Kamu.",
+      badge: "Fitur",
       badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
     {
-      title: "Pemisahan Keamanan Pengaturan Studio di Firestore",
-      desc: "Aturan Firestore studio_settings/workspace (Content Pillars) kini dikunci untuk Owner & Developer, sementara dokumen studio_settings/roles (untuk Role Studio di tahap berikutnya) dikunci 100% khusus Developer.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      title: "Pilih Platform & Format Sebelum Generate Ide AI (Opsi B)",
+      desc: "Modal Bantu Ide AI kini mendukung pemilihan 1 platform (3 variasi ide untuk format terpilih atau Otomatis) maupun 2 sampai 4 platform sekaligus dengan pilihan format spesifik per platform (Reels, Carousel, Video Pendek, Slide Foto, Utas Teks) serta tombol Simpan Semua ke Bank Ide.",
+      badge: "Peningkatan",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.27.0",
+    versionLabel: "v3.27.0",
+    releaseDate: "26 Desember 2026",
+    title: "Hardening Tahap 2: Otoritas Tertinggi Khusus Developer di Seluruh Sistem",
+    subtitle: "Mengunci seluruh kendali teknis dan root (Dev Panel, manajemen akun, token API sosmed, server WhatsApp, trigger cron, siaran update, serta peran Studio) eksklusif untuk Developer tanpa mengganggu operasional bisnis Owner, Admin, dan Staff",
+    highlights: [
+      {
+        title: "Dev Panel (/dev) & Manajemen Akun Eksklusif Developer",
+        desc: "Akses halaman Dev Panel, daftar pengguna, ubah role, hapus akun, dan switch user kini terkunci khusus bagi Developer baik di tampilan maupun backend api/admin-users.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Kendali Teknis Token Sosmed, Server WhatsApp, Cron & Siaran Update",
+        desc: "Tombol dan endpoint pengelolaan token IG/Threads/TikTok, pengaturan URL/pairing/disconnect WhatsApp, trigger cron manual, dan siaran notifikasi pembaruan aplikasi kini khusus Developer. Owner tetap penuh mengelola bisnis dan Arahan Owner.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Pemisahan Keamanan Pengaturan Studio di Firestore",
+        desc: "Aturan Firestore studio_settings/workspace (Content Pillars) kini dikunci untuk Owner & Developer, sementara dokumen studio_settings/roles (untuk Role Studio di tahap berikutnya) dikunci 100% khusus Developer.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.26.0",
     versionLabel: "v3.26.0",

@@ -19,7 +19,7 @@ Aturan ini wajib dipatuhi oleh setiap AI Coding Agent dan Developer sebelum meny
 ## 2. Arsitektur Firestore & Perlindungan Kuota Spark Plan
 
 1. **9 Koleksi Khusus Studio** (seluruhnya masuk Full Backup v2 dan dilindungi oleh live `firestore.rules`):
-   - `studio_ideas`, `studio_campaigns`, `studio_contents`, `content_variants`, `content_assets`, `content_comments`, `content_activity_logs`, `content_performance`, `studio_settings` (dokumen `workspace`).
+   - `studio_ideas`, `studio_campaigns`, `studio_contents`, `content_variants`, `content_assets`, `content_comments`, `content_activity_logs`, `content_performance`, `studio_settings` (dokumen `workspace` untuk Owner/Developer dan dokumen `roles` 100% khusus Master Developer).
 2. **Koleksi Token Privat Server-Only (`studio_private_tokens/{instagram|threads|tiktok}`)**:
    - Terkunci mutlak `allow read, write: if false;` di `firestore.rules`.
    - Hanya boleh diakses oleh Firebase Admin SDK di `api/meta-sync.ts`. **Dilarang keras** mengirim isi token mentah ke frontend atau memasukkannya ke export Backup JSON klien.
@@ -52,8 +52,10 @@ Aturan ini wajib dipatuhi oleh setiap AI Coding Agent dan Developer sebelum meny
    - Pertahankan tema `#0B4F19`, `#F6F3EB`, `#F6D658`, `2px solid #161614` (redesign ke tema pastel dibatalkan agar panggung thumbnail tetap lega dan tegas).
 2. **Navigasi 4 Tab Utama (`StudioSection`)**:
    - Studio memakai 4 tab utama yang tampil lega di Bottom Nav HP tanpa drawer tersembunyi: `dashboard` (Beranda), `content` (Konten, sub-tab `Bank Ide` | `Kalender` + jadwal 1 klik dari Bank Ide + badge Views/ER | `Produksi`), `performance` (Performa & Arsip, sub-tab `Performa Live` + Audit Performa AI cache 6 jam | `Arsip Konten`), dan `settings` (Pengaturan).
-3. **Tanpa Approval Gate Kaku & Input 1 Langkah**:
-   - Penugasan PIC fleksibel/opsional. Performa menggabungkan data Live API (IG, Threads, TikTok) + Firestore secara real-time dengan ID deterministik (`ig_<id>`, `th_<id>`, `tt_<id>`) agar bebas duplikat, dan rumus ER fallback ke `views` bila `reach` kosong.
+3. **Role Studio Fleksibel, Notif Estafet & Opsi B Format AI**:
+   - Developer mengatur peran tim (`Lead`, `Planner`, `Creator`, `Editor`, `Publisher`, boleh rangkap) di `studio_settings/roles` untuk auto-fill petugas, kartu **Giliran Kamu**, tombol estafet 1-klik, dan push notif OneSignal `STUDIO_WORKFLOW` tertarget (`?content=<id>`), sementara semua anggota aktif tetap bebas mengeksekusi seluruh tahap konten.
+   - `StudioAiModal` + `api/studio-ai.ts` mendukung pemilihan 1 platform (3 variasi ide untuk format terpilih atau Otomatis) maupun 2 sampai 4 platform sekaligus dengan format spesifik per platform (Opsi B).
+   - Performa menggabungkan data Live API (IG, Threads, TikTok) + Firestore secara real-time dengan ID deterministik (`ig_<id>`, `th_<id>`, `tt_<id>`) agar bebas duplikat, dan rumus ER fallback ke `views` bila `reach` kosong.
 4. **Mobile-First, Kontras AAA & Anti-Slop**:
    - `StudioShell` memakai `overflow-x-clip`, `100dvh`, `self-start` pada `<aside>` desktop, dan 1 `<h1>` tunggal responsif.
    - Jangan memasang `min-w-[200px]` pada `<SearchExpand>` karena menimbulkan area klik mati saat tertutup.

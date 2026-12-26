@@ -5,7 +5,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import { isDeveloperRole, isOwnerRole } from "@/lib/roleUtils";
+import { sendTanabrewNotification, type TanabrewNotificationRole } from "@/lib/notificationSender";
 import {
+  buildDefaultAssignmentFromRoles,
   cleanupDuplicatePerformance,
   createContentVariant,
   createDefaultChecklist,
@@ -23,10 +25,13 @@ import {
   loadStudioLogs,
   loadStudioMembers,
   loadStudioPerformance,
+  loadStudioRoles,
   loadStudioSettings,
   loadStudioVariants,
   normalizePerformanceUrl,
+  resolveHandoffTargets,
   saveStudioPerformance,
+  saveStudioRoles,
   saveStudioSettings,
   updateContentVariant,
   updateStudioContent,
@@ -35,8 +40,8 @@ import {
 } from "@/lib/studioService";
 import {
   DEFAULT_CONTENT_PILLARS,
-  EMPTY_ASSIGNMENT,
   EMPTY_BRIEF,
+  EMPTY_STUDIO_ROLES_CONFIG,
   PLATFORM_FORMATS,
   type ContentActivityLog,
   type ContentPerformance,
@@ -48,6 +53,7 @@ import {
   type StudioIdea,
   type StudioMember,
   type StudioPlatform,
+  type StudioRolesConfig,
   type StudioSection,
   type StudioSettings as StudioSettingsType,
 } from "@/types/studio";
@@ -106,6 +112,7 @@ const ContentPlanner = () => {
   const [partialLoadWarning, setPartialLoadWarning] = useState("");
 
   const [settings, setSettings] = useState<StudioSettingsType>(DEFAULT_SETTINGS);
+  const [rolesConfig, setRolesConfig] = useState<StudioRolesConfig>(EMPTY_STUDIO_ROLES_CONFIG);
   const [members, setMembers] = useState<StudioMember[]>([]);
   const [ideas, setIdeas] = useState<StudioIdea[]>([]);
   const [campaigns, setCampaigns] = useState<StudioCampaign[]>([]);
@@ -286,17 +293,21 @@ const ContentPlanner = () => {
     setLoadError("");
     setPartialLoadWarning("");
     try {
-      const sRes = await loadStudioSettings();
+      const [sRes, rRes] = await Promise.all([
+        loadStudioSettings(),
+        loadStudioRoles().catch(() => EMPTY_STUDIO_ROLES_CONFIG),
+      ]);
       setSettings(sRes);
+      setRolesConfig(rRes);
 
       const loaders = [
-        { name: "Tim", run: loadStudioMembers },
-        { name: "Bank Ide", run: loadStudioIdeas },
-        { name: "Kampanye", run: loadStudioCampaigns },
-        { name: "Produksi", run: loadStudioContents },
-        { name: "Variasi Platform", run: loadStudioVariants },
-        { name: "Aktivitas", run: loadStudioLogs },
-        { name: "Performa", run: loadStudioPerformance },
+        { name: "Tim", run: loadStudioMembers, optional: true },
+        { name: "Bank Ide", run: loadStudioIdeas, optional: false },
+        { name: "Kampanye", run: loadStudioCampaigns, optional: false },
+        { name: "Produksi", run: loadStudioContents, optional: false },
+        { name: "Variasi Platform", run: loadStudioVariants, optional: false },
+        { name: "Aktivitas", run: loadStudioLogs, optional: false },
+        { name: "Performa", run: loadStudioPerformance, optional: false },
       ] as const;
 
       const settled = await Promise.allSettled(loaders.map((item) => item.run()));
@@ -305,19 +316,45 @@ const ContentPlanner = () => {
       const pick = <T,>(idx: number, fallback: T): T => {
         const res = settled[idx];
         if (res.status === "fulfilled") return res.value as T;
-        failedNames.push(loaders[idx].name);
+        if (!loaders[idx].optional) failedNames.push(loaders[idx].name);
         return fallback;
       };
 
-      setMembers(pick<StudioMember[]>(0, []));
+      const rawMembers = pick<StudioMember[]>(0, []).filter(
+        (m) => String(m.role || "").toLowerCase() !== "pending"
+      );
+      const roleFallbackMembers: StudioMember[] = Object.entries(rRes.roleAssignments || {}).map(
+        ([uid, entry]) => ({
+          uid,
+          name: entry.name || "Anggota",
+          email: "",
+          role: "staff",
+        })
+      );
+      const mergedMemberMap = new Map<string, StudioMember>();
+      roleFallbackMembers.forEach((m) => mergedMemberMap.set(m.uid, m));
+      rawMembers.forEach((m) => mergedMemberMap.set(m.uid, m));
+      setMembers(Array.from(mergedMemberMap.values()));
+
       setIdeas(pick<StudioIdea[]>(1, []));
       setCampaigns(pick<StudioCampaign[]>(2, []));
-      setContents(pick<StudioContent[]>(3, []));
+      const loadedContents = pick<StudioContent[]>(3, []);
+      setContents(loadedContents);
       setVariants(pick<ContentVariant[]>(4, []));
       setLogs(pick<ContentActivityLog[]>(5, []));
       setPerformance(pick<ContentPerformance[]>(6, []));
 
-      if (failedNames.length === loaders.length) {
+      // Deep-link dari notifikasi push (?content=<id>) langsung membuka kartu kontennya
+      const deepContentId = new URLSearchParams(window.location.search).get("content");
+      if (deepContentId && loadedContents.some((c) => c.id === deepContentId)) {
+        setSelectedContentId(deepContentId);
+        setContentSubTab("workspace");
+        setSection("content");
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const requiredCount = loaders.filter((l) => !l.optional).length;
+      if (failedNames.length === requiredCount) {
         setLoadError(
           "Gagal memuat seluruh koleksi Tanabrew Studio dari Firestore. Periksa koneksi atau aturan akses akun."
         );
@@ -432,8 +469,60 @@ const ContentPlanner = () => {
     });
   };
 
+  const dispatchStudioHandoff = useCallback(
+    (
+      content: Pick<StudioContent, "id" | "title" | "assignment" | "status">,
+      nextStatus?: ContentStatus,
+      eventType: "status" | "comment" = "status"
+    ) => {
+      if (!currentUser) return;
+      const resolved = resolveHandoffTargets({
+        content,
+        nextStatus,
+        eventType,
+        rolesConfig,
+        actorUid: actor.uid,
+        actorName: actor.name,
+      });
+      if (resolved.targetUids.length === 0) return;
+
+      const actorRole: TanabrewNotificationRole = isDeveloperRole(
+        userProfile?.role,
+        currentUser.email
+      )
+        ? "webdev"
+        : isOwnerRole(userProfile?.role, currentUser.email)
+          ? "owner"
+          : userProfile?.role === "admin"
+            ? "admin"
+            : "staff";
+
+      void sendTanabrewNotification(
+        {
+          type: "STUDIO_WORKFLOW",
+          actorName: actor.name,
+          actorRole,
+          title: resolved.title,
+          message: resolved.message,
+          targetUids: resolved.targetUids,
+          contentId: content.id,
+        },
+        currentUser
+      )
+        .then(() => {
+          notify(`Notif dikirim ke ${resolved.targetLabel}`);
+        })
+        .catch((err) => {
+          console.warn("[TanabrewStudio] Notif estafet dilewati:", err);
+        });
+    },
+    [currentUser, rolesConfig, actor.uid, actor.name, userProfile?.role, notify]
+  );
+
   const handleConvertIdea = async (idea: StudioIdea, presetDate = "") => {
     try {
+      const defaultAssignment = buildDefaultAssignmentFromRoles(rolesConfig);
+      const nextStatus: ContentStatus = presetDate ? "Terjadwal" : "Direncanakan";
       const contentId = await createStudioContent(
         {
           title: idea.title,
@@ -445,7 +534,7 @@ const ContentPlanner = () => {
           objective: "",
           targetAudience: "",
           priority: idea.priority,
-          status: presetDate ? "Terjadwal" : "Direncanakan",
+          status: nextStatus,
           productionDeadline: presetDate,
           thumbnailUrl: idea.referenceImageUrl || "",
           sourceIdeaId: idea.id,
@@ -454,7 +543,7 @@ const ContentPlanner = () => {
             mainIdea: idea.mainIdea || idea.description,
             referenceLinks: idea.referenceLinks || [],
           },
-          assignment: { ...EMPTY_ASSIGNMENT },
+          assignment: defaultAssignment,
           checklist: createDefaultChecklist(),
           createdByUid: actor.uid,
           createdByName: actor.name,
@@ -482,7 +571,7 @@ const ContentPlanner = () => {
             finalAssetLink: "",
             publishingDate: presetDate,
             publishingTime: "",
-            status: presetDate ? "Terjadwal" : "Direncanakan",
+            status: nextStatus,
             publishedUrl: "",
             createdBy: actor.name,
             updatedBy: actor.name,
@@ -502,6 +591,11 @@ const ContentPlanner = () => {
       setContents(nContents);
       setVariants(nVars);
       await refreshLogs();
+      dispatchStudioHandoff(
+        { id: contentId, title: idea.title, assignment: defaultAssignment, status: nextStatus },
+        nextStatus,
+        "status"
+      );
       if (presetDate) {
         notify("Ide dijadwalkan di Kalender", `"${idea.title}" masuk jadwal ${presetDate} & Ruang Produksi.`);
       } else {
@@ -518,6 +612,7 @@ const ContentPlanner = () => {
   // === CONTENT HANDLERS ===
   const handleCreateContent = async (title: string, presetDeadline = "") => {
     try {
+      const defaultAssignment = buildDefaultAssignmentFromRoles(rolesConfig);
       const id = await createStudioContent(
         {
           title,
@@ -532,7 +627,7 @@ const ContentPlanner = () => {
           status: "Ide",
           productionDeadline: presetDeadline,
           brief: { ...EMPTY_BRIEF },
-          assignment: { ...EMPTY_ASSIGNMENT },
+          assignment: defaultAssignment,
           checklist: createDefaultChecklist(),
           createdByUid: actor.uid,
           createdByName: actor.name,
@@ -561,11 +656,18 @@ const ContentPlanner = () => {
     logDetail?: string
   ) => {
     try {
+      const existing = contents.find((c) => c.id === id);
       await updateStudioContent(id, title, patch, actor, logAction, logDetail);
       const next = await loadStudioContents();
       setContents(next);
       if (logAction) await refreshLogs();
       if (logAction) notify("Perubahan tersimpan");
+
+      // Kirim notifikasi push estafet jika status berubah ke tahap baru
+      if (patch.status && existing && patch.status !== existing.status) {
+        const updated = next.find((c) => c.id === id) || { ...existing, ...patch };
+        dispatchStudioHandoff(updated, patch.status, "status");
+      }
     } catch (err) {
       notify("Gagal menyimpan perubahan", err instanceof Error ? err.message : undefined);
     }
@@ -642,6 +744,24 @@ const ContentPlanner = () => {
       notify("Daftar kategori diperbarui");
     } catch (err) {
       notify("Gagal menyimpan kategori", err instanceof Error ? err.message : undefined);
+    }
+  };
+
+  const handleSaveRoles = async (
+    nextConfig: Pick<StudioRolesConfig, "roleAssignments" | "notifyEnabled">
+  ) => {
+    try {
+      await saveStudioRoles(nextConfig, actor.name);
+      const refreshed = await loadStudioRoles();
+      setRolesConfig(refreshed);
+      notify(
+        "Role tim Studio tersimpan",
+        nextConfig.notifyEnabled
+          ? "Notifikasi estafet otomatis aktif untuk peran terpilih."
+          : "Role diperbarui (notifikasi estafet sedang OFF)."
+      );
+    } catch (err) {
+      notify("Gagal menyimpan role Studio", err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -1033,6 +1153,7 @@ const ContentPlanner = () => {
           {section === "dashboard" && (
             <StudioDashboard
               currentUid={actor.uid}
+              rolesConfig={rolesConfig}
               contents={contents}
               variants={variants}
               records={performance}
@@ -1177,6 +1298,7 @@ const ContentPlanner = () => {
                       targetVariant: vr,
                     })
                   }
+                  onCommentAdded={(ct) => dispatchStudioHandoff(ct, ct.status, "comment")}
                   onNotify={notify}
                 />
               )}
@@ -1241,6 +1363,8 @@ const ContentPlanner = () => {
           {section === "settings" && (
             <StudioSettings
               settings={settings}
+              rolesConfig={rolesConfig}
+              members={members}
               campaigns={campaigns}
               contents={contents}
               metaLive={metaLive}
@@ -1248,7 +1372,8 @@ const ContentPlanner = () => {
               tiktokLive={tiktokLive}
               postLimit={metaPostLimit}
               canManageTokens={isDeveloperRole(userProfile?.role, currentUser?.email)}
-          canManagePillars={isOwnerRole(userProfile?.role, currentUser?.email)}
+              canManagePillars={isOwnerRole(userProfile?.role, currentUser?.email)}
+              canManageRoles={isDeveloperRole(userProfile?.role, currentUser?.email)}
               refreshingTokens={refreshingTokens}
               onChangePostLimit={(nextLimit) => {
                 setMetaPostLimit(nextLimit);
@@ -1257,6 +1382,7 @@ const ContentPlanner = () => {
               onRefreshMeta={() => void fetchMetaLive()}
               onRefreshTokens={handleRefreshTokens}
               onSavePillars={handleSavePillars}
+              onSaveRoles={handleSaveRoles}
               onCreateCampaign={handleCreateCampaign}
               onDeleteCampaign={handleDeleteCampaign}
               onOpenContent={openContent}

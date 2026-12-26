@@ -6,6 +6,20 @@ export type StudioSection =
 
 export type StudioPlatform = "instagram" | "tiktok" | "threads" | "facebook";
 
+export type StudioRoleKey = "lead" | "planner" | "creator" | "editor" | "publisher";
+
+export interface StudioRoleEntry {
+  name: string;
+  roles: StudioRoleKey[];
+}
+
+export interface StudioRolesConfig {
+  roleAssignments: Record<string, StudioRoleEntry>;
+  notifyEnabled: boolean;
+  updatedAt?: unknown;
+  updatedBy?: string;
+}
+
 export type IdeaStatus = "Baru" | "Pilihan" | "Direncanakan" | "Arsip";
 
 export type ContentStatus =
@@ -295,6 +309,50 @@ export const EMPTY_ASSIGNMENT: StudioTeamAssignment = {
   editorName: "",
   publisherUid: "",
   publisherName: "",
+};
+
+export const EMPTY_STUDIO_ROLES_CONFIG: StudioRolesConfig = {
+  roleAssignments: {},
+  notifyEnabled: true,
+};
+
+export const STUDIO_ROLE_ORDER: StudioRoleKey[] = [
+  "lead",
+  "planner",
+  "creator",
+  "editor",
+  "publisher",
+];
+
+export const STUDIO_ROLE_META: Record<
+  StudioRoleKey,
+  { label: string; shortDesc: string; bg: string }
+> = {
+  lead: {
+    label: "Lead / Approval",
+    shortDesc: "Tinjau akhir & ACC sebelum tayang",
+    bg: "#F6D658",
+  },
+  planner: {
+    label: "Planner",
+    shortDesc: "Bank Ide, kalender & brief awal",
+    bg: "#D4C6FA",
+  },
+  creator: {
+    label: "Creator",
+    shortDesc: "Produksi & ambil foto/video",
+    bg: "#A5E8F5",
+  },
+  editor: {
+    label: "Editor",
+    shortDesc: "Editing video, desain & polesan akhir",
+    bg: "#F9D5A7",
+  },
+  publisher: {
+    label: "Publisher",
+    shortDesc: "Jadwalkan & upload ke sosmed",
+    bg: "#C8E6C3",
+  },
 };
 
 export const EMPTY_BRIEF: StudioCreativeBrief = {

@@ -36,6 +36,7 @@ import {
   deleteContentAssetLink,
   formatStudioDate,
   formatTimestampLabel,
+  getNextWorkflowStep,
   loadContentAssets,
   loadContentComments,
   sanitizeLinks,
@@ -78,6 +79,7 @@ interface ProductionWorkspaceProps {
   onDeleteVariant: (variant: ContentVariant) => Promise<void>;
   onOpenAiBrief: (content: StudioContent) => void;
   onOpenAiCaption: (variant: ContentVariant) => void;
+  onCommentAdded?: (content: StudioContent) => void;
   onNotify: (title: string, description?: string) => void;
 }
 
@@ -102,6 +104,7 @@ export const ProductionWorkspace = ({
   onDeleteVariant,
   onOpenAiBrief,
   onOpenAiCaption,
+  onCommentAdded,
   onNotify,
 }: ProductionWorkspaceProps) => {
   const [newTitle, setNewTitle] = useState("");
@@ -616,23 +619,11 @@ export const ProductionWorkspace = ({
     setCommentText("");
     const refreshed = await loadContentComments(selected.id);
     setComments(refreshed);
+    onCommentAdded?.(selected);
   };
 
   const pct = checklistCompletionPercent(selected.checklist);
-  const STAGE_FLOW: ContentStatus[] = [
-    "Ide",
-    "Direncanakan",
-    "Produksi",
-    "Editing",
-    "Siap Tayang",
-    "Terjadwal",
-    "Tayang",
-  ];
-  const currentStageIdx = STAGE_FLOW.indexOf(selected.status);
-  const nextStage =
-    currentStageIdx >= 0 && currentStageIdx < STAGE_FLOW.length - 1
-      ? STAGE_FLOW[currentStageIdx + 1]
-      : null;
+  const nextStep = getNextWorkflowStep(selected.status);
 
   const subTabs = [
     { id: "brief", label: "Brief & Tugas" },
@@ -664,21 +655,21 @@ export const ProductionWorkspace = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {nextStage && (
+          {nextStep && (
             <button
               type="button"
               onClick={() =>
                 void onUpdateContent(
                   selected.id,
                   selected.title,
-                  { status: nextStage },
+                  { status: nextStep.nextStatus },
                   "Status diperbarui",
-                  `Status lanjut dari "${selected.status}" ke "${nextStage}".`
+                  `Status lanjut dari "${selected.status}" ke "${nextStep.nextStatus}".`
                 )
               }
               className="ts-btn ts-btn-primary min-h-[40px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              <span>Lanjut: {nextStage}</span>
+              <span>{nextStep.buttonLabel}</span>
             </button>
           )}
           <select

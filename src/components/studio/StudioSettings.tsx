@@ -1,17 +1,25 @@
-import { useState } from "react";
-import { Archive, ExternalLink, KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
-import type {
-  CampaignStatus,
-  ContentPillar,
-  StudioCampaign,
-  StudioContent,
-  StudioSettings as StudioSettingsData,
+import { useEffect, useMemo, useState } from "react";
+import { Archive, Bell, BellOff, Check, ExternalLink, KeyRound, Plus, RefreshCw, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  STUDIO_ROLE_META,
+  STUDIO_ROLE_ORDER,
+  type CampaignStatus,
+  type ContentPillar,
+  type StudioCampaign,
+  type StudioContent,
+  type StudioMember,
+  type StudioRoleEntry,
+  type StudioRoleKey,
+  type StudioRolesConfig,
+  type StudioSettings as StudioSettingsData,
 } from "@/types/studio";
 import type { MetaLiveState, PlatformTokenHealth } from "./StudioMetaLiveCard";
 import { HoldToConfirmButton } from "./StudioMotion";
 
 interface StudioSettingsProps {
   settings: StudioSettingsData;
+  rolesConfig: StudioRolesConfig;
+  members: StudioMember[];
   campaigns: StudioCampaign[];
   contents: StudioContent[];
   metaLive: MetaLiveState;
@@ -20,11 +28,13 @@ interface StudioSettingsProps {
   postLimit?: 12 | 24;
   canManageTokens?: boolean;
   canManagePillars?: boolean;
+  canManageRoles?: boolean;
   refreshingTokens?: boolean;
   onChangePostLimit?: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
   onRefreshTokens?: () => Promise<void>;
   onSavePillars: (pillars: ContentPillar[]) => Promise<void>;
+  onSaveRoles: (config: Pick<StudioRolesConfig, "roleAssignments" | "notifyEnabled">) => Promise<void>;
   onCreateCampaign: (data: Omit<StudioCampaign, "id" | "createdAt" | "updatedAt">) => Promise<void>;
   onDeleteCampaign: (campaign: StudioCampaign) => Promise<void>;
   onOpenContent: (contentId: string) => void;
@@ -82,6 +92,8 @@ const PILLAR_COLORS = [
 
 export const StudioSettings = ({
   settings,
+  rolesConfig,
+  members,
   campaigns,
   contents,
   metaLive,
@@ -90,11 +102,13 @@ export const StudioSettings = ({
   postLimit = 12,
   canManageTokens = false,
   canManagePillars = false,
+  canManageRoles = false,
   refreshingTokens = false,
   onChangePostLimit,
   onRefreshMeta,
   onRefreshTokens,
   onSavePillars,
+  onSaveRoles,
   onCreateCampaign,
   onDeleteCampaign,
   onOpenContent,
@@ -102,6 +116,80 @@ export const StudioSettings = ({
 }: StudioSettingsProps) => {
   const [newPillarName, setNewPillarName] = useState("");
   const [newPillarColor, setNewPillarColor] = useState<string>(PILLAR_COLORS[0].hex);
+
+  const [draftAssignments, setDraftAssignments] = useState<Record<string, StudioRoleEntry>>(
+    rolesConfig.roleAssignments || {}
+  );
+  const [draftNotifyEnabled, setDraftNotifyEnabled] = useState<boolean>(
+    rolesConfig.notifyEnabled ?? true
+  );
+  const [savingRoles, setSavingRoles] = useState(false);
+
+  useEffect(() => {
+    setDraftAssignments(rolesConfig.roleAssignments || {});
+    setDraftNotifyEnabled(rolesConfig.notifyEnabled ?? true);
+  }, [rolesConfig]);
+
+  const roleMemberRows = useMemo(() => {
+    const map = new Map<string, { uid: string; name: string; email: string; appRole: string }>();
+    members.forEach((m) => {
+      if (String(m.role || "").toLowerCase() === "pending") return;
+      map.set(m.uid, {
+        uid: m.uid,
+        name: m.name || m.email || "Anggota",
+        email: m.email || "",
+        appRole: m.role || "staff",
+      });
+    });
+    Object.entries(draftAssignments).forEach(([uid, entry]) => {
+      if (!map.has(uid)) {
+        map.set(uid, {
+          uid,
+          name: entry.name || "Anggota",
+          email: "",
+          appRole: "staff",
+        });
+      }
+    });
+    const list = Array.from(map.values());
+    list.sort((a, b) => {
+      const aHas = (draftAssignments[a.uid]?.roles?.length || 0) > 0 ? 1 : 0;
+      const bHas = (draftAssignments[b.uid]?.roles?.length || 0) > 0 ? 1 : 0;
+      if (aHas !== bHas) return bHas - aHas;
+      return a.name.localeCompare(b.name, "id");
+    });
+    return list;
+  }, [members, draftAssignments]);
+
+  const handleToggleMemberRole = (uid: string, name: string, roleKey: StudioRoleKey) => {
+    if (!canManageRoles) return;
+    setDraftAssignments((prev) => {
+      const existing = prev[uid]?.roles || [];
+      const nextRoles = existing.includes(roleKey)
+        ? existing.filter((r) => r !== roleKey)
+        : [...existing, roleKey];
+      const next = { ...prev };
+      if (nextRoles.length === 0) {
+        delete next[uid];
+      } else {
+        next[uid] = { name, roles: nextRoles };
+      }
+      return next;
+    });
+  };
+
+  const handleSaveRoleConfig = async () => {
+    if (!canManageRoles || savingRoles) return;
+    setSavingRoles(true);
+    try {
+      await onSaveRoles({
+        roleAssignments: draftAssignments,
+        notifyEnabled: draftNotifyEnabled,
+      });
+    } finally {
+      setSavingRoles(false);
+    }
+  };
 
   const [campName, setCampName] = useState("");
   const [campDesc, setCampDesc] = useState("");
@@ -153,6 +241,162 @@ export const StudioSettings = ({
 
   return (
     <div className="space-y-6">
+      {/* Tim & Role Studio (Opsi 1: Developer mengatur peran & notifikasi estafet; seluruh tim tetap bebas eksekusi) */}
+      <section className="ts-card p-5 space-y-4" aria-label="Tim dan Role Studio">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Users size={16} strokeWidth={2.5} className="text-[#0B4F19]" aria-hidden="true" />
+              <h2 className="text-lg font-black text-[#161614]">Tim &amp; Role Studio</h2>
+              <span className="ts-tag bg-[#C8E6C3] text-[#161614]">Notif Estafet</span>
+            </div>
+            <p className="text-xs font-medium text-[#52524C] mt-1">
+              {canManageRoles
+                ? "Tentukan peran tiap anggota (boleh rangkap) untuk auto-isi petugas & notifikasi push estafet. Semua anggota aktif tetap bebas mengerjakan seluruh tahap konten."
+                : "Pembagian peran tim diatur oleh Developer untuk pembagian tugas & notifikasi estafet. Semua anggota aktif tetap bebas mengerjakan seluruh tahap konten."}
+            </p>
+          </div>
+
+          {canManageRoles ? (
+            <button
+              type="button"
+              onClick={() => setDraftNotifyEnabled((prev) => !prev)}
+              aria-pressed={draftNotifyEnabled}
+              className={`ts-btn min-h-[44px] px-3.5 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ${
+                draftNotifyEnabled ? "bg-[#C8E6C3] text-[#161614]" : "bg-[#E2DFD7] text-[#52524C]"
+              }`}
+            >
+              {draftNotifyEnabled ? (
+                <Bell size={14} strokeWidth={2.4} aria-hidden="true" />
+              ) : (
+                <BellOff size={14} strokeWidth={2.4} aria-hidden="true" />
+              )}
+              <span>Notif Estafet: {draftNotifyEnabled ? "ON" : "OFF"}</span>
+            </button>
+          ) : (
+            <span
+              className={`ts-tag self-start shrink-0 ${
+                draftNotifyEnabled ? "bg-[#C8E6C3] text-[#161614]" : "bg-[#E2DFD7] text-[#52524C]"
+              }`}
+            >
+              Notif Estafet: {draftNotifyEnabled ? "Aktif" : "Nonaktif"}
+            </span>
+          )}
+        </div>
+
+        {/* Legenda singkat 5 peran */}
+        <div className="flex flex-wrap gap-1.5">
+          {STUDIO_ROLE_ORDER.map((rk) => (
+            <span
+              key={rk}
+              style={{ backgroundColor: STUDIO_ROLE_META[rk].bg }}
+              className="ts-tag text-[#161614]"
+              title={STUDIO_ROLE_META[rk].shortDesc}
+            >
+              {STUDIO_ROLE_META[rk].label}
+            </span>
+          ))}
+        </div>
+
+        {roleMemberRows.length === 0 ? (
+          <p className="text-xs font-medium text-[#52524C] bg-[#F6F3EB] border border-[#161614]/20 px-3 py-3 rounded-[4px]">
+            Belum ada peran Studio yang ditetapkan. Developer dapat menambahkan peran untuk tiap anggota tim di sini.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {roleMemberRows
+              .filter((row) => canManageRoles || (draftAssignments[row.uid]?.roles?.length || 0) > 0)
+              .map((row) => {
+                const assignedRoles = draftAssignments[row.uid]?.roles || [];
+                return (
+                  <div
+                    key={row.uid}
+                    className="ts-card-flat p-3 bg-[#FFFFFF] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-black text-[#161614] truncate">
+                        {row.name}
+                      </p>
+                      <p className="text-[11px] font-medium text-[#52524C] truncate">
+                        {row.email || "Tim Tanabrew"}
+                        {assignedRoles.length === 0 && canManageRoles
+                          ? " · Tanpa peran Studio (tidak menerima notif konten)"
+                          : ""}
+                      </p>
+                    </div>
+
+                    {canManageRoles ? (
+                      <div
+                        className="flex flex-wrap items-center gap-1.5"
+                        role="group"
+                        aria-label={`Pilih role Studio untuk ${row.name}`}
+                      >
+                        {STUDIO_ROLE_ORDER.map((rk) => {
+                          const active = assignedRoles.includes(rk);
+                          return (
+                            <button
+                              key={rk}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => handleToggleMemberRole(row.uid, row.name, rk)}
+                              style={{
+                                backgroundColor: active ? STUDIO_ROLE_META[rk].bg : "#F6F3EB",
+                              }}
+                              className={`ts-btn min-h-[38px] px-2.5 text-[11px] inline-flex items-center gap-1 cursor-pointer ${
+                                active ? "ts-btn-active text-[#161614]" : "text-[#52524C]"
+                              }`}
+                            >
+                              {active && <Check size={12} strokeWidth={2.8} aria-hidden="true" />}
+                              <span>{STUDIO_ROLE_META[rk].label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {assignedRoles.map((rk) => (
+                          <span
+                            key={rk}
+                            style={{ backgroundColor: STUDIO_ROLE_META[rk].bg }}
+                            className="ts-tag text-[#161614]"
+                          >
+                            {STUDIO_ROLE_META[rk].label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+            {!canManageRoles &&
+              roleMemberRows.every((row) => (draftAssignments[row.uid]?.roles?.length || 0) === 0) && (
+                <p className="text-xs font-medium text-[#52524C] bg-[#F6F3EB] border border-[#161614]/20 px-3 py-3 rounded-[4px]">
+                  Belum ada anggota yang diberi peran Studio oleh Developer.
+                </p>
+              )}
+          </div>
+        )}
+
+        {canManageRoles && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#161614]/15">
+            <p className="text-[11px] font-medium text-[#52524C] inline-flex items-center gap-1.5">
+              <ShieldCheck size={14} className="text-[#0B4F19] shrink-0" aria-hidden="true" />
+              <span>Hanya Developer yang dapat menyimpan perubahan Role Studio.</span>
+            </p>
+            <button
+              type="button"
+              disabled={savingRoles}
+              onClick={() => void handleSaveRoleConfig()}
+              className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>{savingRoles ? "Menyimpan..." : "Simpan Role Tim"}</span>
+            </button>
+          </div>
+        )}
+      </section>
+
       {/* Content Pillars */}
       <section className="ts-card p-5 space-y-4">
         <div>
