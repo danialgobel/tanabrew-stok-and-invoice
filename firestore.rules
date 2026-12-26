@@ -13,8 +13,8 @@ rules_version = '2';
 // Fields:
 //   - name: string (required, 1..150 chars) - display name
 //   - email: string (required, valid email, 3..200 chars, immutable on self-update)
-//   - role: string (required, 'staff' on self-create; immutable on self-update;
-//       valid values: 'staff' | 'admin' | 'owner' | 'webdev' | 'developer' | 'dev' | 'godmode')
+//   - role: string (required, 'pending' on self-create; immutable on self-update;
+//       valid values: 'pending' | 'staff' | 'admin' | 'owner' | 'webdev' | 'developer' | 'dev' | 'godmode')
 //   - photo_url: string (optional, <= 250000 chars; empty, URL, or 256x256 JPEG data URL)
 //   - created_at: timestamp (optional, immutable on self-update)
 //   - last_active_at: timestamp (optional)
@@ -80,7 +80,7 @@ rules_version = '2';
 //   - updated_at: timestamp, updated_by: string (<= 150 chars)
 //
 // Collection: activity_logs
-// Document ID: {logId} (append-only for signed-in users; update/delete Master Dev only)
+// Document ID: {logId} (append-only for active team members; update/delete Master Dev only)
 // Fields:
 //   - user_id: string (required, == auth.uid)
 //   - user_name: string (required, 1..150 chars)
@@ -93,7 +93,7 @@ rules_version = '2';
 //   - created_at: timestamp (required)
 //
 // Collection: stock_movements
-// Document ID: {movementId} (append-only for signed-in users; update/delete Master Dev only)
+// Document ID: {movementId} (append-only for active team members; update/delete Master Dev only)
 // Fields:
 //   - product_id (1..128), product_name (1..200)
 //   - movement_type: 'STOCK_IN' | 'STOCK_EDIT' | 'STOCK_OUT_INVOICE' |
@@ -198,6 +198,16 @@ service cloud.firestore {
         );
     }
 
+    // Active approved team members only. Strictly excludes 'pending' and unrecognized roles.
+    function isActiveTeamMember() {
+      return isMasterDeveloper()
+        || (
+          userDocExists()
+          && userRole() is string
+          && userRole().lower() in ['webdev', 'developer', 'dev', 'godmode', 'owner', 'admin', 'staff']
+        );
+    }
+
     // ===============================================================
     // Helper Functions — Generic Type, Size & Integrity Validators
     // ===============================================================
@@ -258,7 +268,7 @@ service cloud.firestore {
         && hasOnlyAllowedFields(data, [
           'name', 'email', 'role', 'created_at', 'photo_url', 'last_active_at'
         ])
-        && data.role == 'staff'
+        && data.role == 'pending'
         && isStr(data.name, 1, 150)
         && isValidEmail(data.email)
         && (!('created_at' in data) || data.created_at is timestamp)
@@ -752,10 +762,11 @@ service cloud.firestore {
     // ===============================================================
 
     match /users/{uid} {
-      // PII protection: regular Staff/Admin can only read their own doc;
+      // PII protection: regular Staff/Admin/Pending can only read their own doc;
       // Owner/Webdev can read team user docs for GodMode & Studio management.
       allow read: if isOwner(uid) || isOwnerOrDev();
-      // Self-registration strictly locked to role == 'staff'; prevents privilege escalation.
+      // Self-registration strictly locked to role == 'pending'; prevents privilege escalation
+      // and gates all business/Studio access until approved by Developer/Owner.
       allow create: if isMasterDeveloper()
         || (isOwner(uid) && isValidUserCreate(request.resource.data));
       // Self-update strictly forbids role/uid/created_at/email tampering and validates payloads.
@@ -765,28 +776,28 @@ service cloud.firestore {
     }
 
     match /products/{productId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
         || (productId == 'config_pricelist' && isAdminOrAbove() && isValidPricelistConfig(request.resource.data))
         || (productId != 'config_pricelist' && isOwnerOrDev() && isValidProductCreate(request.resource.data));
       allow update: if isMasterDeveloper()
         || (productId == 'config_pricelist' && isAdminOrAbove() && isValidPricelistConfig(request.resource.data))
-        || (productId != 'config_pricelist' && isSignedIn() && isValidCashierStockUpdate(request.resource.data, resource.data))
+        || (productId != 'config_pricelist' && isActiveTeamMember() && isValidCashierStockUpdate(request.resource.data, resource.data))
         || (productId != 'config_pricelist' && isOwnerOrDev() && isValidProductUpdate(request.resource.data, resource.data));
       allow delete: if isOwnerOrDev();
     }
 
     match /invoices/{invoiceId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidInvoiceCreate(request.resource.data));
+        || (isActiveTeamMember() && isValidInvoiceCreate(request.resource.data));
       allow update: if isMasterDeveloper()
         || (isAdminOrAbove() && isValidInvoiceUpdate(request.resource.data, resource.data));
       allow delete: if isOwnerOrDev();
     }
 
     match /web_orders/{orderId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveTeamMember();
       // Created exclusively server-side via /api/public-store Admin SDK.
       allow create: if false;
       allow update: if isMasterDeveloper()
@@ -795,32 +806,32 @@ service cloud.firestore {
     }
 
     match /activity_logs/{logId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidActivityLog(request.resource.data));
+        || (isActiveTeamMember() && isValidActivityLog(request.resource.data));
       // Audit trail integrity: immutable for non-Master-Developer users.
       allow update, delete: if isMasterDeveloper();
     }
 
     match /stock_movements/{movementId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidStockMovement(request.resource.data));
+        || (isActiveTeamMember() && isValidStockMovement(request.resource.data));
       // Audit trail integrity: immutable for non-Master-Developer users.
       allow update, delete: if isMasterDeveloper();
     }
 
     match /invoice_counters/{counterId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidInvoiceCounter(request.resource.data)
           && request.resource.data.last_number == 1
         );
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidInvoiceCounter(request.resource.data)
           && request.resource.data.last_number == resource.data.get('last_number', 0) + 1
           && (!('year' in resource.data) || request.resource.data.year == resource.data.year)
@@ -834,32 +845,32 @@ service cloud.firestore {
     // ===============================================================
 
     match /studio_ideas/{ideaId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidStudioIdea(request.resource.data)
           && uidUnchanged(request.resource.data, 'proposedByUid')
         );
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidStudioIdea(request.resource.data)
           && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
           && uidNotModified(request.resource.data, resource.data, 'proposedByUid')
         );
       allow delete: if isMasterDeveloper()
-        || (isSignedIn() && 'proposedByUid' in resource.data && resource.data.proposedByUid == request.auth.uid)
+        || (isActiveTeamMember() && 'proposedByUid' in resource.data && resource.data.proposedByUid == request.auth.uid)
         || isAdminOrAbove();
     }
 
     match /studio_campaigns/{campaignId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidStudioCampaign(request.resource.data));
+        || (isActiveTeamMember() && isValidStudioCampaign(request.resource.data));
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidStudioCampaign(request.resource.data)
           && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
         );
@@ -867,31 +878,31 @@ service cloud.firestore {
     }
 
     match /studio_contents/{contentId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidStudioContent(request.resource.data)
           && uidUnchanged(request.resource.data, 'createdByUid')
         );
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidStudioContent(request.resource.data)
           && areImmutableFieldsUnchanged(['createdAt', 'createdBy', 'createdByUid'])
         );
       allow delete: if isMasterDeveloper()
-        || (isSignedIn() && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
+        || (isActiveTeamMember() && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
         || isAdminOrAbove();
     }
 
     match /content_variants/{variantId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidContentVariant(request.resource.data));
+        || (isActiveTeamMember() && isValidContentVariant(request.resource.data));
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidContentVariant(request.resource.data)
           && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
         );
@@ -899,48 +910,48 @@ service cloud.firestore {
     }
 
     match /content_assets/{assetId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidContentAsset(request.resource.data)
           && uidUnchanged(request.resource.data, 'addedByUid')
         );
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidContentAsset(request.resource.data)
           && areImmutableFieldsUnchanged(['createdAt', 'createdBy', 'addedByUid'])
         );
       allow delete: if isMasterDeveloper()
-        || (isSignedIn() && 'addedByUid' in resource.data && resource.data.addedByUid == request.auth.uid)
+        || (isActiveTeamMember() && 'addedByUid' in resource.data && resource.data.addedByUid == request.auth.uid)
         || isAdminOrAbove();
     }
 
     match /content_comments/{commentId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidContentComment(request.resource.data));
+        || (isActiveTeamMember() && isValidContentComment(request.resource.data));
       allow update: if isMasterDeveloper();
       allow delete: if isMasterDeveloper()
-        || (isSignedIn() && 'authorUid' in resource.data && resource.data.authorUid == request.auth.uid);
+        || (isActiveTeamMember() && 'authorUid' in resource.data && resource.data.authorUid == request.auth.uid);
     }
 
     match /content_activity_logs/{logId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidContentActivityLog(request.resource.data));
+        || (isActiveTeamMember() && isValidContentActivityLog(request.resource.data));
       allow update: if isMasterDeveloper();
       allow delete: if isMasterDeveloper();
     }
 
     match /content_performance/{perfId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create: if isMasterDeveloper()
-        || (isSignedIn() && isValidContentPerformance(request.resource.data));
+        || (isActiveTeamMember() && isValidContentPerformance(request.resource.data));
       allow update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && isValidContentPerformance(request.resource.data)
           && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
         );
@@ -948,10 +959,10 @@ service cloud.firestore {
     }
 
     match /studio_settings/{settingId} {
-      allow read: if isMasterDeveloper() || isSignedIn();
+      allow read: if isActiveTeamMember();
       allow create, update: if isMasterDeveloper()
         || (
-          isSignedIn()
+          isActiveTeamMember()
           && settingId == 'workspace'
           && isValidStudioSettings(request.resource.data)
         );

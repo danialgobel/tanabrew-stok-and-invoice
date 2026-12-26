@@ -24,16 +24,51 @@ type FirebaseServiceAccountJson = {
   privateKey?: string;
 };
 
-// Rate limit: 30 seconds cooldown per IP per event type; 5 minutes global throttle for VISIT_WEB
-const COOLDOWN_MS = 30 * 1000;
-const GLOBAL_VISIT_WEB_COOLDOWN_MS = 5 * 60 * 1000;
-const cooldownStore = new Map<string, number>();
-let lastGlobalWebVisitAt = 0;
+// Rem global persisten: maksimal 1 notif + 1 log per 5 menit per jenis event di seluruh instance
+const GLOBAL_EVENT_COOLDOWN_MS = 5 * 60 * 1000;
+const memoryCooldownByEvent = new Map<VisitorEventType, number>();
 let firebaseAdminAppPromise: Promise<App> | null = null;
 
 const getHeader = (req: ApiRequest, name: string) => {
   const value = req.headers[name] || req.headers[name.toLowerCase()];
   return Array.isArray(value) ? value[0] : value;
+};
+
+const isAllowedOrigin = (origin: string): boolean => {
+  if (!origin) return false;
+  if (/^https:\/\/tanabrew-stok-and-invoice(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  if (/^https:\/\/tanabrew-website(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  if (/^https:\/\/tanabrew-web(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  if (/^https:\/\/(www\.)?tanabrew\.com$/i.test(origin)) return true;
+  if (origin === "https://localhost" || origin === "capacitor://localhost") return true;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+
+  const extra = process.env.ALLOWED_WEB_ORIGINS || "";
+  if (extra) {
+    const allowed = extra
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (allowed.includes(origin)) return true;
+  }
+
+  return false;
+};
+
+const extractRequestOrigin = (req: ApiRequest): string => {
+  const origin = (getHeader(req, "origin") || "").trim();
+  if (origin) return origin;
+
+  // Fallback untuk same-origin request yang hanya mengirim Referer
+  const referer = (getHeader(req, "referer") || "").trim();
+  if (referer) {
+    try {
+      return new URL(referer).origin;
+    } catch {
+      return "";
+    }
+  }
+  return "";
 };
 
 const parseBody = (body: unknown): { event?: VisitorEventType } | null => {
@@ -102,18 +137,31 @@ const getFirebaseAdminApp = async (): Promise<App | null> => {
 };
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  // Allow public CORS
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const callerOrigin = extractRequestOrigin(req);
+  const originPermitted = isAllowedOrigin(callerOrigin);
+
+  if (originPermitted) {
+    res.setHeader("Access-Control-Allow-Origin", callerOrigin);
+  }
+  res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
+    if (!originPermitted) {
+      return res.status(403).json({ success: false, error: "Origin tidak diizinkan." });
+    }
     return res.status(200).json({ ok: true });
   }
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ success: false, error: "Method not allowed" });
+  }
+
+  // Tolak tegas request tanpa origin resmi (mencegah spam bot & pemanggilan lintas situs asing)
+  if (!originPermitted) {
+    return res.status(403).json({ success: false, error: "Origin tidak diizinkan." });
   }
 
   const body = parseBody(req.body);
@@ -123,62 +171,85 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(400).json({ success: false, error: "Invalid event type" });
   }
 
-  // Anti-Spam / Cooldown check per IP + Event
-  const forwardedFor = getHeader(req, "x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
-  const rateLimitKey = `${ip}:${event}`;
   const now = Date.now();
-  const lastTime = cooldownStore.get(rateLimitKey) || 0;
 
-  if (now - lastTime < COOLDOWN_MS) {
-    // Return early silently to prevent push spam
+  // 1. Rem cepat di memori (0 read Firestore jika instance hangat terkena spam beruntun)
+  const memLast = memoryCooldownByEvent.get(event) || 0;
+  if (now - memLast < GLOBAL_EVENT_COOLDOWN_MS) {
     return res.status(200).json({
       success: true,
       skipped: true,
-      message: "Cooldown active, notification skipped",
+      message: "Cooldown global aktif, notifikasi dilewati.",
     });
   }
 
-  if (event === "VISIT_WEB" && now - lastGlobalWebVisitAt < GLOBAL_VISIT_WEB_COOLDOWN_MS) {
-    return res.status(200).json({
-      success: true,
-      skipped: true,
-      message: "Global web visitor throttle active",
-    });
-  }
+  const adminApp = await getFirebaseAdminApp();
 
-  cooldownStore.set(rateLimitKey, now);
-  if (event === "VISIT_WEB") {
-    lastGlobalWebVisitAt = now;
-  }
+  // 2. Rem global persisten di 1 dokumen Firestore (system_settings/visitor_throttle)
+  // Menjamin maksimal 1 notif + 1 log per 5 menit per jenis event meski banyak instance serverless aktif.
+  if (adminApp) {
+    try {
+      const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
+      const db = getFirestore(adminApp);
+      const throttleRef = db.collection("system_settings").doc("visitor_throttle");
+      const fieldKey = `last_${event}_ms`;
 
-  // Clean old cooldown entries periodically
-  if (cooldownStore.size > 2000) {
-    for (const [k, time] of cooldownStore.entries()) {
-      if (now - time > COOLDOWN_MS * 2) {
-        cooldownStore.delete(k);
+      const allowed = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(throttleRef);
+        const data = snap.exists ? snap.data() : null;
+        const lastGlobalMs = Number(data?.[fieldKey] || 0);
+        if (lastGlobalMs > 0 && now - lastGlobalMs < GLOBAL_EVENT_COOLDOWN_MS) {
+          return false;
+        }
+        tx.set(
+          throttleRef,
+          {
+            [fieldKey]: now,
+            updated_at: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+        return true;
+      });
+
+      if (!allowed) {
+        memoryCooldownByEvent.set(event, now);
+        return res.status(200).json({
+          success: true,
+          skipped: true,
+          message: "Throttle global 5 menit aktif.",
+        });
       }
+    } catch (err) {
+      console.warn("[Visitor Event] Persistent throttle check failed, skipping push safely", err);
+      return res.status(200).json({
+        success: true,
+        skipped: true,
+        message: "Throttle gagal diverifikasi, notifikasi dilewati demi keamanan.",
+      });
     }
   }
+
+  memoryCooldownByEvent.set(event, now);
 
   const origin = getRequestOrigin(req);
   const isPricelist = event === "VISIT_PRICELIST";
   const isWeb = event === "VISIT_WEB";
 
-  // Notification Content: Singkat & tanpa emot
+  // Format notifikasi bersih tanpa emoji
   const notificationTitle = isWeb ? "Pengunjung Website" : "Tanabrew";
   const notificationMessage = isWeb
     ? "seseorang mengunjungi website tanabrew"
     : isPricelist
-    ? "seseorang mengunjungi pricelist"
-    : "seseorang mengunjungi shopee tanabrew";
+      ? "seseorang mengunjungi pricelist"
+      : "seseorang mengunjungi shopee tanabrew";
   const targetUrl = isWeb
     ? "https://tanabrew-website.vercel.app"
     : isPricelist
-    ? (origin ? `${origin}/pricelist` : "https://tanabrew-stok-and-invoice.vercel.app/pricelist")
-    : "https://id.shp.ee/qYbNbEvQ";
+      ? (origin ? `${origin}/pricelist` : "https://tanabrew-stok-and-invoice.vercel.app/pricelist")
+      : "https://id.shp.ee/qYbNbEvQ";
 
-  // 1. Dispatch Push Notification via OneSignal REST API (broadcast to all total subscriptions)
+  // 3. Kirim push notification via OneSignal
   const appId = process.env.ONESIGNAL_APP_ID || "49921bb8-d718-4d8b-8bd5-4f2f00378661";
   const restApiKey = process.env.ONESIGNAL_REST_API_KEY;
 
@@ -222,10 +293,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
   }
 
-  // 2. Record to Firestore activity_logs (so it appears on Beranda live ticker)
-  try {
-    const adminApp = await getFirebaseAdminApp();
-    if (adminApp) {
+  // 4. Catat maksimal 1x per 5 menit ke Firestore activity_logs untuk live ticker Beranda
+  if (adminApp) {
+    try {
       const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
       const db = getFirestore(adminApp);
       await db.collection("activity_logs").add({
@@ -239,9 +309,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         user_role: "visitor",
         created_at: FieldValue.serverTimestamp(),
       });
+    } catch (err) {
+      console.warn("[Visitor Event] Failed to write activity log", err);
     }
-  } catch (err) {
-    console.warn("[Visitor Event] Failed to write activity log", err);
   }
 
   return res.status(200).json({

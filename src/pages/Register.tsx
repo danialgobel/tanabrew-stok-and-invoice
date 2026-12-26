@@ -18,8 +18,7 @@ const Register = () => {
 
     try {
       await register(name, email, password);
-      sessionStorage.setItem("showWelcomeAnimation", "true");
-      navigate("/", { replace: true, state: { showWelcomeAnimation: true } });
+      navigate("/", { replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal daftar akun";
       setError(message);
@@ -89,7 +88,7 @@ const Register = () => {
           </div>
 
           <p className="rounded-lg bg-muted/60 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-            Akun baru otomatis terdaftar sebagai <span className="font-semibold text-foreground">Staff</span>. Hubungi Developer atau Owner jika memerlukan akses Admin.
+            Akun baru masuk status <span className="font-semibold text-foreground">Menunggu Persetujuan</span>. Developer akan menerima notifikasi untuk mengaktifkan akses Anda.
           </p>
 
           <button

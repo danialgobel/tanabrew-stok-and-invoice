@@ -98,7 +98,7 @@ export const DesktopSidebar = ({ onSecretLogoClick }: DesktopSidebarProps) => {
     { path: "/pesanan-web", label: "Pesanan Web", icon: Globe, badge: hasNewWebOrder, desc: "Order masuk dari web" },
     { path: "/akun", label: "Akun Saya", icon: User, desc: "Profil & Pengaturan" },
     ...(isOwnerOrDev
-      ? [{ path: "/god-mode", label: "Developer", icon: ShieldAlert, desc: "Akses Developer" }]
+      ? [{ path: "/dev", label: "Dev Panel", icon: ShieldAlert, desc: "Akses Developer" }]
       : []),
   ];
 

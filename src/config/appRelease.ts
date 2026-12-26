@@ -15,34 +15,61 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.25.0",
-  versionLabel: "v3.25.0",
+  version: "3.26.0",
+  versionLabel: "v3.26.0",
   releaseDate: "26 Desember 2026",
-  title: "Tanabrew Studio 4 Tab Ringkas, Format AI Pintar & Audit Performa AI",
-  subtitle: "Menyatukan Bank Ide, Kalender, dan Produksi ke 1 tab Konten lengkap dengan penjadwalan ide 1 klik, membekali AI dengan konteks performa asli Tanabrew plus deteksi format otomatis, serta menghadirkan fitur Audit Performa AI ber-cache 6 jam",
+  title: "Hardening Keamanan Tahap 1: Persetujuan Akun Baru, Dev Panel & Anti-Spam",
+  subtitle: "Menutup celah pendaftaran publik dengan sistem persetujuan Developer (pending), mengganti rute panel ke /dev (Dev Panel), mengunci anti-spam pengunjung secara persisten, serta memasang header Content-Security-Policy",
   highlights: [
     {
-      title: "Navigasi 4 Tab Super Lega + Jadwalkan Ide 1 Klik dari Kalender",
-      desc: "Tab utama Tanabrew Studio kini dipadatkan menjadi 4 menu (Beranda, Konten, Performa & Arsip, Pengaturan). Di dalam tab Konten tersedia sub-tab Bank Ide, Kalender, dan Produksi, serta tombol Dari Bank Ide di Kalender untuk menjadwalkan ide ke tanggal terpilih dalam sekali klik.",
+      title: "Sistem Persetujuan Akun Baru (Pending Approval) + Notif ke Developer",
+      desc: "Pendaftar baru di halaman /register kini otomatis masuk status Menunggu ACC dan tidak dapat mengakses data bisnis maupun API sampai disetujui di Dev Panel. Developer langsung menerima notifikasi push saat ada pendaftar baru dan dapat menyetujui atau menghapus akun secara permanen (Auth & Firestore).",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "AI Format Otomatis & Gaya Bahasa Alami Berbasis Data Asli Tanabrew",
-      desc: "Bantu Ide AI kini otomatis menyarankan 3 format berbeda sesuai platform (Reels, Carousel, Story, Slide Foto, Utas Threads) lengkap dengan panduan eksekusi singkat, belajar dari Top 3 postingan terbaik akun sendiri, menghindari klise AI, dan langsung menyimpan format aslinya ke Bank Ide & Produksi.",
+      title: "Rute Panel Baru /dev (Dev Panel) dengan Redirect Aman",
+      desc: "Mengganti nama dan tautan panel menjadi /dev (Dev Panel) yang lebih singkat dan rapi, lengkap dengan badge jumlah akun menunggu persetujuan serta pengalihan otomatis dari rute lama agar bookmark tetap berfungsi.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
     {
-      title: "Fitur Baru Audit Performa AI di Tab Performa (Hemat Kuota)",
-      desc: "Tombol Audit Performa AI membedah hingga 24 postingan live IG, Threads, dan TikTok untuk merangkum format terkuat, pola audiens, dan 3 rekomendasi konten minggu depan yang bisa langsung disimpan ke Bank Ide. Hasil audit otomatis disimpan cache 6 jam agar kuota Gemini tetap irit.",
-      badge: "Fitur",
+      title: "Kunci Anti-Spam Pengunjung (5 Menit Persisten) & Content-Security-Policy",
+      desc: "Endpoint visitor-event kini membatasi origin resmi saja dengan throttle global persisten 5 menit di Firestore agar notifikasi dan kuota log aman dari spam bot, ditambah perlindungan header Content-Security-Policy di vercel.json.",
+      badge: "Perbaikan",
       badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.25.0",
+    versionLabel: "v3.25.0",
+    releaseDate: "26 Desember 2026",
+    title: "Tanabrew Studio 4 Tab Ringkas, Format AI Pintar & Audit Performa AI",
+    subtitle: "Menyatukan Bank Ide, Kalender, dan Produksi ke 1 tab Konten lengkap dengan penjadwalan ide 1 klik, membekali AI dengan konteks performa asli Tanabrew plus deteksi format otomatis, serta menghadirkan fitur Audit Performa AI ber-cache 6 jam",
+    highlights: [
+      {
+        title: "Navigasi 4 Tab Super Lega + Jadwalkan Ide 1 Klik dari Kalender",
+        desc: "Tab utama Tanabrew Studio kini dipadatkan menjadi 4 menu (Beranda, Konten, Performa & Arsip, Pengaturan). Di dalam tab Konten tersedia sub-tab Bank Ide, Kalender, dan Produksi, serta tombol Dari Bank Ide di Kalender untuk menjadwalkan ide ke tanggal terpilih dalam sekali klik.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "AI Format Otomatis & Gaya Bahasa Alami Berbasis Data Asli Tanabrew",
+        desc: "Bantu Ide AI kini otomatis menyarankan 3 format berbeda sesuai platform (Reels, Carousel, Story, Slide Foto, Utas Threads) lengkap dengan panduan eksekusi singkat, belajar dari Top 3 postingan terbaik akun sendiri, menghindari klise AI, dan langsung menyimpan format aslinya ke Bank Ide & Produksi.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Fitur Baru Audit Performa AI di Tab Performa (Hemat Kuota)",
+        desc: "Tombol Audit Performa AI membedah hingga 24 postingan live IG, Threads, dan TikTok untuk merangkum format terkuat, pola audiens, dan 3 rekomendasi konten minggu depan yang bisa langsung disimpan ke Bank Ide. Hasil audit otomatis disimpan cache 6 jam agar kuota Gemini tetap irit.",
+        badge: "Fitur",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+    ],
+  },
   {
     version: "3.24.0",
     versionLabel: "v3.24.0",

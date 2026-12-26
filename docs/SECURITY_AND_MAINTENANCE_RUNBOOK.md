@@ -123,6 +123,7 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 | `checkpoint/hotfix-sticky-v3.23.3` | `v3.23.3` | Hotfix root `overflow-x: clip` pada `html, body, #root` + `self-start` pada sidebar Studio agar `position: sticky` bekerja penuh di desktop & HP. |
 | `checkpoint/studio-5tabs-v3.24.0` | `v3.24.0` | Pemadatan Tanabrew Studio menjadi 5 tab linear Opsi B (`Beranda`, `Ide & Produksi`, `Kalender`, `Performa & Arsip`, `Pengaturan`) yang tampil penuh di bottom nav HP + badge Views/ER & total views harian langsung di Kalender. |
 | `checkpoint/studio-ai-format-4tabs-v3.25.0` | `v3.25.0` | Tanabrew Studio 4 tab utama (`Konten` menyatukan `Bank Ide | Kalender | Produksi` + jadwal ide 1 klik), Format AI otomatis & suara natural berbasis Top 3 post asli, serta Audit Performa AI ber-cache 6 jam di `api/studio-ai.ts` (slot 12/12 tetap aman). |
+| `checkpoint/security-pending-visitor-csp-v3.26.0` | `v3.26.0` | Hardening Tahap 1: registrasi baru masuk status `pending` + layar tunggu + push notif khusus Developer (`/dev?tab=users`), rute baru `/dev` (Dev Panel) + redirect `/god-mode`, Approve/Tolak permanen Auth+Firestore, blokir `pending` di `firestore.rules` & semua API, origin whitelist + throttle Firestore 5 menit di `api/visitor-event.ts`, dan header CSP di `vercel.json`. |
 
 > **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
 > ```bash
@@ -153,9 +154,8 @@ Catatan jujur dan terverifikasi dari pemindaian kode produksi `v3.24.0` untuk di
   - Masalah: Saat menarik laporan/ekspor di baris `L731`, masih ada `getDocs(collection(db, "invoices"))` tanpa batas. Jika riwayat invoice menumpuk ribuan dokumen di tahun berikutnya, 1 kali ekspor bisa menyedot ribuan Firestore reads sekaligus.
   - Rencana perbaikan: Tambahkan filter rentang tanggal (`where("created_at", ">=", ...)`) atau paginasi batch terkendali + konfirmasi jumlah periode sebelum menarik data penuh.
 
-- [ ] **P1.2 Kunci CORS & Redam Spam Write di `api/visitor-event.ts`**
-  - Masalah: `api/visitor-event.ts` masih memakai `Access-Control-Allow-Origin: *`, rate-limit hanya in-memory `Map()` (reset setiap cold start serverless), dan setiap hit menulis dokumen baru ke `activity_logs` (koleksi terbesar saat ini: 1.506 dokumen).
-  - Rencana perbaikan: Kunci CORS ke daftar origin resmi Tanabrew (sama seperti `api/public-store.ts`), dan hentikan/batasi penulisan `VISIT_WEB` rutin ke `activity_logs` agar kuota Spark Plan makin awet.
+- [x] **P1.2 Kunci CORS & Redam Spam Write di `api/visitor-event.ts` (Selesai di `v3.26.0`)**
+  - Selesai: `api/visitor-event.ts` kini menerapkan whitelist origin resmi (menolak origin asing `403`), rem cepat di memori, serta transaksi throttle global persisten 5 menit per jenis event di `system_settings/visitor_throttle`.
 
 - [ ] **P1.3 Tambah Unit Test Alur Kritis Uang & Stok**
   - Masalah: Saat ini ada 9 file test (40 test), tetapi perhitungan subtotal/diskon/kembalian kasir, penomoran faktur `invoiceNumber.ts`, logika potong/transfer stok Jogja-Lombok, dan validasi input endpoint `api/` belum punya unit test.

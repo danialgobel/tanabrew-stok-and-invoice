@@ -1,15 +1,17 @@
 import type { User } from "firebase/auth";
 
-export type TanabrewNotificationType = 
-  | "CREATE_INVOICE" 
-  | "PRINT_INVOICE" 
-  | "UPDATE_PAYMENT_STATUS" 
-  | "TEST_NOTIFICATION" 
+export type TanabrewNotificationType =
+  | "CREATE_INVOICE"
+  | "PRINT_INVOICE"
+  | "UPDATE_PAYMENT_STATUS"
+  | "TEST_NOTIFICATION"
   | "OWNER_ANNOUNCEMENT"
   | "TEAM_CHAT_MESSAGE"
-  | "APP_UPDATE";
+  | "APP_UPDATE"
+  | "NEW_USER_PENDING"
+  | "USER_APPROVED";
 
-export type TanabrewNotificationRole = "owner" | "admin" | "staff" | "webdev";
+export type TanabrewNotificationRole = "owner" | "admin" | "staff" | "webdev" | "pending";
 
 export interface TanabrewNotificationPayload {
   type: TanabrewNotificationType;
@@ -22,6 +24,7 @@ export interface TanabrewNotificationPayload {
   title?: string;
   message?: string;
   targetSegment?: string;
+  targetUids?: string[];
 }
 
 export const sendTanabrewNotification = async (
@@ -74,7 +77,7 @@ export const sendTanabrewNotification = async (
       throw new Error(`${statusInfo}. ${errorMessage}${details}`.slice(0, 260));
     }
 
-    return result as unknown as { success: true; messageId: string; recipientCount?: number };
+    return result as unknown as { success: true; messageId?: string; skipped?: boolean; recipientCount?: number };
   } catch (err: any) {
     window.clearTimeout(timeoutId);
     if (err.name === "AbortError") {
@@ -83,4 +86,3 @@ export const sendTanabrewNotification = async (
     throw err;
   }
 };
-

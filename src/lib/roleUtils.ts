@@ -62,6 +62,25 @@ export const canModifyInvoice = (role?: string | null, email?: string | null): b
 };
 
 /**
+ * Memeriksa apakah akun masih menunggu persetujuan Developer
+ */
+export const isPendingRole = (role?: string | null, email?: string | null): boolean => {
+  if (isMasterDeveloper(email)) return false;
+  if (!role) return false;
+  return role.trim().toLowerCase() === "pending";
+};
+
+/**
+ * Memeriksa apakah user memiliki role aktif yang diizinkan masuk ke operasional Tanabrew
+ */
+export const isActiveTeamRole = (role?: string | null, email?: string | null): boolean => {
+  if (isMasterDeveloper(email)) return true;
+  if (!role) return false;
+  const r = role.trim().toLowerCase();
+  return ["webdev", "developer", "dev", "godmode", "owner", "admin", "staff"].includes(r);
+};
+
+/**
  * Format label role untuk badge antarmuka pengguna
  */
 export const getCleanRoleLabel = (role?: string | null, email?: string | null): string => {
@@ -71,5 +90,6 @@ export const getCleanRoleLabel = (role?: string | null, email?: string | null): 
   if (r === "owner") return "Owner";
   if (r === "admin") return "Admin";
   if (r === "staff") return "Staff";
+  if (r === "pending") return "Menunggu ACC";
   return role;
 };

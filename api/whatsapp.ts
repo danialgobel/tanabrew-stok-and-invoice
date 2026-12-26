@@ -85,9 +85,14 @@ const verifyUserAuth = async (req: ApiRequest) => {
   const { getFirestore } = await import("firebase-admin/firestore");
   const userDoc = await getFirestore(app).collection("users").doc(decoded.uid).get();
   const userData = userDoc.data();
-  const role = userData?.role || "staff";
+  const role = String(userData?.role || "").toLowerCase().trim();
+  const cleanEmail = (decoded.email || "").toLowerCase().trim();
+  const isActive =
+    MASTER_DEV_EMAILS.has(cleanEmail) ||
+    decoded.developer === true ||
+    ["owner", "admin", "staff", "webdev", "developer", "dev", "godmode"].includes(role);
 
-  return { uid: decoded.uid, email: decoded.email, role, name: userData?.name || "" };
+  return { uid: decoded.uid, email: decoded.email, role, isActive, name: userData?.name || "" };
 };
 
 const parseBody = (body: unknown) => {
@@ -202,6 +207,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   // =========================================================================
   try {
     const user = await verifyUserAuth(req);
+    if (!user.isActive) {
+      res.status(403).json({ success: false, error: "Akun Anda belum aktif. Menunggu persetujuan Developer." });
+      return;
+    }
 
     // 1. Read saved configuration
     const configDoc = await db.collection("system_settings").doc("whatsapp").get();

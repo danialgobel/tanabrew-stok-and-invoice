@@ -183,7 +183,7 @@ const GodMode = () => {
   const loadUsers = async () => {
     setLoadingUsers(true);
     addLog("Mengambil data akun pengguna dari server...", "info");
-    const roleOrder: Record<string, number> = { owner: 4, webdev: 3, admin: 2, staff: 1 };
+    const roleOrder: Record<string, number> = { pending: 5, webdev: 4, owner: 3, admin: 2, staff: 1 };
     const userMap = new Map<string, any>();
 
     // Tambahkan user aktif terlebih dahulu
@@ -431,11 +431,27 @@ const GodMode = () => {
         throw new Error(lastError || "Gagal memperbarui role di server.");
       }
 
-      setUsersList((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
+      const previousUser = usersList.find((u) => u.id === userId);
+      const wasPending = String(previousUser?.role || "").toLowerCase() === "pending";
+
+      setUsersList((prev) => {
+        const roleOrder: Record<string, number> = { pending: 5, webdev: 4, owner: 3, admin: 2, staff: 1 };
+        return prev
+          .map((u) => (u.id === userId ? { ...u, role: newRole } : u))
+          .sort((a: any, b: any) => (roleOrder[b.role] || 0) - (roleOrder[a.role] || 0));
+      });
+      addLog(
+        wasPending
+          ? `Akun pending '${userName}' disetujui sebagai '${newRole}'.`
+          : `Role '${userName}' berhasil diubah ke '${newRole}'.`,
+        "success",
       );
-      addLog(`Role '${userName}' berhasil diubah ke '${newRole}'.`, "success");
-      toast({ title: "Berhasil", description: `Role ${userName} diubah ke ${newRole.toUpperCase()}` });
+      toast({
+        title: wasPending ? "Akun Disetujui" : "Berhasil",
+        description: wasPending
+          ? `${userName} kini aktif sebagai ${newRole.toUpperCase()}.`
+          : `Role ${userName} diubah ke ${newRole.toUpperCase()}`,
+      });
     } catch (err: any) {
       addLog(`Gagal mengubah role: ${err.message}`, "error");
       toast({ title: "Error", description: "Gagal memperbarui role: " + err.message, variant: "destructive" });
@@ -1066,7 +1082,7 @@ const GodMode = () => {
             </div>
             <div>
               <h1 className="text-base font-bold text-primary">
-                Developer Center
+                Dev Panel
               </h1>
               <p className="text-xs text-muted-foreground">
                 Pusat Kendali & Pemeliharaan Tanabrew
@@ -1092,6 +1108,10 @@ const GodMode = () => {
           { key: "logs", label: "Console", icon: TerminalIcon },
         ].map((tab) => {
           const active = activeTab === tab.key;
+          const pendingCount =
+            tab.key === "users"
+              ? usersList.filter((u) => String(u.role || "").toLowerCase() === "pending").length
+              : 0;
           return (
             <button
               key={tab.key}
@@ -1101,7 +1121,7 @@ const GodMode = () => {
                   void loadCollectionData(activeCollection);
                 }
               }}
-              className={`flex items-center justify-center gap-1 rounded-lg border py-2.5 px-1 transition-ui ${
+              className={`relative flex items-center justify-center gap-1 rounded-lg border py-2.5 px-1 transition-ui ${
                 active
                   ? "border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-border bg-card text-muted-foreground hover:bg-muted"
@@ -1109,6 +1129,11 @@ const GodMode = () => {
             >
               <tab.icon size={13} />
               <span className="truncate">{tab.label}</span>
+              {pendingCount > 0 && (
+                <span className="ml-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-white">
+                  {pendingCount}
+                </span>
+              )}
             </button>
           );
         })}
@@ -1140,63 +1165,120 @@ const GodMode = () => {
             ) : usersList.length === 0 ? (
               <p className="text-center py-6 text-xs text-muted-foreground">Belum ada data user.</p>
             ) : (
-              usersList.map((user) => (
-                <div key={user.id} className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+              usersList.map((user) => {
+                const isPendingUser = String(user.role || "").toLowerCase() === "pending";
+                return (
+                <div
+                  key={user.id}
+                  className={`rounded-xl border p-3 space-y-2 ${
+                    isPendingUser
+                      ? "border-amber-500/45 bg-amber-500/5"
+                      : "border-border bg-muted/30"
+                  }`}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-foreground truncate">{user.name || "Tanpa Nama"}</p>
                       <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
                     </div>
-                    <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase bg-primary/10 text-primary">
-                      {user.role || "staff"}
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        isPendingUser
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                          : "bg-primary/10 text-primary"
+                      }`}
+                    >
+                      {isPendingUser ? "Menunggu ACC" : user.role || "staff"}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      <span className="text-[10px] text-muted-foreground">Ubah Role:</span>
-                      {(["staff", "admin", "owner", "webdev"] as const).map((r) => (
+                  {isPendingUser ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/20">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <button
-                          key={r}
-                          onClick={() => handleChangeRole(user.id, r, user.name)}
-                          disabled={updatingUserRole === user.id || user.role === r}
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase border transition-colors ${
-                            user.role === r
-                              ? "bg-primary text-primary-foreground border-primary"
-                              : "bg-background text-muted-foreground border-border hover:bg-muted"
-                          }`}
+                          type="button"
+                          onClick={() => handleChangeRole(user.id, "staff", user.name || user.email)}
+                          disabled={updatingUserRole === user.id}
+                          className="rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                         >
-                          {r}
+                          {updatingUserRole === user.id ? "Memproses..." : "Approve Staff"}
                         </button>
-                      ))}
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => handleChangeRole(user.id, "admin", user.name || user.email)}
+                          disabled={updatingUserRole === user.id}
+                          className="rounded-lg border border-border bg-background px-2 py-1.5 text-[10px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                        >
+                          ACC Admin
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleChangeRole(user.id, "owner", user.name || user.email)}
+                          disabled={updatingUserRole === user.id}
+                          className="rounded-lg border border-border bg-background px-2 py-1.5 text-[10px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                        >
+                          ACC Owner
+                        </button>
+                      </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
-                        onClick={() => handleSwitchAccount(user)}
-                        disabled={switchingAccount === user.id || user.id === currentUser?.uid}
-                        className="inline-flex items-center gap-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-2 py-1 text-[10px] font-bold transition-ui disabled:opacity-40"
-                        title="Beralih dan masuk sebagai akun ini"
-                      >
-                        {switchingAccount === user.id ? (
-                          <Loader2 size={11} className="animate-spin" />
-                        ) : (
-                          <LogIn size={11} />
-                        )}
-                        <span>{user.id === currentUser?.uid ? "Akun Saat Ini" : "Masuk sebagai Akun Ini"}</span>
-                      </button>
-
-                      <button
+                        type="button"
                         onClick={() => setDeleteTarget({ id: user.id, display: user.email || user.name, collection: "users" })}
-                        className="p-1 rounded text-destructive hover:bg-destructive/10 shrink-0"
-                        title="Hapus User"
+                        className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-[11px] font-bold text-destructive hover:bg-destructive/20 shrink-0"
+                        title="Tolak dan hapus akun pendaftar"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={12} />
+                        <span>Tolak & Hapus</span>
                       </button>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <span className="text-[10px] text-muted-foreground">Ubah Role:</span>
+                        {(["staff", "admin", "owner", "webdev"] as const).map((r) => (
+                          <button
+                            key={r}
+                            onClick={() => handleChangeRole(user.id, r, user.name)}
+                            disabled={updatingUserRole === user.id || user.role === r}
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase border transition-colors ${
+                              user.role === r
+                                ? "bg-primary text-primary-foreground border-primary"
+                                : "bg-background text-muted-foreground border-border hover:bg-muted"
+                            }`}
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => handleSwitchAccount(user)}
+                          disabled={switchingAccount === user.id || user.id === currentUser?.uid}
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-2 py-1 text-[10px] font-bold transition-ui disabled:opacity-40"
+                          title="Beralih dan masuk sebagai akun ini"
+                        >
+                          {switchingAccount === user.id ? (
+                            <Loader2 size={11} className="animate-spin" />
+                          ) : (
+                            <LogIn size={11} />
+                          )}
+                          <span>{user.id === currentUser?.uid ? "Akun Saat Ini" : "Masuk sebagai Akun Ini"}</span>
+                        </button>
+
+                        <button
+                          onClick={() => setDeleteTarget({ id: user.id, display: user.email || user.name, collection: "users" })}
+                          className="p-1 rounded text-destructive hover:bg-destructive/10 shrink-0"
+                          title="Hapus User"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

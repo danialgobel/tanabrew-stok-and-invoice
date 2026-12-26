@@ -15,9 +15,10 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { isOwnerRole } from "@/lib/roleUtils";
+import { isMasterDeveloper, isOwnerRole } from "@/lib/roleUtils";
+import { sendTanabrewNotification } from "@/lib/notificationSender";
 
-export type UserRole = "owner" | "admin" | "staff" | "webdev";
+export type UserRole = "owner" | "admin" | "staff" | "webdev" | "pending";
 
 export interface UserProfile {
   uid: string;
@@ -154,8 +155,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const register = async (name: string, email: string, password: string, _accessCode?: string) => {
-    // Seluruh pendaftar mandiri selalu berstatus 'staff'. Kenaikan role hanya melalui panel Developer/Owner.
-    const role: UserRole = "staff";
     const cleanName = name.trim();
     const cleanEmail = email.trim();
 
@@ -165,6 +164,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
     const userEmail = credential.user.email || cleanEmail;
+    // Seluruh pendaftar mandiri selalu masuk status 'pending' sampai disetujui Developer.
+    const role: UserRole = "pending";
     const profileData = {
       name: cleanName,
       email: userEmail,
@@ -175,6 +176,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await setDoc(doc(db, "users", credential.user.uid), profileData);
     setCurrentUser(credential.user);
     setUserProfile({ uid: credential.user.uid, ...profileData });
+
+    if (role === "pending") {
+      // Kirim notifikasi push khusus ke Developer agar akun baru segera ditinjau
+      void sendTanabrewNotification(
+        {
+          type: "NEW_USER_PENDING",
+          actorName: cleanName,
+          actorRole: "pending",
+          title: "Tanabrew - Pendaftar Akun Baru",
+          message: `${cleanName} (${userEmail}) menunggu persetujuan Developer.`,
+        },
+        credential.user,
+      ).catch((err) => {
+        console.warn("Gagal mengirim notifikasi pendaftar baru ke Developer", err);
+      });
+    }
   };
 
   const updateUserProfile = async (data: Partial<UserProfile>) => {

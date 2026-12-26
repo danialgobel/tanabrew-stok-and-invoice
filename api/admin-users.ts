@@ -281,8 +281,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     if (action === "delete_user") {
       try {
+        // Hapus akun dari Firebase Auth terlebih dahulu (abaikan jika sudah tidak ada di Auth)
+        try {
+          const auth = await getAdminAuth();
+          await auth.deleteUser(userId);
+        } catch (authDelErr: any) {
+          if (authDelErr?.code !== "auth/user-not-found") {
+            console.warn("[admin-users] Gagal hapus Firebase Auth user:", authDelErr?.message);
+          }
+        }
         await db.collection("users").doc(userId).delete();
-        return res.status(200).json({ success: true, message: "User berhasil dihapus." });
+        return res.status(200).json({ success: true, message: "Akun berhasil dihapus dari Auth & Firestore." });
       } catch (err: any) {
         return res.status(500).json({ success: false, error: err.message });
       }

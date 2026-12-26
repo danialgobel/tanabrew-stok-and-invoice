@@ -4,6 +4,8 @@ import {
   isDeveloperRole,
   isOwnerRole,
   isAdminRole,
+  isPendingRole,
+  isActiveTeamRole,
   canPrintDocument,
   canModifyInvoice,
   getCleanRoleLabel,
@@ -64,12 +66,30 @@ describe("roleUtils - Tanabrew Supreme Access", () => {
     expect(canModifyInvoice("staff")).toBe(false);
   });
 
+  it("handles pending and active team role checks safely", () => {
+    expect(isPendingRole("pending")).toBe(true);
+    expect(isPendingRole("PENDING")).toBe(true);
+    expect(isPendingRole("pending", "danialgobel26@gmail.com")).toBe(false);
+    expect(isPendingRole("staff")).toBe(false);
+
+    expect(isActiveTeamRole("pending")).toBe(false);
+    expect(isActiveTeamRole("")).toBe(false);
+    expect(isActiveTeamRole(null)).toBe(false);
+    expect(isActiveTeamRole("staff")).toBe(true);
+    expect(isActiveTeamRole("admin")).toBe(true);
+    expect(isActiveTeamRole("owner")).toBe(true);
+    expect(isActiveTeamRole("webdev")).toBe(true);
+    expect(isActiveTeamRole("pending", "danialgobel26@gmail.com")).toBe(true);
+    expect(isActiveTeamRole(null, "tanabrewofficial@gmail.com")).toBe(true);
+  });
+
   it("provides clean role labels", () => {
     expect(getCleanRoleLabel("webdev")).toBe("Developer");
     expect(getCleanRoleLabel("developer")).toBe("Developer");
     expect(getCleanRoleLabel("owner")).toBe("Owner");
     expect(getCleanRoleLabel("admin")).toBe("Admin");
     expect(getCleanRoleLabel("staff")).toBe("Staff");
+    expect(getCleanRoleLabel("pending")).toBe("Menunggu ACC");
     expect(getCleanRoleLabel("staff", "danialgobel26@gmail.com")).toBe("Developer");
   });
 });

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -17,6 +17,7 @@ import WebOrderLiveNotifier from "@/components/WebOrderLiveNotifier";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { initTheme } from "@/lib/themeUtils";
+import { isActiveTeamRole } from "@/lib/roleUtils";
 import { Analytics } from "@vercel/analytics/react";
 
 const Beranda = lazy(() => import("@/pages/Beranda"));
@@ -61,7 +62,8 @@ const AppRoutes = () => {
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
   const isPublicMenu = location.pathname === "/pricelist" || location.pathname === "/menu";
   const isContentPlanner = location.pathname === "/content-planner";
-  const showNav = Boolean(currentUser) && !loading && !isAuthPage && !isPublicMenu && !isContentPlanner;
+  const isActiveAccount = Boolean(currentUser) && isActiveTeamRole(userProfile?.role, currentUser?.email);
+  const showNav = isActiveAccount && !loading && !isAuthPage && !isPublicMenu && !isContentPlanner;
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return typeof window !== "undefined" && localStorage.getItem("tanabrew_sidebar_collapsed") === "true";
   });
@@ -100,7 +102,7 @@ const AppRoutes = () => {
   useEffect(() => {
     if (loading) return;
 
-    if (currentUser && userProfile) {
+    if (currentUser && userProfile && isActiveTeamRole(userProfile.role, currentUser.email)) {
       previousOneSignalUid.current = currentUser.uid;
       void syncOneSignalUserIdentity({
         uid: currentUser.uid,
@@ -155,17 +157,18 @@ const AppRoutes = () => {
               <Route path="/tools" element={<ProtectedPage><Tools /></ProtectedPage>} />
               <Route path="/content-planner" element={<ProtectedPage><ContentPlanner /></ProtectedPage>} />
               <Route path="/akun" element={<ProtectedPage><Akun /></ProtectedPage>} />
-              <Route path="/god-mode" element={<ProtectedPage><GodMode /></ProtectedPage>} />
+              <Route path="/dev" element={<ProtectedPage><GodMode /></ProtectedPage>} />
+              <Route path="/god-mode" element={<Navigate to="/dev" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </div>
       </div>
       {showNav && <BottomNav />}
-      {!isPublicMenu && <PWAInstallPrompt />}
-      {!isPublicMenu && <AppUpdateAnnouncementModal />}
-      {!isPublicMenu && <AutoUpdateBanner />}
-      {!isPublicMenu && <WebOrderLiveNotifier />}
+      {!isPublicMenu && isActiveAccount && <PWAInstallPrompt />}
+      {!isPublicMenu && isActiveAccount && <AppUpdateAnnouncementModal />}
+      {!isPublicMenu && isActiveAccount && <AutoUpdateBanner />}
+      {!isPublicMenu && isActiveAccount && <WebOrderLiveNotifier />}
       {/* Global Price List Modal: triggered by 5-tap logo on any page/device */}
       {showPriceListModal && (
         <Suspense fallback={null}>

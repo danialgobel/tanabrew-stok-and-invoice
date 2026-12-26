@@ -7,8 +7,10 @@ type InvoiceNotificationType =
   | "TEST_NOTIFICATION" 
   | "OWNER_ANNOUNCEMENT"
   | "TEAM_CHAT_MESSAGE"
-  | "APP_UPDATE";
-type InvoiceNotificationRole = "owner" | "admin" | "staff" | "webdev";
+  | "APP_UPDATE"
+  | "NEW_USER_PENDING"
+  | "USER_APPROVED";
+type InvoiceNotificationRole = "owner" | "admin" | "staff" | "webdev" | "pending";
 
 type ApiRequest = {
   method?: string;
@@ -33,6 +35,7 @@ type InvoiceNotificationPayload = {
   actorRole: InvoiceNotificationRole;
   title?: string;
   message?: string;
+  targetUids?: string[];
 };
 
 type FirebaseServiceAccountJson = {
@@ -56,6 +59,8 @@ const allowedTypes: InvoiceNotificationType[] = [
   "OWNER_ANNOUNCEMENT",
   "TEAM_CHAT_MESSAGE",
   "APP_UPDATE",
+  "NEW_USER_PENDING",
+  "USER_APPROVED",
 ];
 
 const getHeader = (req: ApiRequest, name: string) => {
@@ -89,15 +94,16 @@ const isValidPayload = (payload: Record<string, unknown> | null): payload is Inv
   const isOwnerAnnouncement = type === "OWNER_ANNOUNCEMENT";
   const isTeamChatMessage = type === "TEAM_CHAT_MESSAGE";
   const isAppUpdate = type === "APP_UPDATE";
+  const isUserLifecycle = type === "NEW_USER_PENDING" || type === "USER_APPROVED";
 
   return (
     allowedTypes.includes(type) &&
-    (isTestNotification || isOwnerAnnouncement || isTeamChatMessage || isAppUpdate || (typeof payload.invoiceId === "string" && payload.invoiceId.trim().length > 0)) &&
-    (isOwnerAnnouncement || isTestNotification || isTeamChatMessage || isAppUpdate || (typeof payload.invoiceNumber === "string" && payload.invoiceNumber.trim().length > 0)) &&
-    (isOwnerAnnouncement || isTestNotification || isTeamChatMessage || isAppUpdate || typeof payload.customer === "string") &&
+    (isTestNotification || isOwnerAnnouncement || isTeamChatMessage || isAppUpdate || isUserLifecycle || (typeof payload.invoiceId === "string" && payload.invoiceId.trim().length > 0)) &&
+    (isOwnerAnnouncement || isTestNotification || isTeamChatMessage || isAppUpdate || isUserLifecycle || (typeof payload.invoiceNumber === "string" && payload.invoiceNumber.trim().length > 0)) &&
+    (isOwnerAnnouncement || isTestNotification || isTeamChatMessage || isAppUpdate || isUserLifecycle || typeof payload.customer === "string") &&
     typeof payload.actorName === "string" &&
     payload.actorName.trim().length > 0 &&
-    (actorRole === "owner" || actorRole === "admin" || actorRole === "staff" || actorRole === "webdev") &&
+    (actorRole === "owner" || actorRole === "admin" || actorRole === "staff" || actorRole === "webdev" || (type === "NEW_USER_PENDING" && actorRole === "pending")) &&
     Number.isFinite(total) &&
     total >= 0
   );
@@ -142,6 +148,20 @@ const buildNotificationContent = (payload: InvoiceNotificationPayload) => {
     return {
       title: payload.title || `Tanabrew - Pembaruan Aplikasi ${payload.invoiceNumber || ""}`.trim(),
       message: payload.message || "Versi terbaru Tanabrew telah dirilis. Buka aplikasi untuk melihat fitur dan pembaruan terbaru!",
+    };
+  }
+
+  if (payload.type === "NEW_USER_PENDING") {
+    return {
+      title: "Tanabrew - Pendaftar Akun Baru",
+      message: payload.message || `${payload.actorName} menunggu persetujuan Developer.`,
+    };
+  }
+
+  if (payload.type === "USER_APPROVED") {
+    return {
+      title: payload.title || "Tanabrew - Akun Disetujui",
+      message: payload.message || "Akun Tanabrew Anda sudah aktif. Silakan buka aplikasi.",
     };
   }
 
@@ -310,6 +330,45 @@ const verifyFirebaseToken = async (authorization: string) => {
   };
 };
 
+const MASTER_DEV_EMAILS = [
+  "danialgobel26@gmail.com",
+  "tanabrewofficial@gmail.com",
+];
+
+const loadDeveloperRecipientUids = async () => {
+  const db = await getAdminDb();
+  const [roleSnap, emailSnaps] = await Promise.all([
+    db.collection("users").where("role", "in", ["webdev", "developer", "dev", "godmode"]).get(),
+    Promise.all(
+      MASTER_DEV_EMAILS.map((email) => db.collection("users").where("email", "==", email).get()),
+    ),
+  ]);
+
+  const uids = new Set<string>();
+  roleSnap.docs.forEach((docSnap) => {
+    if (docSnap.id) uids.add(docSnap.id);
+  });
+  emailSnaps.forEach((snap) => {
+    snap.docs.forEach((docSnap) => {
+      if (docSnap.id) uids.add(docSnap.id);
+    });
+  });
+
+  if (uids.size === 0) {
+    const auth = await getAdminAuth();
+    for (const email of MASTER_DEV_EMAILS) {
+      try {
+        const userRecord = await auth.getUserByEmail(email);
+        if (userRecord.uid) uids.add(userRecord.uid);
+      } catch {
+        // Abaikan jika email tidak terdaftar di Auth
+      }
+    }
+  }
+
+  return Array.from(uids);
+};
+
 const loadNotificationRecipientUids = async (roles: InvoiceNotificationRole[] = ["owner", "admin", "staff", "webdev"]) => {
   const db = await getAdminDb();
   const snapshots = await Promise.all(
@@ -400,50 +459,89 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
+  let verifiedRequesterUid = "";
+  let verifiedRequesterEmail = "";
+  let verifiedRequesterName = "";
+
   try {
     const requester = await verifyFirebaseToken(authorization);
-    const requesterUid = requester.uid;
-    console.info("[Tanabrew Notification] requester verified", { hasUid: Boolean(requesterUid) });
+    verifiedRequesterUid = requester.uid;
+    verifiedRequesterEmail = requester.email;
+    console.info("[Tanabrew Notification] requester verified", { hasUid: Boolean(verifiedRequesterUid) });
+
+    const db = await getAdminDb();
+    const userDoc = await db.collection("users").doc(verifiedRequesterUid).get();
+    const userData = userDoc.exists ? userDoc.data() : null;
+    const role = String(userData?.role || "").toLowerCase().trim();
+    verifiedRequesterName = String(userData?.name || body.actorName || "Pengguna Baru").trim();
+    const isMasterDev =
+      requester.isDeveloperClaim ||
+      MASTER_DEV_EMAILS.includes(requester.email);
+    const isOwnerOrDev = isMasterDev || ["owner", "webdev", "developer", "dev", "godmode"].includes(role);
+    const isAdminOrAbove = isOwnerOrDev || role === "admin";
+    const isActiveTeam = isAdminOrAbove || role === "staff";
+
+    if (body.type === "NEW_USER_PENDING") {
+      if (!userDoc.exists || role !== "pending") {
+        return res.status(403).json({
+          success: false,
+          error: "NOT_PENDING_USER",
+          message: "Notifikasi pendaftar hanya berlaku untuk akun berstatus pending.",
+        });
+      }
+
+      // Anti-spam: maksimal 1x notifikasi per 24 jam untuk UID pending yang sama
+      const lastNotifiedRaw = userData?.pending_notified_at;
+      let lastNotifiedMs = 0;
+      if (lastNotifiedRaw) {
+        if (typeof lastNotifiedRaw === "number") {
+          lastNotifiedMs = lastNotifiedRaw;
+        } else if (typeof lastNotifiedRaw?.toMillis === "function") {
+          lastNotifiedMs = lastNotifiedRaw.toMillis();
+        }
+      }
+      if (lastNotifiedMs > 0 && Date.now() - lastNotifiedMs < 24 * 60 * 60 * 1000) {
+        return res.status(200).json({
+          success: true,
+          skipped: true,
+          message: "Notifikasi pendaftaran untuk akun ini sudah dikirim.",
+        });
+      }
+
+      await db.collection("users").doc(verifiedRequesterUid).set(
+        { pending_notified_at: Date.now() },
+        { merge: true },
+      );
+    } else if (!isActiveTeam) {
+      return res.status(403).json({
+        success: false,
+        error: "ACCOUNT_PENDING",
+        message: "Akun Anda belum aktif. Menunggu persetujuan Developer.",
+      });
+    }
 
     if (
-      body.type === "OWNER_ANNOUNCEMENT" ||
-      body.type === "APP_UPDATE" ||
-      body.type === "TEST_NOTIFICATION"
+      (body.type === "OWNER_ANNOUNCEMENT" || body.type === "APP_UPDATE" || body.type === "USER_APPROVED") &&
+      !isOwnerOrDev
     ) {
-      const db = await getAdminDb();
-      const userDoc = await db.collection("users").doc(requesterUid).get();
-      const userData = userDoc.exists ? userDoc.data() : null;
-      const role = String(userData?.role || "").toLowerCase().trim();
-      const isMasterDev =
-        requester.isDeveloperClaim ||
-        requester.email === "danialgobel26@gmail.com" ||
-        requester.email === "tanabrewofficial@gmail.com";
-      const isOwnerOrDev = isMasterDev || ["owner", "webdev", "developer", "dev", "godmode"].includes(role);
-      const isAdminOrAbove = isOwnerOrDev || role === "admin";
+      console.warn("[Tanabrew Notification] unauthorized broadcast attempt", {
+        type: body.type,
+        uid: verifiedRequesterUid,
+        role,
+      });
+      return res.status(403).json({
+        success: false,
+        error: "UNAUTHORIZED_BROADCAST",
+        message: "Hanya Developer atau Owner yang dapat mengirim notifikasi ini.",
+      });
+    }
 
-      if (
-        (body.type === "OWNER_ANNOUNCEMENT" || body.type === "APP_UPDATE") &&
-        !isOwnerOrDev
-      ) {
-        console.warn("[Tanabrew Notification] unauthorized broadcast attempt", {
-          type: body.type,
-          uid: requesterUid,
-          role,
-        });
-        return res.status(403).json({
-          success: false,
-          error: "UNAUTHORIZED_BROADCAST",
-          message: "Hanya Owner atau Developer yang dapat mengirim siaran ini.",
-        });
-      }
-
-      if (body.type === "TEST_NOTIFICATION" && !isAdminOrAbove) {
-        return res.status(403).json({
-          success: false,
-          error: "UNAUTHORIZED_TEST_NOTIFICATION",
-          message: "Hanya Admin, Owner, atau Developer yang dapat mengirim uji notifikasi.",
-        });
-      }
+    if (body.type === "TEST_NOTIFICATION" && !isAdminOrAbove) {
+      return res.status(403).json({
+        success: false,
+        error: "UNAUTHORIZED_TEST_NOTIFICATION",
+        message: "Hanya Admin, Owner, atau Developer yang dapat mengirim uji notifikasi.",
+      });
     }
   } catch (error) {
     console.warn("[Tanabrew Notification] token verification failed", { details: getSafeErrorMessage(error) });
@@ -455,41 +553,72 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   let recipientUids: string[] = [];
-  try {
-    const recipientData = await loadNotificationRecipientUids();
-    recipientUids = recipientData.recipientUids;
-    console.info("[Tanabrew Notification] users query status", { success: true });
-    console.info("[Tanabrew Notification] recipient roles loaded", recipientData.roleCounts);
-    console.info("[Tanabrew Notification] recipient count", {
-      count: recipientUids.length,
-      sampleRecipientMasked: recipientData.sampleRecipientMasked,
-    });
-  } catch (error) {
-    console.error("[Tanabrew Notification] users query status", { success: false, details: getSafeErrorMessage(error) });
-    return res.status(502).json({
-      success: false,
-      error: "RECIPIENTS_LOAD_FAILED",
-      message: "Gagal memuat target user notifikasi.",
-      details: getSafeErrorMessage(error),
-    });
+  if (body.type === "NEW_USER_PENDING") {
+    try {
+      recipientUids = await loadDeveloperRecipientUids();
+    } catch (error) {
+      console.error("[Tanabrew Notification] developer recipients load failed", { details: getSafeErrorMessage(error) });
+      return res.status(502).json({
+        success: false,
+        error: "RECIPIENTS_LOAD_FAILED",
+        message: "Gagal memuat target Developer untuk notifikasi pendaftar baru.",
+      });
+    }
+  } else if (body.type === "USER_APPROVED") {
+    recipientUids = Array.isArray(body.targetUids)
+      ? body.targetUids.map((id) => String(id || "").trim()).filter(Boolean).slice(0, 20)
+      : [];
+  } else {
+    try {
+      const recipientData = await loadNotificationRecipientUids();
+      recipientUids = recipientData.recipientUids;
+      console.info("[Tanabrew Notification] users query status", { success: true });
+      console.info("[Tanabrew Notification] recipient roles loaded", recipientData.roleCounts);
+      console.info("[Tanabrew Notification] recipient count", {
+        count: recipientUids.length,
+        sampleRecipientMasked: recipientData.sampleRecipientMasked,
+      });
+    } catch (error) {
+      console.error("[Tanabrew Notification] users query status", { success: false, details: getSafeErrorMessage(error) });
+      return res.status(502).json({
+        success: false,
+        error: "RECIPIENTS_LOAD_FAILED",
+        message: "Gagal memuat target user notifikasi.",
+        details: getSafeErrorMessage(error),
+      });
+    }
   }
 
   const isBroadcast = body.type === "OWNER_ANNOUNCEMENT" || body.type === "TEST_NOTIFICATION" || body.type === "TEAM_CHAT_MESSAGE" || body.type === "APP_UPDATE";
   if (!isBroadcast && recipientUids.length === 0) {
-    return res.status(404).json({
-      success: false,
-      error: "NO_NOTIFICATION_RECIPIENTS",
-      message: "Tidak ada user yang bisa dikirimi notifikasi.",
+    return res.status(200).json({
+      success: true,
+      skipped: true,
+      message: "Tidak ada penerima notifikasi aktif yang ditemukan.",
     });
   }
 
-  const { title, message } = buildNotificationContent(body);
+  const normalizedBody: InvoiceNotificationPayload =
+    body.type === "NEW_USER_PENDING"
+      ? {
+          ...body,
+          actorName: verifiedRequesterName,
+          message: `${verifiedRequesterName} (${verifiedRequesterEmail || "-"}) menunggu persetujuan Developer.`,
+        }
+      : body;
+
+  const { title, message } = buildNotificationContent(normalizedBody);
   const origin = getRequestOrigin(req);
-  const targetUrl = body.type === "TEAM_CHAT_MESSAGE"
-    ? (origin ? `${origin}/obrolan` : "/obrolan")
-    : body.type === "APP_UPDATE"
-      ? (origin ? `${origin}/akun` : "/akun")
-      : (origin ? `${origin}/riwayat` : "/riwayat");
+  const targetUrl =
+    body.type === "NEW_USER_PENDING"
+      ? (origin ? `${origin}/dev?tab=users` : "/dev?tab=users")
+      : body.type === "USER_APPROVED"
+        ? (origin ? `${origin}/` : "/")
+        : body.type === "TEAM_CHAT_MESSAGE"
+          ? (origin ? `${origin}/obrolan` : "/obrolan")
+          : body.type === "APP_UPDATE"
+            ? (origin ? `${origin}/akun` : "/akun")
+            : (origin ? `${origin}/riwayat` : "/riwayat");
 
   const avatarUrl = origin
     ? `${origin}/api/user-avatar?name=${encodeURIComponent(body.actorName)}`

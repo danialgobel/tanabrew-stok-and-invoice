@@ -766,25 +766,25 @@ const Akun = () => {
         </div>
       </div>
 
-      {/* 5. SHORTCUT KHUSUS DEVELOPER CENTER */}
+      {/* 5. SHORTCUT KHUSUS DEV PANEL */}
       {isDeveloperRole(userProfile?.role, currentUser?.email) && (
         <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Terminal size={16} className="text-primary" />
-              <p className="text-xs font-bold text-foreground">Developer Center (Dev Tools)</p>
+              <p className="text-xs font-bold text-foreground">Dev Panel</p>
             </div>
             <button
               onClick={() => {
                 triggerHaptic(15);
-                navigate("/god-mode");
+                navigate("/dev");
               }}
               className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
             >
               Buka Panel <ChevronRight size={13} />
             </button>
           </div>
-          <p className="text-[11px] text-muted-foreground">Kendali database tingkat lanjut, auto-fix stok, dan audit riwayat.</p>
+          <p className="text-[11px] text-muted-foreground">Kendali akun, database tingkat lanjut, backup, dan audit riwayat.</p>
         </div>
       )}
 

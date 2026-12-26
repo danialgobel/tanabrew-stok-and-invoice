@@ -68,6 +68,21 @@ const getFirebaseAdminApp = async (): Promise<App> => {
   return firebaseAdminAppPromise;
 };
 
+const MASTER_DEV_EMAILS = new Set([
+  "danialgobel26@gmail.com",
+  "tanabrewofficial@gmail.com",
+]);
+
+const ACTIVE_TEAM_ROLES = new Set([
+  "webdev",
+  "developer",
+  "dev",
+  "godmode",
+  "owner",
+  "admin",
+  "staff",
+]);
+
 const verifyUserAuth = async (req: ApiRequest) => {
   const authHeader = getHeader(req, "authorization");
   if (!authHeader?.startsWith("Bearer ")) {
@@ -82,9 +97,14 @@ const verifyUserAuth = async (req: ApiRequest) => {
   const { getFirestore } = await import("firebase-admin/firestore");
   const userDoc = await getFirestore(app).collection("users").doc(decoded.uid).get();
   const userData = userDoc.data();
-  const role = userData?.role || "staff";
+  const role = String(userData?.role || "").toLowerCase().trim();
+  const cleanEmail = (decoded.email || "").toLowerCase().trim();
+  const isActive =
+    MASTER_DEV_EMAILS.has(cleanEmail) ||
+    decoded.developer === true ||
+    ACTIVE_TEAM_ROLES.has(role);
 
-  return { uid: decoded.uid, email: decoded.email, role, name: userData?.name || "" };
+  return { uid: decoded.uid, email: decoded.email, role, isActive, name: userData?.name || "" };
 };
 
 const parseBody = (body: unknown) => {
@@ -147,10 +167,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     const user = await verifyUserAuth(req);
 
-    if (false && user.role !== "owner") {
+    if (!user.isActive) {
       res.status(403).json({
         success: false,
-        error: "Hanya Owner/Admin/Developer yang dapat mengirim invoice ke WhatsApp.",
+        error: "Akun Anda belum aktif. Menunggu persetujuan Developer.",
       });
       return;
     }

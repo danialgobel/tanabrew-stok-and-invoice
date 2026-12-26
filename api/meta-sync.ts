@@ -126,15 +126,32 @@ const getAdminApp = async (): Promise<App> => {
   return adminAppPromise;
 };
 
+const ACTIVE_TEAM_ROLES = new Set([
+  "webdev",
+  "developer",
+  "dev",
+  "godmode",
+  "owner",
+  "admin",
+  "staff",
+]);
+
 const verifyBearerToken = async (req: ApiRequest): Promise<boolean> => {
   const authHeader = req.headers?.authorization || req.headers?.Authorization;
   const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader || "";
   const token = raw.replace(/^Bearer\s+/i, "").trim();
   if (!token) return false;
   try {
+    const app = await getAdminApp();
     const { getAuth } = await import("firebase-admin/auth");
-    const decoded = await getAuth(await getAdminApp()).verifyIdToken(token);
-    return Boolean(decoded?.uid);
+    const decoded = await getAuth(app).verifyIdToken(token);
+    if (!decoded?.uid) return false;
+    const email = (decoded.email || "").toLowerCase().trim();
+    if (MASTER_DEV_EMAILS.has(email) || decoded.developer === true) return true;
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const userDoc = await getFirestore(app).collection("users").doc(decoded.uid).get();
+    const role = String(userDoc.data()?.role || "").toLowerCase().trim();
+    return ACTIVE_TEAM_ROLES.has(role);
   } catch {
     return false;
   }
