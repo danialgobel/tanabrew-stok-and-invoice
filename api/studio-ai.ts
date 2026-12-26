@@ -84,6 +84,65 @@ const PLATFORM_LABEL: Record<string, string> = {
   facebook: "Facebook",
 };
 
+const PLATFORM_FORMATS_LIST: Record<string, string[]> = {
+  instagram: ["Reels", "Carousel", "Feed Foto", "Story", "Live"],
+  tiktok: ["Video Pendek", "Slide Foto", "Live", "Duet / Stitch"],
+  threads: ["Utas Teks", "Foto + Teks", "Video + Teks", "Polling"],
+  facebook: ["Post Foto", "Reels", "Video", "Album", "Live"],
+};
+
+const TANABREW_VOICE_RULES = [
+  "Gaya suara Tanabrew: roastery kopi spesialti Jogja & Lombok yang ngobrol santai, spesifik soal proses/rasa/keseharian bar & sangrai, bukan bahasa brosur korporat.",
+  "DILARANG pakai klise AI: 'Pernahkah kamu', 'Tahukah kamu', 'Di balik secangkir', 'Yuk, simak', 'Bukan sekadar', 'Hadirkan pengalaman', 'Temukan sensasi', 'Jangan lewatkan', 'luar biasa', 'sempurna'.",
+  "DILARANG pakai karakter em dash dan hindari deretan emoji berlebihan.",
+].join("\n");
+
+const buildBrandContextBlock = (raw: any): string => {
+  if (!raw || typeof raw !== "object") return "";
+  const lines: string[] = [];
+
+  if (Array.isArray(raw.topPosts) && raw.topPosts.length > 0) {
+    const tops = raw.topPosts
+      .slice(0, 3)
+      .map((p: any, idx: number) => {
+        const fmt = String(p?.format || "").trim();
+        const txt = String(p?.snippet || p?.title || "").replace(/\s+/g, " ").trim().slice(0, 110);
+        const views = safeNumber(p?.views);
+        const likes = safeNumber(p?.likes);
+        return `${idx + 1}. [${fmt || "Post"}] "${txt}" (${views} views, ${likes} likes)`;
+      })
+      .filter(Boolean);
+    if (tops.length > 0) {
+      lines.push(
+        "Contoh postingan asli akun ini yang paling ramai (tiru ritme & gaya bahasanya, jangan salin mentah):",
+        ...tops
+      );
+    }
+  }
+
+  if (Array.isArray(raw.recentTitles) && raw.recentTitles.length > 0) {
+    const titles = raw.recentTitles
+      .slice(0, 8)
+      .map((t: any) => String(t || "").trim().slice(0, 60))
+      .filter(Boolean);
+    if (titles.length > 0) {
+      lines.push(`Ide/konten terbaru (jangan diulang): ${titles.join(" | ")}`);
+    }
+  }
+
+  if (Array.isArray(raw.activeCampaigns) && raw.activeCampaigns.length > 0) {
+    const camps = raw.activeCampaigns
+      .slice(0, 3)
+      .map((c: any) => String(c || "").trim().slice(0, 50))
+      .filter(Boolean);
+    if (camps.length > 0) {
+      lines.push(`Kampanye sedang berjalan: ${camps.join(", ")}`);
+    }
+  }
+
+  return lines.join("\n");
+};
+
 const extractTextFromInteraction = (payload: any): string => {
   if (typeof payload?.output_text === "string" && payload.output_text.trim()) {
     return payload.output_text;
@@ -249,21 +308,40 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const platformKey = String(body.platform || "instagram").toLowerCase();
   const platformLabel = PLATFORM_LABEL[platformKey] || "Instagram";
+  const allowedFormats = PLATFORM_FORMATS_LIST[platformKey] || PLATFORM_FORMATS_LIST.instagram;
+  const brandContextBlock = buildBrandContextBlock(body.brandContext);
+  const platformToneHint =
+    platformKey === "threads"
+      ? "Khusus Threads: tulis seperti obrolan pendek manusia asli yang memancing balasan, TANPA hashtag (0 hashtag)."
+      : `Khusus ${platformLabel}: pakai maksimal 3-5 hashtag paling relevan saja.`;
 
   try {
     if (action === "generate-idea") {
       const topic = String(body.topic || "").trim();
-      const tone = String(body.tone || "santai & natural").trim();
+      const tone = String(body.tone || "santai dan natural").trim();
       if (!topic) {
         return res.status(400).json({ error: "Topik ide wajib diisi." });
       }
 
       const prompt = [
-        `Kamu adalah content strategist untuk Tanabrew, roastery kopi spesialti Indonesia (Jogja & Lombok).`,
+        `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
+        TANABREW_VOICE_RULES,
+        platformToneHint,
+        brandContextBlock,
         `Buat 3 ide konten ${platformLabel} berdasarkan topik: "${topic}".`,
-        `Gaya bahasa: ${tone}, Bahasa Indonesia natural, jangan pakai karakter em dash (—).`,
-        `Setiap ide wajib punya: tag (salah satu: EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI), title (judul singkat & jelas), caption (caption siap posting lengkap hashtag secukupnya).`,
-      ].join("\n");
+        `Gaya bahasa: ${tone}, Bahasa Indonesia natural.`,
+        `Daftar format resmi ${platformLabel}: ${allowedFormats.join(", ")}.`,
+        `Aturan format: jika topik menyebut format spesifik (misal reels/carousel/story/slide/utas/polling), fokuskan ke format tersebut. Jika tidak disebut, WAJIB pilih 3 format BERBEDA yang paling cocok dari daftar format resmi di atas.`,
+        `Untuk setiap ide, isi field:`,
+        `- tag: salah satu dari EDUKASI, PROMO, BEHIND THE SCENES, DISKUSI, TESTIMONI`,
+        `- format: wajib persis salah satu dari daftar format resmi ${platformLabel}`,
+        `- whyFormat: 1 kalimat singkat (maks 15 kata) kenapa format ini cocok`,
+        `- executionGuide: panduan eksekusi padat maks 2 kalimat sesuai formatnya (Reels/Video Pendek: hook 3 detik + urutan adegan; Carousel/Slide: poin Slide 1 s/d akhir; Foto: angle visual; Story: 2-3 frame + stiker interaktif; Threads: kalimat pancingan + balasan)`,
+        `- title: judul singkat & tajam`,
+        `- caption: caption siap posting sesuai gaya ${platformLabel}`,
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       const data = await callGemini(apiKey, {
         input: prompt,
@@ -279,10 +357,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
                   type: "object",
                   properties: {
                     tag: { type: "string" },
+                    format: { type: "string" },
+                    whyFormat: { type: "string" },
+                    executionGuide: { type: "string" },
                     title: { type: "string" },
                     caption: { type: "string" },
                   },
-                  required: ["tag", "title", "caption"],
+                  required: ["tag", "format", "whyFormat", "executionGuide", "title", "caption"],
                 },
               },
             },
@@ -296,11 +377,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         ? parsed.ideas
             .filter((x: any) => x?.title)
             .slice(0, 3)
-            .map((x: any) => ({
-              tag: String(x.tag || "IDE").toUpperCase(),
-              title: String(x.title).trim(),
-              caption: String(x.caption || x.title).trim(),
-            }))
+            .map((x: any) => {
+              const rawFmt = String(x.format || "").trim();
+              const matchedFmt =
+                allowedFormats.find((f) => f.toLowerCase() === rawFmt.toLowerCase()) ||
+                allowedFormats[0];
+              return {
+                tag: String(x.tag || "IDE").toUpperCase(),
+                format: matchedFmt,
+                whyFormat: String(x.whyFormat || "").trim(),
+                executionGuide: String(x.executionGuide || "").trim(),
+                title: String(x.title).trim(),
+                caption: String(x.caption || x.title).trim(),
+              };
+            })
         : [];
 
       if (ideas.length === 0) {
@@ -378,15 +468,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (action === "generate-brief") {
       const topic = String(body.topic || "").trim();
       const tone = String(body.tone || "santai dan natural").trim();
+      const format = String(body.format || "").trim();
       if (!topic) {
         return res.status(400).json({ error: "Topik atau judul konten wajib diisi." });
       }
       const prompt = [
-        `Kamu adalah content strategist untuk Tanabrew, roastery kopi spesialti Indonesia.`,
-        `Susun creative brief singkat untuk konten ${platformLabel} berjudul: "${topic}".`,
-        `Gaya bahasa: ${tone}, Bahasa Indonesia natural, jangan pakai karakter em dash.`,
+        `Kamu adalah content strategist in-house untuk Tanabrew, roastery kopi spesialti Indonesia.`,
+        TANABREW_VOICE_RULES,
+        brandContextBlock,
+        `Susun creative brief singkat untuk konten ${platformLabel}${format ? ` berformat ${format}` : ""} berjudul: "${topic}".`,
+        `Gaya bahasa: ${tone}, Bahasa Indonesia natural.`,
+        format
+          ? `Sesuaikan storyline dan visualDirection dengan format ${format} (jika Carousel/Slide: urutkan per slide; jika Reels/Video Pendek: buat hook 3 detik + urutan shot singkat; jika Story: urutkan 2-3 frame + stiker interaktif; jika Foto: fokus angle & komposisi).`
+          : `Buat storyline dan visualDirection yang konkret dan mudah langsung dieksekusi tim kafe/roastery.`,
         `Kembalikan JSON object brief berisi: mainIdea, keyMessage, hook, storyline, visualDirection, callToAction.`,
-      ].join("\n");
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       const data = await callGemini(apiKey, {
         input: prompt,
@@ -417,15 +515,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (action === "generate-caption") {
       const topic = String(body.topic || "").trim();
       const tone = String(body.tone || "santai dan natural").trim();
+      const format = String(body.format || "").trim();
       if (!topic) {
         return res.status(400).json({ error: "Topik konten wajib diisi." });
       }
       const prompt = [
-        `Tulis caption siap tayang untuk ${platformLabel} akun Tanabrew (roastery kopi spesialti Indonesia).`,
+        `Tulis caption siap tayang untuk ${platformLabel}${format ? ` (${format})` : ""} akun Tanabrew (roastery kopi spesialti Indonesia).`,
+        TANABREW_VOICE_RULES,
+        platformToneHint,
+        brandContextBlock,
         `Topik: "${topic}".`,
-        `Gaya bahasa: ${tone}, Bahasa Indonesia natural, jangan pakai karakter em dash.`,
-        `Kembalikan JSON berisi: caption (teks caption utama) dan hashtags (string hashtag dipisah spasi).`,
-      ].join("\n");
+        `Gaya bahasa: ${tone}, Bahasa Indonesia natural seperti ditulis barista/tim internal.`,
+        `Kembalikan JSON berisi: caption (teks caption utama) dan hashtags (${
+          platformKey === "threads"
+            ? "kosongkan string '' karena Threads tidak memakai hashtag"
+            : "3-5 hashtag relevan dipisah spasi"
+        }).`,
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       const data = await callGemini(apiKey, {
         input: prompt,
@@ -448,7 +556,99 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
       return res.status(200).json({
         caption: String(parsed.caption).trim(),
-        hashtags: String(parsed.hashtags || "").trim(),
+        hashtags: platformKey === "threads" ? "" : String(parsed.hashtags || "").trim(),
+      });
+    }
+
+    if (action === "audit-performance") {
+      const rawPosts = Array.isArray(body.posts) ? body.posts : [];
+      if (rawPosts.length === 0) {
+        return res.status(400).json({ error: "Belum ada data postingan untuk diaudit." });
+      }
+
+      const compactLines = rawPosts.slice(0, 24).map((p: any, idx: number) => {
+        const plat = String(p?.platform || "instagram").toLowerCase();
+        const fmt = String(p?.format || "Post").trim();
+        const dt = String(p?.recordedAt || "-").slice(0, 10);
+        const title = String(p?.title || "").replace(/\s+/g, " ").trim().slice(0, 70);
+        return `${idx + 1}. [${plat}/${fmt}] (${dt}) views=${safeNumber(p?.views)}, likes=${safeNumber(p?.likes)}, comments=${safeNumber(p?.comments)}, shares=${safeNumber(p?.shares)} | "${title}"`;
+      });
+
+      const prompt = [
+        "Kamu adalah analis media sosial senior untuk Tanabrew Roastery.",
+        TANABREW_VOICE_RULES,
+        "Analisis HANYA data performa nyata di bawah ini (jangan mengarang angka yang tidak ada di daftar):",
+        ...compactLines,
+        "",
+        "Berikan hasil audit singkat, jujur, dan langsung bisa dieksekusi tim minggu depan dalam JSON:",
+        "- summary: 2 kalimat ringkasan kondisi performa saat ini berbasis angka nyata di atas.",
+        "- winningFormat: 1-2 kalimat format & platform yang paling kuat saat ini beserta angka pendukungnya.",
+        "- bestPattern: 1-2 kalimat pola topik, gaya bahasa, atau hari tayang yang paling disukai audiens.",
+        "- nextWeekActions: tepat 3 rekomendasi konten spesifik untuk minggu depan. Tiap item wajib punya: platform ('instagram' | 'tiktok' | 'threads' | 'facebook'), format (sesuai format resmi platform tersebut), title (judul konten konkret), executionGuide (arahan singkat 1-2 kalimat), reason (1 kalimat alasan berbasis data di atas).",
+      ].join("\n");
+
+      const data = await callGemini(apiKey, {
+        input: prompt,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              summary: { type: "string" },
+              winningFormat: { type: "string" },
+              bestPattern: { type: "string" },
+              nextWeekActions: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    platform: { type: "string" },
+                    format: { type: "string" },
+                    title: { type: "string" },
+                    executionGuide: { type: "string" },
+                    reason: { type: "string" },
+                  },
+                  required: ["platform", "format", "title", "executionGuide", "reason"],
+                },
+              },
+            },
+            required: ["summary", "winningFormat", "bestPattern", "nextWeekActions"],
+          },
+        },
+      });
+
+      const parsed = parseJsonFromResponse(data);
+      if (!parsed?.summary) {
+        return res.status(502).json({ error: "AI tidak mengembalikan hasil audit yang valid." });
+      }
+
+      const validPlatforms = new Set(["instagram", "tiktok", "threads", "facebook"]);
+      const nextWeekActions = Array.isArray(parsed.nextWeekActions)
+        ? parsed.nextWeekActions.slice(0, 3).map((item: any) => {
+            const p = String(item?.platform || "instagram").toLowerCase();
+            const safePlat = validPlatforms.has(p) ? p : "instagram";
+            const allowed = PLATFORM_FORMATS_LIST[safePlat] || PLATFORM_FORMATS_LIST.instagram;
+            const rawFmt = String(item?.format || "").trim();
+            const safeFmt =
+              allowed.find((f) => f.toLowerCase() === rawFmt.toLowerCase()) || allowed[0];
+            return {
+              platform: safePlat,
+              format: safeFmt,
+              title: String(item?.title || "").trim(),
+              executionGuide: String(item?.executionGuide || "").trim(),
+              reason: String(item?.reason || "").trim(),
+            };
+          })
+        : [];
+
+      return res.status(200).json({
+        audit: {
+          summary: String(parsed.summary).trim(),
+          winningFormat: String(parsed.winningFormat || "").trim(),
+          bestPattern: String(parsed.bestPattern || "").trim(),
+          nextWeekActions,
+        },
       });
     }
 

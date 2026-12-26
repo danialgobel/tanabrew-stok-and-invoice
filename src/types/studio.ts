@@ -1,7 +1,6 @@
 export type StudioSection =
   | "dashboard"
-  | "production"
-  | "calendar"
+  | "content"
   | "performance"
   | "settings";
 

@@ -15,28 +15,55 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.24.0",
-  versionLabel: "v3.24.0",
+  version: "3.25.0",
+  versionLabel: "v3.25.0",
   releaseDate: "26 Desember 2026",
-  title: "Alur 5 Tab Ringkas Tanabrew Studio & Metrik Performa Langsung di Kalender",
-  subtitle: "Memadatkan navigasi Tanabrew Studio dari 7 tab menjadi 5 tab alur kerja linear yang semuanya tampil langsung di menu bawah HP, serta menampilkan angka Views dan ER langsung pada setiap postingan tayang di Kalender Konten",
+  title: "Tanabrew Studio 4 Tab Ringkas, Format AI Pintar & Audit Performa AI",
+  subtitle: "Menyatukan Bank Ide, Kalender, dan Produksi ke 1 tab Konten lengkap dengan penjadwalan ide 1 klik, membekali AI dengan konteks performa asli Tanabrew plus deteksi format otomatis, serta menghadirkan fitur Audit Performa AI ber-cache 6 jam",
   highlights: [
     {
-      title: "Navigasi 5 Tab Linear (Semua Menu Langsung Tampil di HP)",
-      desc: "Memadatkan 7 tab lama menjadi 5 tab terstruktur: Beranda, Ide & Produksi (sub-tab Bank Ide dan Ruang Produksi), Kalender, Performa & Arsip (sub-tab Performa Live dan Arsip Konten), dan Pengaturan. Seluruh menu kini langsung tampil di bottom nav HP tanpa drawer tersembunyi.",
+      title: "Navigasi 4 Tab Super Lega + Jadwalkan Ide 1 Klik dari Kalender",
+      desc: "Tab utama Tanabrew Studio kini dipadatkan menjadi 4 menu (Beranda, Konten, Performa & Arsip, Pengaturan). Di dalam tab Konten tersedia sub-tab Bank Ide, Kalender, dan Produksi, serta tombol Dari Bank Ide di Kalender untuk menjadwalkan ide ke tanggal terpilih dalam sekali klik.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Angka Views, ER & Total Views Harian Langsung di Kalender",
-      desc: "Setiap postingan tayang IG, Threads, dan TikTok di Kalender (mode Bulan, Minggu, dan Daftar) kini menampilkan ringkasan Views dan Engagement Rate serta total Views harian di panel agenda tanggal terpilih agar evaluasi pola performa makin cepat.",
+      title: "AI Format Otomatis & Gaya Bahasa Alami Berbasis Data Asli Tanabrew",
+      desc: "Bantu Ide AI kini otomatis menyarankan 3 format berbeda sesuai platform (Reels, Carousel, Story, Slide Foto, Utas Threads) lengkap dengan panduan eksekusi singkat, belajar dari Top 3 postingan terbaik akun sendiri, menghindari klise AI, dan langsung menyimpan format aslinya ke Bank Ide & Produksi.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    },
+    {
+      title: "Fitur Baru Audit Performa AI di Tab Performa (Hemat Kuota)",
+      desc: "Tombol Audit Performa AI membedah hingga 24 postingan live IG, Threads, dan TikTok untuk merangkum format terkuat, pola audiens, dan 3 rekomendasi konten minggu depan yang bisa langsung disimpan ke Bank Ide. Hasil audit otomatis disimpan cache 6 jam agar kuota Gemini tetap irit.",
+      badge: "Fitur",
+      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.24.0",
+    versionLabel: "v3.24.0",
+    releaseDate: "26 Desember 2026",
+    title: "Alur 5 Tab Ringkas Tanabrew Studio & Metrik Performa Langsung di Kalender",
+    subtitle: "Memadatkan navigasi Tanabrew Studio dari 7 tab menjadi 5 tab alur kerja linear yang semuanya tampil langsung di menu bawah HP, serta menampilkan angka Views dan ER langsung pada setiap postingan tayang di Kalender Konten",
+    highlights: [
+      {
+        title: "Navigasi 5 Tab Linear (Semua Menu Langsung Tampil di HP)",
+        desc: "Memadatkan 7 tab lama menjadi 5 tab terstruktur: Beranda, Ide & Produksi (sub-tab Bank Ide dan Ruang Produksi), Kalender, Performa & Arsip (sub-tab Performa Live dan Arsip Konten), dan Pengaturan. Seluruh menu kini langsung tampil di bottom nav HP tanpa drawer tersembunyi.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Angka Views, ER & Total Views Harian Langsung di Kalender",
+        desc: "Setiap postingan tayang IG, Threads, dan TikTok di Kalender (mode Bulan, Minggu, dan Daftar) kini menampilkan ringkasan Views dan Engagement Rate serta total Views harian di panel agenda tanggal terpilih agar evaluasi pola performa makin cepat.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.23.3",
     versionLabel: "v3.23.3",

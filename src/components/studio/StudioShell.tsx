@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   BarChart3,
-  Calendar,
   Layers,
   LayoutDashboard,
   Settings,
@@ -23,8 +22,7 @@ interface StudioShellProps {
 
 const NAV_ITEMS: { id: StudioSection; label: string; short: string; icon: typeof LayoutDashboard }[] = [
   { id: "dashboard", label: "Beranda", short: "Beranda", icon: LayoutDashboard },
-  { id: "production", label: "Ide & Produksi", short: "Produksi", icon: Layers },
-  { id: "calendar", label: "Kalender", short: "Kalender", icon: Calendar },
+  { id: "content", label: "Konten", short: "Konten", icon: Layers },
   { id: "performance", label: "Performa & Arsip", short: "Performa", icon: BarChart3 },
   { id: "settings", label: "Pengaturan", short: "Atur", icon: Settings },
 ];
@@ -158,14 +156,14 @@ export const StudioShell = ({
         </main>
       </div>
 
-      {/* Bottom Nav Mobile Portal (seluruh 5 menu tampil langsung tanpa drawer tersembunyi) */}
+      {/* Bottom Nav Mobile Portal (4 tab utama super lega di HP) */}
       {typeof document !== "undefined" &&
         createPortal(
           <nav
             aria-label="Navigasi bawah Tanabrew Studio"
             className="lg:hidden fixed bottom-0 left-0 right-0 z-[90] border-t-2 border-[#161614] bg-[#FFFFFF] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
           >
-            <div className="grid grid-cols-5 gap-1.5 max-w-lg mx-auto">
+            <div className="grid grid-cols-4 gap-1.5 max-w-lg mx-auto">
               {NAV_ITEMS.map((item) => {
                 const active = activeSection === item.id;
                 return (

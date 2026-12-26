@@ -50,8 +50,8 @@ Aturan ini wajib dipatuhi oleh setiap AI Coding Agent dan Developer sebelum meny
 
 1. **Identitas Visual Tetap Neobrutalism Editorial**:
    - Pertahankan tema `#0B4F19`, `#F6F3EB`, `#F6D658`, `2px solid #161614` (redesign ke tema pastel dibatalkan agar panggung thumbnail tetap lega dan tegas).
-2. **Navigasi 5 Tab Linear (`StudioSection`)**:
-   - Studio memakai 5 tab utama yang seluruhnya langsung tampil di Bottom Nav HP tanpa drawer tersembunyi: `dashboard` (Beranda), `production` (Ide & Produksi, sub-tab `Bank Ide` | `Ruang Produksi`), `calendar` (Kalender + badge Views/ER & total Views harian), `performance` (Performa & Arsip, sub-tab `Performa Live` | `Arsip Konten`), dan `settings` (Pengaturan).
+2. **Navigasi 4 Tab Utama (`StudioSection`)**:
+   - Studio memakai 4 tab utama yang tampil lega di Bottom Nav HP tanpa drawer tersembunyi: `dashboard` (Beranda), `content` (Konten, sub-tab `Bank Ide` | `Kalender` + jadwal 1 klik dari Bank Ide + badge Views/ER | `Produksi`), `performance` (Performa & Arsip, sub-tab `Performa Live` + Audit Performa AI cache 6 jam | `Arsip Konten`), dan `settings` (Pengaturan).
 3. **Tanpa Approval Gate Kaku & Input 1 Langkah**:
    - Penugasan PIC fleksibel/opsional. Performa menggabungkan data Live API (IG, Threads, TikTok) + Firestore secara real-time dengan ID deterministik (`ig_<id>`, `th_<id>`, `tt_<id>`) agar bebas duplikat, dan rumus ER fallback ke `views` bila `reach` kosong.
 4. **Mobile-First, Kontras AAA & Anti-Slop**:

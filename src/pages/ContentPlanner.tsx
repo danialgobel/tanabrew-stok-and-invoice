@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -57,10 +57,14 @@ import { StudioIdeaBank } from "@/components/studio/StudioIdeaBank";
 import { ProductionWorkspace } from "@/components/studio/ProductionWorkspace";
 import { StudioCalendar } from "@/components/studio/StudioCalendar";
 import { StudioLibrary } from "@/components/studio/StudioLibrary";
-import { StudioPerformance } from "@/components/studio/StudioPerformance";
+import { StudioPerformance, type PerformanceAuditAction } from "@/components/studio/StudioPerformance";
 import { StudioPerformanceModal } from "@/components/studio/StudioPerformanceModal";
 import { StudioSettings } from "@/components/studio/StudioSettings";
-import { StudioAiModal, type GeneratedIdeaResult } from "@/components/studio/StudioAiModal";
+import {
+  StudioAiModal,
+  type GeneratedIdeaResult,
+  type StudioAiBrandContext,
+} from "@/components/studio/StudioAiModal";
 import { StudioPostDetailModal } from "@/components/studio/StudioPostDetailModal";
 import { TabPillGlide } from "@/components/studio/StudioMotion";
 import type { MetaLivePost, MetaLiveState } from "@/components/studio/StudioMetaLiveCard";
@@ -76,8 +80,7 @@ const DEFAULT_SETTINGS: StudioSettingsType = {
 
 const SECTION_TITLES: Record<StudioSection, string> = {
   dashboard: "Beranda",
-  production: "Ide & Produksi",
-  calendar: "Kalender Konten",
+  content: "Konten",
   performance: "Performa & Arsip",
   settings: "Pengaturan",
 };
@@ -93,7 +96,7 @@ const ContentPlanner = () => {
   };
 
   const [section, setSection] = useState<StudioSection>("dashboard");
-  const [productionSubTab, setProductionSubTab] = useState<"ideas" | "workspace">("workspace");
+  const [contentSubTab, setContentSubTab] = useState<"ideas" | "calendar" | "workspace">("ideas");
   const [performanceSubTab, setPerformanceSubTab] = useState<"analytics" | "library">("analytics");
   const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
   const [workspaceStatusFilter, setWorkspaceStatusFilter] = useState<"all" | ContentStatus>("all");
@@ -116,6 +119,7 @@ const ContentPlanner = () => {
     mode: "idea" | "brief" | "caption";
     platform: StudioPlatform;
     topic: string;
+    format?: string;
     targetContent?: StudioContent;
     targetVariant?: ContentVariant;
   }>({ open: false, mode: "idea", platform: "instagram", topic: "" });
@@ -428,7 +432,7 @@ const ContentPlanner = () => {
     });
   };
 
-  const handleConvertIdea = async (idea: StudioIdea) => {
+  const handleConvertIdea = async (idea: StudioIdea, presetDate = "") => {
     try {
       const contentId = await createStudioContent(
         {
@@ -441,8 +445,8 @@ const ContentPlanner = () => {
           objective: "",
           targetAudience: "",
           priority: idea.priority,
-          status: "Direncanakan",
-          productionDeadline: "",
+          status: presetDate ? "Terjadwal" : "Direncanakan",
+          productionDeadline: presetDate,
           thumbnailUrl: idea.referenceImageUrl || "",
           sourceIdeaId: idea.id,
           brief: {
@@ -460,8 +464,10 @@ const ContentPlanner = () => {
         actor
       );
 
-      // Buat variasi platform otomatis sesuai pilihan platform di ide
-      for (const plat of idea.platforms || []) {
+      // Buat variasi platform otomatis sesuai pilihan platform & format di ide
+      const targetPlatforms: StudioPlatform[] =
+        idea.platforms && idea.platforms.length > 0 ? idea.platforms : ["instagram"];
+      for (const plat of targetPlatforms) {
         await createContentVariant(
           {
             contentId,
@@ -474,9 +480,9 @@ const ContentPlanner = () => {
             relatedLink: "",
             publishNotes: "",
             finalAssetLink: "",
-            publishingDate: "",
+            publishingDate: presetDate,
             publishingTime: "",
-            status: "Direncanakan",
+            status: presetDate ? "Terjadwal" : "Direncanakan",
             publishedUrl: "",
             createdBy: actor.name,
             updatedBy: actor.name,
@@ -496,10 +502,14 @@ const ContentPlanner = () => {
       setContents(nContents);
       setVariants(nVars);
       await refreshLogs();
-      setSelectedContentId(contentId);
-      setProductionSubTab("workspace");
-      setSection("production");
-      notify("Ide dipindahkan ke Ruang Produksi");
+      if (presetDate) {
+        notify("Ide dijadwalkan di Kalender", `"${idea.title}" masuk jadwal ${presetDate} & Ruang Produksi.`);
+      } else {
+        setSelectedContentId(contentId);
+        setContentSubTab("workspace");
+        setSection("content");
+        notify("Ide dipindahkan ke Ruang Produksi");
+      }
     } catch (err) {
       notify("Gagal mengonversi ide", err instanceof Error ? err.message : undefined);
     }
@@ -535,8 +545,8 @@ const ContentPlanner = () => {
       setContents(next);
       await refreshLogs();
       setSelectedContentId(id);
-      setProductionSubTab("workspace");
-      setSection("production");
+      setContentSubTab("workspace");
+      setSection("content");
       notify("Konten baru dibuat");
     } catch (err) {
       notify("Gagal membuat konten", err instanceof Error ? err.message : undefined);
@@ -862,24 +872,82 @@ const ContentPlanner = () => {
 
   const openContent = (id: string) => {
     setSelectedContentId(id);
-    setProductionSubTab("workspace");
-    setSection("production");
+    setContentSubTab("workspace");
+    setSection("content");
   };
 
+  const aiBrandContext = useMemo<StudioAiBrandContext>(() => {
+    const pickTop = (posts: MetaLivePost[]) =>
+      [...posts]
+        .sort((a, b) => b.views - a.views || b.likes - a.likes)
+        .slice(0, 3)
+        .map((p) => ({
+          format: p.format || "Post",
+          snippet: (p.caption || p.title || "").slice(0, 110),
+          views: p.views,
+          likes: p.likes,
+        }));
+
+    const recentTitles = [
+      ...ideas.slice(0, 5).map((i) => i.title),
+      ...contents.slice(0, 5).map((c) => c.title),
+    ]
+      .filter(Boolean)
+      .slice(0, 8);
+
+    const activeCampaigns = campaigns
+      .filter((c) => c.status === "Berjalan")
+      .map((c) => c.name)
+      .slice(0, 3);
+
+    return {
+      topPostsByPlatform: {
+        instagram: pickTop(metaLive.posts),
+        threads: pickTop(threadsLive.posts),
+        tiktok: pickTop(tiktokLive.posts),
+      },
+      recentTitles,
+      activeCampaigns,
+    };
+  }, [metaLive.posts, threadsLive.posts, tiktokLive.posts, ideas, contents, campaigns]);
+
   const handleApplyAiIdea = async (idea: GeneratedIdeaResult, platform: StudioPlatform) => {
+    const chosenFormat = idea.format || PLATFORM_FORMATS[platform][0];
+    const mainIdeaText = idea.executionGuide
+      ? `[Panduan ${chosenFormat}] ${idea.executionGuide}\n\n${idea.caption}`
+      : idea.caption;
     await handleCreateIdea({
       title: idea.title,
-      description: idea.caption,
-      mainIdea: idea.caption,
+      description: idea.whyFormat || idea.caption,
+      mainIdea: mainIdeaText,
       pillarId: settings.contentPillars[0]?.id || "",
       pillarName: settings.contentPillars[0]?.name || "Umum",
       referenceLinks: [],
       platforms: [platform],
-      formats: [PLATFORM_FORMATS[platform][0]],
+      formats: [chosenFormat],
       priority: "Sedang",
       proposedByUid: actor.uid,
       proposedByName: actor.name,
       status: "Baru",
+      createdBy: actor.name,
+      updatedBy: actor.name,
+    });
+  };
+
+  const handleSaveAuditIdea = async (act: PerformanceAuditAction) => {
+    await handleCreateIdea({
+      title: act.title,
+      description: `Rekomendasi Audit AI: ${act.reason}`,
+      mainIdea: `[Panduan ${act.format}] ${act.executionGuide}`,
+      pillarId: settings.contentPillars[0]?.id || "",
+      pillarName: settings.contentPillars[0]?.name || "Umum",
+      referenceLinks: [],
+      platforms: [act.platform],
+      formats: [act.format || PLATFORM_FORMATS[act.platform][0]],
+      priority: "Tinggi",
+      proposedByUid: actor.uid,
+      proposedByName: actor.name,
+      status: "Pilihan",
       createdBy: actor.name,
       updatedBy: actor.name,
     });
@@ -902,8 +970,8 @@ const ContentPlanner = () => {
             setSelectedContentId(null);
             setWorkspaceStatusFilter("all");
             setWorkspaceQuickFilter("all");
-            setProductionSubTab("workspace");
-            setSection("production");
+            setContentSubTab("workspace");
+            setSection("content");
           }}
           className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
@@ -918,7 +986,7 @@ const ContentPlanner = () => {
       activeSection={section}
       onSelectSection={(sec) => {
         setSection(sec);
-        if (sec !== "production") {
+        if (sec !== "content") {
           setSelectedContentId(null);
           setWorkspaceStatusFilter("all");
           setWorkspaceQuickFilter("all");
@@ -980,59 +1048,66 @@ const ContentPlanner = () => {
               onRefreshMeta={() => void fetchMetaLive()}
               onSelectMetaPost={setSelectedMetaPost}
               onOpenContent={openContent}
-              onNavigate={setSection}
+              onOpenCalendar={() => {
+                setSelectedContentId(null);
+                setContentSubTab("calendar");
+                setSection("content");
+              }}
               onNavigateWorkspaceStatus={(status) => {
                 setSelectedContentId(null);
                 setWorkspaceQuickFilter("all");
                 setWorkspaceStatusFilter(status);
-                setProductionSubTab("workspace");
-                setSection("production");
+                setContentSubTab("workspace");
+                setSection("content");
               }}
               onNavigateWorkspaceQuickFilter={(quick) => {
                 setSelectedContentId(null);
                 setWorkspaceStatusFilter("all");
                 setWorkspaceQuickFilter(quick);
-                setProductionSubTab("workspace");
-                setSection("production");
+                setContentSubTab("workspace");
+                setSection("content");
               }}
               onCreateContent={() => {
                 setSelectedContentId(null);
                 setWorkspaceStatusFilter("all");
                 setWorkspaceQuickFilter("all");
-                setProductionSubTab("workspace");
-                setSection("production");
+                setContentSubTab("workspace");
+                setSection("content");
               }}
               onCreateIdea={() => {
                 setSelectedContentId(null);
-                setProductionSubTab("ideas");
-                setSection("production");
+                setContentSubTab("ideas");
+                setSection("content");
               }}
               onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
               onEditPerformance={(rec) => setPerfModal({ open: true, editing: rec })}
             />
           )}
 
-          {section === "production" && (
+          {section === "content" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <TabPillGlide
                   size="md"
-                  ariaLabel="Pilih tampilan Ide atau Ruang Produksi"
-                  value={productionSubTab}
+                  scrollable
+                  ariaLabel="Pilih ruang kerja Konten: Bank Ide, Kalender, atau Produksi"
+                  value={contentSubTab}
                   onChange={(next) => {
-                    setProductionSubTab(next);
-                    if (next === "ideas") setSelectedContentId(null);
+                    setContentSubTab(next);
+                    if (next !== "workspace") setSelectedContentId(null);
                   }}
                   activeBg="#0B4F19"
                   activeText="#F6F3EB"
+                  className="w-full sm:w-auto"
                   options={[
                     { id: "ideas" as const, label: `Bank Ide (${ideas.length})` },
-                    { id: "workspace" as const, label: `Ruang Produksi (${contents.length})` },
+                    { id: "calendar" as const, label: "Kalender" },
+                    { id: "workspace" as const, label: `Produksi (${contents.length})` },
                   ]}
                 />
               </div>
 
-              {productionSubTab === "ideas" ? (
+              {contentSubTab === "ideas" ? (
                 <StudioIdeaBank
                   ideas={ideas}
                   pillars={settings.contentPillars}
@@ -1041,10 +1116,25 @@ const ContentPlanner = () => {
                   onUpdateIdea={handleUpdateIdea}
                   onDeleteIdea={handleDeleteIdea}
                   onDuplicateIdea={handleDuplicateIdea}
-                  onConvertToContent={handleConvertIdea}
+                  onConvertToContent={(idea) => handleConvertIdea(idea)}
                   onOpenAiIdea={() =>
                     setAiModal({ open: true, mode: "idea", platform: "instagram", topic: "" })
                   }
+                />
+              ) : contentSubTab === "calendar" ? (
+                <StudioCalendar
+                  contents={contents}
+                  variants={variants}
+                  ideas={ideas}
+                  pillars={settings.contentPillars}
+                  members={members}
+                  metaPosts={metaLive.posts}
+                  threadsPosts={threadsLive.posts}
+                  tiktokPosts={tiktokLive.posts}
+                  onOpenContent={openContent}
+                  onSelectMetaPost={setSelectedMetaPost}
+                  onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
+                  onScheduleIdea={(idea, dateIso) => handleConvertIdea(idea, dateIso)}
                 />
               ) : (
                 <ProductionWorkspace
@@ -1066,21 +1156,24 @@ const ContentPlanner = () => {
                   onAddVariant={handleAddVariant}
                   onUpdateVariant={handleUpdateVariant}
                   onDeleteVariant={handleDeleteVariant}
-                  onOpenAiBrief={(ct) =>
+                  onOpenAiBrief={(ct) => {
+                    const primaryVar = variants.find((v) => v.contentId === ct.id);
                     setAiModal({
                       open: true,
                       mode: "brief",
-                      platform: "instagram",
+                      platform: primaryVar?.platform || "instagram",
                       topic: ct.title,
+                      format: primaryVar?.format || "",
                       targetContent: ct,
-                    })
-                  }
+                    });
+                  }}
                   onOpenAiCaption={(vr) =>
                     setAiModal({
                       open: true,
                       mode: "caption",
                       platform: vr.platform,
                       topic: vr.contentTitle,
+                      format: vr.format,
                       targetVariant: vr,
                     })
                   }
@@ -1088,21 +1181,6 @@ const ContentPlanner = () => {
                 />
               )}
             </div>
-          )}
-
-          {section === "calendar" && (
-            <StudioCalendar
-              contents={contents}
-              variants={variants}
-              pillars={settings.contentPillars}
-              members={members}
-              metaPosts={metaLive.posts}
-              threadsPosts={threadsLive.posts}
-              tiktokPosts={tiktokLive.posts}
-              onOpenContent={openContent}
-              onSelectMetaPost={setSelectedMetaPost}
-              onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
-            />
           )}
 
           {section === "performance" && (
@@ -1140,6 +1218,7 @@ const ContentPlanner = () => {
                   onOpenQuickLog={() => setPerfModal({ open: true, editing: null })}
                   onEditRecord={(rec) => setPerfModal({ open: true, editing: rec })}
                   onDeleteRecord={handleDeletePerformance}
+                  onSaveAuditIdea={handleSaveAuditIdea}
                 />
               ) : (
                 <StudioLibrary
@@ -1191,6 +1270,8 @@ const ContentPlanner = () => {
         mode={aiModal.mode}
         defaultPlatform={aiModal.platform}
         defaultTopic={aiModal.topic}
+        defaultFormat={aiModal.format}
+        brandContext={aiBrandContext}
         onClose={() => setAiModal((prev) => ({ ...prev, open: false }))}
         onApplyIdea={(idea, platform) => void handleApplyAiIdea(idea, platform)}
         onApplyBrief={(brief) => {

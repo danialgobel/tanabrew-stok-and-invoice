@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Check,
   CheckCheck,
   Edit2,
   ExternalLink,
@@ -7,10 +8,13 @@ import {
   Grid,
   Heart,
   List,
+  Loader2,
   Plus,
   RefreshCw,
   RotateCcw,
   Trash2,
+  TrendingUp,
+  X,
 } from "lucide-react";
 import {
   PLATFORM_META,
@@ -18,6 +22,7 @@ import {
   type StudioPlatform,
 } from "@/types/studio";
 import { calculateEngagementRate, normalizePerformanceUrl } from "@/lib/studioService";
+import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import { PlatformTag, StudioPlatformIcon } from "./StudioBadges";
 import { ThreadsPostCover, formatDurationSec, type MetaLivePost } from "./StudioMetaLiveCard";
 import {
@@ -26,6 +31,25 @@ import {
   MagneticButton,
   TabPillGlide,
 } from "./StudioMotion";
+
+export interface PerformanceAuditAction {
+  platform: StudioPlatform;
+  format: string;
+  title: string;
+  executionGuide: string;
+  reason: string;
+}
+
+interface PerformanceAuditResult {
+  summary: string;
+  winningFormat: string;
+  bestPattern: string;
+  nextWeekActions: PerformanceAuditAction[];
+  generatedAt: number;
+}
+
+const AUDIT_CACHE_KEY = "tanabrew_studio_ai_audit_v1";
+const AUDIT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
 interface StudioPerformanceProps {
   records: ContentPerformance[];
@@ -44,6 +68,7 @@ interface StudioPerformanceProps {
   onOpenQuickLog: () => void;
   onEditRecord: (record: ContentPerformance) => void;
   onDeleteRecord: (record: ContentPerformance) => Promise<void>;
+  onSaveAuditIdea?: (action: PerformanceAuditAction) => Promise<void>;
 }
 
 interface UnifiedPerformanceRow extends ContentPerformance {
@@ -70,11 +95,35 @@ export const StudioPerformance = ({
   onOpenQuickLog,
   onEditRecord,
   onDeleteRecord,
+  onSaveAuditIdea,
 }: StudioPerformanceProps) => {
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [filterPlatform, setFilterPlatform] = useState<"all" | StudioPlatform>("all");
   const [sortBy, setSortBy] = useState<"latest" | "views" | "likes">("views");
   const [cleaning, setCleaning] = useState(false);
+
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditing, setAuditing] = useState(false);
+  const [auditError, setAuditError] = useState("");
+  const [auditResult, setAuditResult] = useState<PerformanceAuditResult | null>(null);
+  const [savedActionIdx, setSavedActionIdx] = useState<number[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(AUDIT_CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PerformanceAuditResult;
+      if (
+        parsed?.summary &&
+        typeof parsed.generatedAt === "number" &&
+        Date.now() - parsed.generatedAt < AUDIT_CACHE_TTL_MS
+      ) {
+        setAuditResult(parsed);
+      }
+    } catch {
+      // Abaikan cache korup
+    }
+  }, []);
 
   const allLivePosts = useMemo<MetaLivePost[]>(
     () => [
@@ -267,6 +316,82 @@ export const StudioPerformance = ({
     }
   };
 
+  const handleRunAudit = async (forceRefresh = false) => {
+    if (unifiedRecords.length === 0 || auditing) return;
+    setAuditOpen(true);
+    setAuditError("");
+    if (
+      !forceRefresh &&
+      auditResult &&
+      Date.now() - auditResult.generatedAt < AUDIT_CACHE_TTL_MS
+    ) {
+      return;
+    }
+
+    setAuditing(true);
+    setSavedActionIdx([]);
+    try {
+      const top24 = [...unifiedRecords]
+        .sort((a, b) => (b.recordedAt || "").localeCompare(a.recordedAt || ""))
+        .slice(0, 24)
+        .map((r) => ({
+          platform: r.platform,
+          format: r.format,
+          recordedAt: r.recordedAt || "-",
+          views: r.views,
+          likes: r.likes,
+          comments: r.comments,
+          shares: r.shares,
+          title: r.contentTitle,
+        }));
+
+      const res = await studioAuthFetch("/api/studio-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "audit-performance",
+          posts: top24,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.audit?.summary) {
+        setAuditError(
+          data?.error || "Gagal menjalankan Audit Performa AI. Coba beberapa saat lagi."
+        );
+        return;
+      }
+
+      const fresh: PerformanceAuditResult = {
+        summary: data.audit.summary,
+        winningFormat: data.audit.winningFormat || "",
+        bestPattern: data.audit.bestPattern || "",
+        nextWeekActions: Array.isArray(data.audit.nextWeekActions)
+          ? data.audit.nextWeekActions
+          : [],
+        generatedAt: Date.now(),
+      };
+      setAuditResult(fresh);
+      try {
+        localStorage.setItem(AUDIT_CACHE_KEY, JSON.stringify(fresh));
+      } catch {
+        // Abaikan jika storage penuh
+      }
+    } catch {
+      setAuditError("Tidak dapat menghubungi server Audit AI saat ini.");
+    } finally {
+      setAuditing(false);
+    }
+  };
+
+  const auditAgeLabel = auditResult
+    ? new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(auditResult.generatedAt))
+    : "";
+
   return (
     <div className="space-y-4">
       {/* Banner Pembersih Duplikat */}
@@ -330,6 +455,19 @@ export const StudioPerformance = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={unifiedRecords.length === 0 || auditing}
+            onClick={() => void handleRunAudit(false)}
+            className="ts-btn min-h-[44px] px-3.5 bg-[#D4C6FA] text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            {auditing ? (
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <TrendingUp size={14} strokeWidth={2.5} aria-hidden="true" />
+            )}
+            <span>{auditing ? "Menganalisis..." : "Audit Performa AI"}</span>
+          </button>
           {anyLiveConnected && (
             <ButtonToProgress
               progress={syncProgress}
@@ -347,6 +485,145 @@ export const StudioPerformance = ({
           </MagneticButton>
         </div>
       </section>
+
+      {/* Panel Hasil Audit Performa AI (ter-cache 6 jam agar hemat kuota Gemini) */}
+      {auditOpen && (
+        <section
+          aria-label="Hasil Audit Performa AI"
+          className="ts-card p-4 bg-[#FBF9F4] space-y-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#161614] pb-2.5">
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-[#161614]">
+                Audit Performa & Rekomendasi Minggu Depan
+              </h2>
+              <p className="text-[11px] font-semibold text-[#52524C]">
+                {auditAgeLabel
+                  ? `Berdasarkan data live terbaru (disimpan ${auditAgeLabel}, cache 6 jam).`
+                  : "Membaca data performa live IG, Threads, dan TikTok kamu."}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={auditing}
+                onClick={() => void handleRunAudit(true)}
+                className="ts-btn min-h-[38px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw size={12} className={auditing ? "animate-spin" : ""} aria-hidden="true" />
+                <span>Audit Ulang</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuditOpen(false)}
+                aria-label="Tutup panel audit AI"
+                className="ts-btn h-10 w-10 bg-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+              >
+                <X size={15} strokeWidth={2.5} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {auditing && (
+            <div className="py-6 flex items-center justify-center gap-2 text-xs font-black text-[#161614]">
+              <Loader2 size={16} className="animate-spin text-[#0B4F19]" aria-hidden="true" />
+              <span>Sedang membedah pola performa postingan Tanabrew...</span>
+            </div>
+          )}
+
+          {auditError && !auditing && (
+            <p
+              role="alert"
+              className="ts-card-flat p-3 bg-[#F3C1C1] text-xs font-black text-[#161614]"
+            >
+              {auditError}
+            </p>
+          )}
+
+          {auditResult && !auditing && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div className="ts-card-flat p-3 bg-[#FFFFFF] space-y-1">
+                  <p className="text-[11px] font-black text-[#0B4F19]">Ringkasan Performa</p>
+                  <p className="text-xs text-[#161614] leading-relaxed">{auditResult.summary}</p>
+                </div>
+                <div className="ts-card-flat p-3 bg-[#E9F3E6] space-y-1">
+                  <p className="text-[11px] font-black text-[#0B4F19]">Format Terkuat</p>
+                  <p className="text-xs text-[#161614] leading-relaxed">
+                    {auditResult.winningFormat}
+                  </p>
+                </div>
+                <div className="ts-card-flat p-3 bg-[#F6D658]/40 space-y-1">
+                  <p className="text-[11px] font-black text-[#161614]">Pola Audiens</p>
+                  <p className="text-xs text-[#161614] leading-relaxed">
+                    {auditResult.bestPattern}
+                  </p>
+                </div>
+              </div>
+
+              {auditResult.nextWeekActions.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-black text-[#161614]">
+                    3 Rekomendasi Konten Minggu Depan
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    {auditResult.nextWeekActions.map((act, idx) => {
+                      const saved = savedActionIdx.includes(idx);
+                      return (
+                        <article
+                          key={idx}
+                          className="ts-card-flat p-3 bg-[#FFFFFF] flex flex-col justify-between gap-2.5"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <PlatformTag platform={act.platform} compact />
+                              <span className="ts-tag bg-[#A5E8F5]">{act.format}</span>
+                            </div>
+                            <p className="text-xs sm:text-sm font-black text-[#161614] leading-snug">
+                              {act.title}
+                            </p>
+                            <p className="text-xs text-[#42423D] leading-relaxed">
+                              {act.executionGuide}
+                            </p>
+                            <p className="text-[11px] font-bold text-[#0B4F19] leading-snug">
+                              Alasan: {act.reason}
+                            </p>
+                          </div>
+                          {onSaveAuditIdea && (
+                            <button
+                              type="button"
+                              disabled={saved}
+                              onClick={async () => {
+                                await onSaveAuditIdea(act);
+                                setSavedActionIdx((prev) => [...prev, idx]);
+                              }}
+                              className={`ts-btn min-h-[40px] px-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-75 ${
+                                saved ? "bg-[#E9F3E6]" : "bg-[#C8E6C3]"
+                              }`}
+                            >
+                              {saved ? (
+                                <>
+                                  <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                                  <span>Tersimpan di Bank Ide</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
+                                  <span>Simpan ke Bank Ide</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Ringkasan Aktual */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">

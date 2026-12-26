@@ -122,6 +122,7 @@ Setiap tahap besar memiliki tag Git permanen di `origin` sehingga pemulihan ke k
 | `checkpoint/antislop-w3-v3.23.2` | `v3.23.2` | Audit Anti-Slop Gelombang 3 (`#14-#18, #19 Studio, #27-#28`, 28/28 selesai): sticky sidebar & 100dvh Studio, hapus area klik mati `SearchExpand`, kontras AA/AAA & keyboard `StudioMotion`, error state API/Firestore & scan AI merah, filter Dashboard nyata, kalender HP/tablet rapi, label form, dimensi media, proteksi hapus kampanye, dan bersih em dash JSDoc. |
 | `checkpoint/hotfix-sticky-v3.23.3` | `v3.23.3` | Hotfix root `overflow-x: clip` pada `html, body, #root` + `self-start` pada sidebar Studio agar `position: sticky` bekerja penuh di desktop & HP. |
 | `checkpoint/studio-5tabs-v3.24.0` | `v3.24.0` | Pemadatan Tanabrew Studio menjadi 5 tab linear Opsi B (`Beranda`, `Ide & Produksi`, `Kalender`, `Performa & Arsip`, `Pengaturan`) yang tampil penuh di bottom nav HP + badge Views/ER & total views harian langsung di Kalender. |
+| `checkpoint/studio-ai-format-4tabs-v3.25.0` | `v3.25.0` | Tanabrew Studio 4 tab utama (`Konten` menyatukan `Bank Ide | Kalender | Produksi` + jadwal ide 1 klik), Format AI otomatis & suara natural berbasis Top 3 post asli, serta Audit Performa AI ber-cache 6 jam di `api/studio-ai.ts` (slot 12/12 tetap aman). |
 
 > **Cara Rollback Cepat Kode (jika suatu saat dibutuhkan):**
 > ```bash

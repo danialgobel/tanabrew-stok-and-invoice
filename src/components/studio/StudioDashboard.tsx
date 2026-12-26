@@ -19,7 +19,6 @@ import {
   type ContentStatus,
   type ContentVariant,
   type StudioContent,
-  type StudioSection,
 } from "@/types/studio";
 import {
   calculateEngagementRate,
@@ -52,7 +51,7 @@ interface StudioDashboardProps {
   onRefreshMeta: () => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
   onOpenContent: (contentId: string) => void;
-  onNavigate: (section: StudioSection) => void;
+  onOpenCalendar: () => void;
   onNavigateWorkspaceStatus: (status: "all" | ContentStatus) => void;
   onNavigateWorkspaceQuickFilter: (filter: "overdue" | "unassigned") => void;
   onCreateContent: () => void;
@@ -124,7 +123,7 @@ export const StudioDashboard = ({
   onRefreshMeta,
   onSelectMetaPost,
   onOpenContent,
-  onNavigate,
+  onOpenCalendar,
   onNavigateWorkspaceStatus,
   onNavigateWorkspaceQuickFilter,
   onCreateContent,
@@ -1057,7 +1056,7 @@ export const StudioDashboard = ({
                 <h3 className="text-xs sm:text-sm font-black text-[#161614]">Jadwal Tayang Terdekat</h3>
                 <button
                   type="button"
-                  onClick={() => onNavigate("calendar")}
+                  onClick={onOpenCalendar}
                   className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#F6F3EB] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Calendar size={12} aria-hidden="true" />
@@ -1143,7 +1142,7 @@ export const StudioDashboard = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate("calendar")}
+                  onClick={onOpenCalendar}
                   className="ts-card-flat min-h-[60px] p-2 bg-[#E6E1D6] hover:opacity-90 cursor-pointer flex flex-col justify-center"
                 >
                   <p className="text-base font-black tabular-nums">{unscheduledContents.length}</p>

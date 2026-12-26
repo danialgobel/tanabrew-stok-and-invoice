@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Plus, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Lightbulb, Plus, RotateCcw } from "lucide-react";
 import {
   CONTENT_STATUS_ORDER,
   PLATFORM_META,
@@ -7,6 +7,7 @@ import {
   type ContentStatus,
   type ContentVariant,
   type StudioContent,
+  type StudioIdea,
   type StudioMember,
   type StudioPlatform,
 } from "@/types/studio";
@@ -18,6 +19,7 @@ import { TabPillGlide } from "./StudioMotion";
 interface StudioCalendarProps {
   contents: StudioContent[];
   variants: ContentVariant[];
+  ideas?: StudioIdea[];
   pillars: ContentPillar[];
   members: StudioMember[];
   metaPosts: MetaLivePost[];
@@ -26,6 +28,7 @@ interface StudioCalendarProps {
   onOpenContent: (contentId: string) => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
   onCreateContent: (presetDeadline: string) => void;
+  onScheduleIdea?: (idea: StudioIdea, dateIso: string) => Promise<void>;
 }
 
 interface CalendarEntry {
@@ -71,6 +74,7 @@ const getPostMetricBadge = (post?: MetaLivePost): string => {
 export const StudioCalendar = ({
   contents,
   variants,
+  ideas = [],
   pillars,
   members,
   metaPosts,
@@ -79,10 +83,13 @@ export const StudioCalendar = ({
   onOpenContent,
   onSelectMetaPost,
   onCreateContent,
+  onScheduleIdea,
 }: StudioCalendarProps) => {
   const [view, setView] = useState<"month" | "week" | "list">("month");
   const [anchor, setAnchor] = useState(() => new Date());
   const [selectedIso, setSelectedIso] = useState(() => new Date().toISOString().slice(0, 10));
+  const [showIdeaPicker, setShowIdeaPicker] = useState(false);
+  const [schedulingIdeaId, setSchedulingIdeaId] = useState<string | null>(null);
   const [filterPlatform, setFilterPlatform] = useState<"all" | StudioPlatform>("all");
   const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
   const [filterPillar, setFilterPillar] = useState("all");
@@ -273,6 +280,10 @@ export const StudioCalendar = ({
   const selectedDayLiveViews = useMemo(
     () => selectedEntries.reduce((sum, en) => sum + (en.metaPost?.views || 0), 0),
     [selectedEntries]
+  );
+  const schedulableIdeas = useMemo(
+    () => ideas.filter((i) => !i.convertedContentId && i.status !== "Arsip"),
+    [ideas]
   );
 
   // Hitung hari unggah terbaik otomatis dari rata-rata views IG + Threads + TikTok Live per hari
@@ -721,15 +732,81 @@ export const StudioCalendar = ({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => onCreateContent(selectedIso)}
-              className="ts-btn ts-btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-              <span>Tambah di Tanggal Ini</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onScheduleIdea && schedulableIdeas.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={showIdeaPicker}
+                  onClick={() => setShowIdeaPicker((prev) => !prev)}
+                  className="ts-btn min-h-[44px] px-3.5 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Lightbulb size={14} strokeWidth={2.4} aria-hidden="true" />
+                  <span>Dari Bank Ide ({schedulableIdeas.length})</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onCreateContent(selectedIso)}
+                className="ts-btn ts-btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                <span>Tambah di Tanggal Ini</span>
+              </button>
+            </div>
           </div>
+
+          {showIdeaPicker && onScheduleIdea && schedulableIdeas.length > 0 && (
+            <div className="ts-card-flat p-3 bg-[#FFFFFF] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-black text-[#0B4F19]">
+                  Pilih ide untuk langsung dijadwalkan ke {formatStudioDate(selectedIso)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowIdeaPicker(false)}
+                  className="text-xs font-bold text-[#52524C] hover:text-[#161614] cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+              <div className="divide-y divide-[#161614]/15">
+                {schedulableIdeas.slice(0, 8).map((idea) => (
+                  <div
+                    key={idea.id}
+                    className="py-2 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1 mb-0.5">
+                        {idea.platforms.slice(0, 2).map((pid) => (
+                          <PlatformTag key={pid} platform={pid} compact />
+                        ))}
+                        {idea.formats[0] && (
+                          <span className="ts-tag bg-[#A5E8F5]">{idea.formats[0]}</span>
+                        )}
+                      </div>
+                      <p className="text-xs font-black text-[#161614] truncate">{idea.title}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={schedulingIdeaId === idea.id}
+                      onClick={async () => {
+                        setSchedulingIdeaId(idea.id);
+                        try {
+                          await onScheduleIdea(idea, selectedIso);
+                          setShowIdeaPicker(false);
+                        } finally {
+                          setSchedulingIdeaId(null);
+                        }
+                      }}
+                      className="ts-btn ts-btn-primary min-h-[38px] px-3 text-xs cursor-pointer shrink-0 disabled:opacity-60"
+                    >
+                      {schedulingIdeaId === idea.id ? "Menjadwalkan..." : "Jadwalkan"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {selectedEntries.length === 0 ? (
             <p className="text-xs font-semibold text-[#52524C]">Belum ada agenda di tanggal ini.</p>
           ) : (

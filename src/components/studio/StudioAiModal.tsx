@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Lightbulb, Loader2, PenLine, Plus, X } from "lucide-react";
 import { PLATFORM_META, type StudioPlatform } from "@/types/studio";
@@ -8,8 +8,19 @@ import { studioAuthFetch } from "@/lib/studioAuthFetch";
 
 export interface GeneratedIdeaResult {
   tag: string;
+  format?: string;
+  whyFormat?: string;
+  executionGuide?: string;
   title: string;
   caption: string;
+}
+
+export interface StudioAiBrandContext {
+  topPostsByPlatform: Partial<
+    Record<StudioPlatform, { format: string; snippet: string; views: number; likes: number }[]>
+  >;
+  recentTitles: string[];
+  activeCampaigns: string[];
 }
 
 interface StudioAiModalProps {
@@ -17,6 +28,8 @@ interface StudioAiModalProps {
   mode: "idea" | "brief" | "caption";
   defaultPlatform?: StudioPlatform;
   defaultTopic?: string;
+  defaultFormat?: string;
+  brandContext?: StudioAiBrandContext;
   onClose: () => void;
   onApplyIdea?: (idea: GeneratedIdeaResult, platform: StudioPlatform) => void;
   onApplyBrief?: (brief: {
@@ -35,6 +48,8 @@ export const StudioAiModal = ({
   mode,
   defaultPlatform = "instagram",
   defaultTopic = "",
+  defaultFormat = "",
+  brandContext,
   onClose,
   onApplyIdea,
   onApplyBrief,
@@ -45,6 +60,7 @@ export const StudioAiModal = ({
   const [tone, setTone] = useState("santai dan natural");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const lastSubmitAtRef = useRef(0);
   const [ideas, setIdeas] = useState<GeneratedIdeaResult[]>([]);
   const [briefResult, setBriefResult] = useState<{
     mainIdea?: string;
@@ -86,7 +102,13 @@ export const StudioAiModal = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!topic.trim()) return;
+    if (!topic.trim() || loading) return;
+    const now = Date.now();
+    if (now - lastSubmitAtRef.current < 3000) {
+      setErrorMsg("Tunggu sebentar sebelum meminta saran lagi agar kuota AI tetap hemat.");
+      return;
+    }
+    lastSubmitAtRef.current = now;
     triggerHaptic(10);
     setLoading(true);
     setErrorMsg("");
@@ -101,6 +123,13 @@ export const StudioAiModal = ({
           : mode === "brief"
             ? "generate-brief"
             : "generate-caption";
+      const scopedBrandContext = brandContext
+        ? {
+            topPosts: brandContext.topPostsByPlatform[platform] || [],
+            recentTitles: brandContext.recentTitles,
+            activeCampaigns: brandContext.activeCampaigns,
+          }
+        : undefined;
       const res = await studioAuthFetch("/api/studio-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -109,6 +138,8 @@ export const StudioAiModal = ({
           platform,
           topic: topic.trim(),
           tone,
+          format: mode !== "idea" && defaultFormat ? defaultFormat : undefined,
+          brandContext: scopedBrandContext,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -198,6 +229,15 @@ export const StudioAiModal = ({
               onChange={(e) => setTopic(e.target.value)}
               required
             />
+            {mode === "idea" ? (
+              <p className="text-[11px] font-medium text-[#52524C]">
+                AI otomatis memilihkan 3 format berbeda (Reels, Carousel, Story, dll.). Sebutkan nama format di topik jika ingin fokus 1 format saja.
+              </p>
+            ) : defaultFormat ? (
+              <p className="text-[11px] font-bold text-[#0B4F19]">
+                Format otomatis mengikuti kartu: {defaultFormat}
+              </p>
+            ) : null}
           </label>
 
           <label className="block space-y-1 text-xs font-black text-[#161614]">
@@ -243,9 +283,29 @@ export const StudioAiModal = ({
           <div className="space-y-2.5">
             {ideas.map((idea, idx) => (
               <article key={idx} className="ts-card-flat bg-[#FFFFFF] p-3.5 space-y-2">
-                <span className="ts-tag bg-[#F6D658]">{idea.tag}</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {idea.format && (
+                    <span className="ts-tag bg-[#A5E8F5] text-[#161614]">{idea.format}</span>
+                  )}
+                  <span className="ts-tag bg-[#F6D658]">{idea.tag}</span>
+                </div>
                 <p className="text-sm font-black text-[#161614]">{idea.title}</p>
-                <p className="text-xs text-[#42423D] leading-relaxed">{idea.caption}</p>
+                {idea.whyFormat && (
+                  <p className="text-[11px] font-bold text-[#0B4F19] leading-snug">
+                    {idea.whyFormat}
+                  </p>
+                )}
+                {idea.executionGuide && (
+                  <div className="border-l-4 border-[#0B4F19] bg-[#FBF9F4] px-2.5 py-2 text-xs text-[#161614] leading-relaxed">
+                    <p className="text-[10.5px] font-black text-[#0B4F19] mb-0.5">
+                      Panduan Eksekusi ({idea.format || "Konten"})
+                    </p>
+                    <p>{idea.executionGuide}</p>
+                  </div>
+                )}
+                <p className="text-xs text-[#42423D] leading-relaxed whitespace-pre-line">
+                  {idea.caption}
+                </p>
                 {onApplyIdea && (
                   <button
                     type="button"
