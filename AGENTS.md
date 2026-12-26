@@ -98,6 +98,8 @@ Setiap kali Anda melakukan pembaruan, menambahkan fitur baru, mengubah tampilan 
 2. **Hindari `return null` pada Halaman Utama**: Jika otorisasi tidak terpenuhi, render komponen notifikasi ramah *"Akses Terbatas"* dengan tombol *"Kembali ke Beranda"*.
 3. **Penyelarasan Date Parsing**: Gunakan selalu fungsi pembantu dari `src/lib/dateUtils.ts` (`formatInvoiceDate`, `toValidDateInputValue`, dll.) untuk memproses tanggal Firestore maupun string.
 4. **Verifikasi Import React Hooks**: Pastikan `useState`, `useEffect`, `useMemo`, `useCallback`, dan `useRef` selalu diimpor dengan benar di baris teratas file komponen.
+5. **Anti React Error #310 (Urutan Hook Mutlak)**: Dilarang keras menaruh hook (`useMemo`, `useEffect`, `useState`, dll.) di bawah `if (...) return ...`. Selalu tempatkan seluruh hook di atas early return dan verifikasi dengan `react-hooks/rules-of-hooks` sebelum push.
+6. **Anti Error Firestore `undefined`**: Dilarang mengirim properti bernilai `undefined` ke `addDoc`, `updateDoc`, atau `setDoc`. Gunakan `stripUndefinedDeep` (di `src/lib/studioService.ts`) atau fallback nilai eksplisit (`""`, `0`, `null`), dan pastikan fungsi `load*` selalu ikut membaca field baru.
 
 ---
 

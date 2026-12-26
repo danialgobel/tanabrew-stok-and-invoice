@@ -29,3 +29,13 @@ Setiap kode React dan TypeScript di repositori ini wajib mematuhi panduan keaman
 7. **Kejujuran Data Produksi (Anti Data Dummy)**:
    - Dilarang menampilkan data contoh fiktif (`demoActivities`, `sampleInvoices`, dll.) saat Firestore gagal memuat atau koleksi kosong di produksi. Tampilkan error state / empty state jujur + tombol muat ulang (`preview_mode` khusus `import.meta.env.DEV`).
    - Dilarang memakai `user-scalable=no` atau `maximum-scale=1.0` di `index.html`, serta pastikan karakter em dash tidak muncul pada teks UI.
+
+8. **WAJIB: Semua React Hooks Sebelum Early Return (Anti React Error #310)**:
+   - Dilarang keras menaruh `useState`, `useEffect`, `useMemo`, `useCallback`, atau `useRef` di bawah blok `if (!selected) return ...`, `if (!open) return null`, atau `if (loading) return ...`.
+   - Pelanggaran ini tidak terdeteksi oleh `tsc` maupun `vite build`, tetapi langsung memicu layar error produksi (`Minified React error #310`) saat kondisi state berubah (misal saat pengguna membuka kartu detail).
+   - Setiap kali menambah hook pada komponen yang memiliki early return, wajib periksa urutan hook dan jalankan `npx eslint <file> --rule "react-hooks/rules-of-hooks: error"` sebelum push.
+
+9. **WAJIB: Dilarang Mengirim Nilai `undefined` ke Firestore (`addDoc` / `updateDoc` / `setDoc`)**:
+   - Firestore selalu menolak payload yang memiliki key bernilai `undefined` dengan error panjang (`Unsupported field value: undefined`).
+   - Seluruh operasi tulis di Tanabrew Studio wajib dibungkus `stripUndefinedDeep(...)` di `src/lib/studioService.ts`. Untuk modul web app utama (`Beranda`, `CetakInvoice`, `UpdateStok`, `Riwayat`, `PesananWeb`, `Akun`), setiap field opsional wajib memakai fallback eksplisit (`""`, `0`, `null`) atau tidak memasukkan key-nya sama sekali.
+   - Setiap kali menambah field baru pada dokumen Firestore, wajib pastikan fungsi `load*` pasangannya juga ikut membaca field tersebut agar data tidak hilang setelah refresh.
