@@ -141,7 +141,11 @@ export const StudioDashboard = ({
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const countByStatus = (status: ContentStatus) =>
-    contents.filter((c) => c.status === status).length;
+    contents.filter((c) =>
+      status === "Terjadwal"
+        ? c.status === "Terjadwal" || c.status === "Direncanakan"
+        : c.status === status
+    ).length;
 
   const overviewCards: {
     label: string;
@@ -151,10 +155,10 @@ export const StudioDashboard = ({
     text: string;
   }[] = [
     { label: "Total", filterStatus: "all", value: contents.length, bg: "#FFFFFF", text: "#161614" },
+    { label: "Terjadwal", filterStatus: "Terjadwal", value: countByStatus("Terjadwal"), bg: "#A5E8F5", text: "#161614" },
     { label: "Produksi", filterStatus: "Produksi", value: countByStatus("Produksi"), bg: "#F4B6C2", text: "#161614" },
     { label: "Editing", filterStatus: "Editing", value: countByStatus("Editing"), bg: "#D4C6FA", text: "#161614" },
     { label: "Siap", filterStatus: "Siap Tayang", value: countByStatus("Siap Tayang"), bg: "#F6D658", text: "#161614" },
-    { label: "Terjadwal", filterStatus: "Terjadwal", value: countByStatus("Terjadwal"), bg: "#A5E8F5", text: "#161614" },
     { label: "Tayang", filterStatus: "Tayang", value: countByStatus("Tayang"), bg: "#0B4F19", text: "#F6F3EB" },
   ];
 

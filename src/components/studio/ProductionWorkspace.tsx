@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   Check,
@@ -123,6 +124,13 @@ export const ProductionWorkspace = ({
     initialStatusFilter ?? "all"
   );
   const [syncingLiveMatch, setSyncingLiveMatch] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    confirmLabel: string;
+    danger?: boolean;
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [activeTab, setActiveTab] = useState<"brief" | "platform" | "checklist" | null>("brief");
   const [showOptionalBrief, setShowOptionalBrief] = useState(false);
@@ -476,7 +484,7 @@ export const ProductionWorkspace = ({
               </thead>
               <tbody>
                 {filteredContents.map((c) => {
-                  const pct = checklistCompletionPercent(c.checklist);
+                  const pct = c.status === "Tayang" ? 100 : checklistCompletionPercent(c.checklist);
                   const vars = variants.filter((v) => v.contentId === c.id);
                   return (
                     <tr
@@ -523,7 +531,7 @@ export const ProductionWorkspace = ({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredContents.map((c) => {
-              const pct = checklistCompletionPercent(c.checklist);
+              const pct = c.status === "Tayang" ? 100 : checklistCompletionPercent(c.checklist);
               const vars = variants.filter((v) => v.contentId === c.id);
               return (
                 <button
@@ -560,7 +568,7 @@ export const ProductionWorkspace = ({
 
                   <div className="space-y-1.5 pt-2 border-t border-[#161614]/15 w-full">
                     <div className="flex justify-between text-[11px] font-bold text-[#52524C]">
-                      <span>Progres Checklist</span>
+                      <span>{c.status === "Tayang" ? "Selesai Tayang ✓" : "Progres Checklist"}</span>
                       <span className="tabular-nums text-[#161614]">{pct}%</span>
                     </div>
                     <div className="h-2.5 border border-[#161614] rounded-[2px] bg-[#F6F3EB] overflow-hidden">
@@ -732,24 +740,66 @@ export const ProductionWorkspace = ({
     onCommentAdded?.(selected);
   };
 
-  const pct = checklistCompletionPercent(selected.checklist);
+  const pct = selected.status === "Tayang" ? 100 : checklistCompletionPercent(selected.checklist);
   const nextStep = getNextWorkflowStep(selected.status);
   const allPlatforms: StudioPlatform[] = ["instagram", "tiktok", "threads", "facebook"];
   const existingPlatforms = new Set(contentVariants.map((v) => v.platform));
   const missingPlatforms = allPlatforms.filter((p) => !existingPlatforms.has(p));
 
-  const handleToggleVariantPosted = async (v: ContentVariant) => {
+  const requestStatusChange = (nextStatus: ContentStatus) => {
+    const run = () =>
+      onUpdateContent(
+        selected.id,
+        selected.title,
+        { status: nextStatus },
+        "Status diperbarui",
+        `Status berubah dari "${selected.status}" ke "${nextStatus}".`
+      );
+    if (nextStatus === "Tayang") {
+      setConfirmDialog({
+        title: "Yakin tandai konten ini sudah Tayang?",
+        confirmLabel: "Ya, Tandai Tayang",
+        onConfirm: run,
+      });
+      return;
+    }
+    if (nextStatus === "Batal") {
+      setConfirmDialog({
+        title: "Yakin batalkan konten ini?",
+        confirmLabel: "Ya, Batalkan",
+        danger: true,
+        onConfirm: run,
+      });
+      return;
+    }
+    void run();
+  };
+
+  const handleToggleVariantPosted = (v: ContentVariant) => {
     const isPosted = v.status === "Tayang" || Boolean(v.publishedUrl?.trim());
+    const label = PLATFORM_META[v.platform].label;
     triggerHaptic(10);
-    await onUpdateVariant(
-      v.id,
-      {
-        status: isPosted ? "Siap Tayang" : "Tayang",
-        ...(isPosted ? { publishedUrl: "" } : {}),
-      },
-      isPosted ? "Status platform diubah" : "Platform ditandai tayang",
-      `${PLATFORM_META[v.platform].label} diubah menjadi ${isPosted ? "Belum Tayang" : "Tayang"}.`
-    );
+    setConfirmDialog({
+      title: isPosted ? `Ubah ${label} jadi belum tayang?` : `Tandai ${label} sudah tayang?`,
+      confirmLabel: isPosted ? "Ya, Ubah" : "Ya, Sudah Tayang",
+      onConfirm: () =>
+        onUpdateVariant(
+          v.id,
+          {
+            contentId: v.contentId,
+            contentTitle: v.contentTitle,
+            status: isPosted ? "Siap Tayang" : "Tayang",
+            ...(isPosted ? { publishedUrl: "" } : {}),
+          },
+          isPosted ? "Status platform diubah" : "Platform ditandai tayang",
+          `${label} diubah menjadi ${isPosted ? "Belum Tayang" : "Tayang"}.`
+        ),
+    });
+  };
+
+  const handleCompleteAllChecklist = async () => {
+    const next = selected.checklist.map((it) => ({ ...it, done: true }));
+    await onUpdateContent(selected.id, selected.title, { checklist: next });
   };
 
   const handleQuickAddPlatform = async (plat: StudioPlatform) => {
@@ -854,15 +904,7 @@ export const ProductionWorkspace = ({
           {nextStep && (
             <button
               type="button"
-              onClick={() =>
-                void onUpdateContent(
-                  selected.id,
-                  selected.title,
-                  { status: nextStep.nextStatus },
-                  "Status diperbarui",
-                  `Status lanjut dari "${selected.status}" ke "${nextStep.nextStatus}".`
-                )
-              }
+              onClick={() => requestStatusChange(nextStep.nextStatus)}
               className="ts-btn ts-btn-primary min-h-[40px] px-3 text-xs inline-flex items-center gap-1 cursor-pointer"
             >
               <span>{nextStep.buttonLabel}</span>
@@ -871,16 +913,7 @@ export const ProductionWorkspace = ({
           <select
             aria-label="Status konten"
             value={selected.status}
-            onChange={(e) => {
-              const next = e.target.value as ContentStatus;
-              void onUpdateContent(
-                selected.id,
-                selected.title,
-                { status: next },
-                "Status diperbarui",
-                `Status berubah dari "${selected.status}" ke "${next}".`
-              );
-            }}
+            onChange={(e) => requestStatusChange(e.target.value as ContentStatus)}
             style={{ backgroundColor: contentStatusColor(selected.status) }}
             className="ts-btn min-h-[40px] px-2.5 text-xs cursor-pointer"
           >
@@ -890,14 +923,22 @@ export const ProductionWorkspace = ({
               </option>
             ))}
           </select>
-          <HoldToConfirmButton
-            onConfirm={() => void onDeleteContent(selected)}
-            label="Hapus"
-            holdingLabel="Tahan..."
-            durationMs={850}
-            icon={<Trash2 size={13} strokeWidth={2.4} aria-hidden="true" />}
-            className="min-h-[40px] px-3 text-xs"
-          />
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(10);
+              setConfirmDialog({
+                title: "Yakin ingin menghapus konten ini?",
+                confirmLabel: "Ya, Hapus",
+                danger: true,
+                onConfirm: () => onDeleteContent(selected),
+              });
+            }}
+            className="ts-btn min-h-[40px] px-3 bg-[#F3C1C1] text-xs inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Trash2 size={13} strokeWidth={2.4} aria-hidden="true" />
+            <span>Hapus</span>
+          </button>
         </div>
       </div>
 
@@ -1351,7 +1392,14 @@ export const ProductionWorkspace = ({
                   key={variant.id}
                   variant={variant}
                   onUpdate={onUpdateVariant}
-                  onDelete={onDeleteVariant}
+                  onDelete={async (vr) =>
+                    setConfirmDialog({
+                      title: `Yakin hapus variasi ${PLATFORM_META[vr.platform].label}?`,
+                      confirmLabel: "Ya, Hapus",
+                      danger: true,
+                      onConfirm: () => onDeleteVariant(vr),
+                    })
+                  }
                   onOpenAiCaption={() => onOpenAiCaption(variant)}
                   onNotify={onNotify}
                 />
@@ -1491,9 +1539,20 @@ export const ProductionWorkspace = ({
       {activeTab === "checklist" && (
         <div className="space-y-4">
           <section className="ts-card p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm sm:text-base font-black text-[#161614]">Checklist Produksi</h3>
-              <span className="ts-tag bg-[#C8E6C3] tabular-nums">{pct}% selesai</span>
+              <div className="flex items-center gap-2">
+                {pct < 100 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCompleteAllChecklist()}
+                    className="ts-btn min-h-[34px] px-2.5 bg-[#F6D658] text-xs font-black cursor-pointer"
+                  >
+                    Centang Semua
+                  </button>
+                )}
+                <span className="ts-tag bg-[#C8E6C3] tabular-nums">{pct}% selesai</span>
+              </div>
             </div>
 
             <div className="h-3 border-2 border-[#161614] rounded-[3px] bg-[#F6F3EB] overflow-hidden">
@@ -1633,6 +1692,58 @@ export const ProductionWorkspace = ({
           </div>
         </div>
       )}
+
+      {/* Dialog Konfirmasi Singkat untuk Aksi Krusial */}
+      {confirmDialog &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[165] bg-[#161614]/60 flex items-center justify-center p-4"
+            onClick={() => !confirmBusy && setConfirmDialog(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi aksi"
+          >
+            <div
+              className="ts-card w-full max-w-sm bg-[#F6F3EB] p-4 sm:p-5 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="text-sm sm:text-base font-black text-[#161614] leading-snug">
+                {confirmDialog.title}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => setConfirmDialog(null)}
+                  className="ts-btn min-h-[42px] px-3 bg-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={async () => {
+                    setConfirmBusy(true);
+                    try {
+                      await Promise.resolve(confirmDialog.onConfirm());
+                      setConfirmDialog(null);
+                    } finally {
+                      setConfirmBusy(false);
+                    }
+                  }}
+                  className={`ts-btn min-h-[42px] px-3 text-xs font-black cursor-pointer disabled:opacity-50 ${
+                    confirmDialog.danger
+                      ? "bg-[#F3C1C1] text-[#161614]"
+                      : "ts-btn-primary"
+                  }`}
+                >
+                  {confirmBusy ? "Memproses..." : confirmDialog.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

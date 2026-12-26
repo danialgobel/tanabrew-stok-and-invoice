@@ -14,9 +14,12 @@ import {
   IDEA_STATUS_ORDER,
   PLATFORM_FORMATS,
   PLATFORM_META,
+  STUDIO_FUNNEL_META,
+  STUDIO_FUNNEL_ORDER,
   type ContentPillar,
   type IdeaStatus,
   type PriorityLevel,
+  type StudioFunnel,
   type StudioIdea,
   type StudioPlatform,
 } from "@/types/studio";
@@ -88,6 +91,7 @@ export const StudioIdeaBank = ({
   const [description, setDescription] = useState("");
   const [mainIdea, setMainIdea] = useState("");
   const [pillarId, setPillarId] = useState(activePillars[0]?.id || "");
+  const [funnel, setFunnel] = useState<StudioFunnel | "">("");
   const [priority, setPriority] = useState<PriorityLevel>("Sedang");
   const [status, setStatus] = useState<IdeaStatus>("Baru");
   const [platforms, setPlatforms] = useState<StudioPlatform[]>(["instagram"]);
@@ -100,6 +104,7 @@ export const StudioIdeaBank = ({
     setDescription("");
     setMainIdea("");
     setPillarId(activePillars[0]?.id || "");
+    setFunnel("");
     setPriority("Sedang");
     setStatus("Baru");
     setPlatforms(["instagram"]);
@@ -114,6 +119,7 @@ export const StudioIdeaBank = ({
     setDescription(idea.description);
     setMainIdea(idea.mainIdea);
     setPillarId(idea.pillarId || activePillars[0]?.id || "");
+    setFunnel(idea.funnel || "");
     setPriority(idea.priority);
     setStatus(idea.status);
     setPlatforms(idea.platforms.length > 0 ? idea.platforms : ["instagram"]);
@@ -140,6 +146,7 @@ export const StudioIdeaBank = ({
         mainIdea: mainIdea.trim(),
         pillarId: selectedPillar?.id || "",
         pillarName: selectedPillar?.name || "Umum",
+        ...(funnel ? { funnel } : {}),
         priority,
         status,
         platforms,
@@ -472,6 +479,29 @@ export const StudioIdeaBank = ({
                     ))}
                   </select>
                 </label>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-black block">Tujuan Konten (Opsional)</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {STUDIO_FUNNEL_ORDER.map((fKey) => {
+                    const meta = STUDIO_FUNNEL_META[fKey];
+                    const active = funnel === fKey;
+                    return (
+                      <button
+                        key={fKey}
+                        type="button"
+                        onClick={() => setFunnel(active ? "" : fKey)}
+                        style={{ backgroundColor: active ? meta.bg : "#FFFFFF" }}
+                        className={`ts-btn min-h-[40px] px-2 text-xs font-bold cursor-pointer ${
+                          active ? "ts-btn-active" : ""
+                        }`}
+                      >
+                        {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="space-y-1.5">

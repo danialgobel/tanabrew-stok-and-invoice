@@ -566,7 +566,7 @@ const ContentPlanner = () => {
   const handleConvertIdea = async (idea: StudioIdea, presetDate = "") => {
     try {
       const defaultAssignment = buildDefaultAssignmentFromRoles(rolesConfig);
-      const nextStatus: ContentStatus = presetDate ? "Terjadwal" : "Direncanakan";
+      const nextStatus: ContentStatus = presetDate ? "Terjadwal" : "Ide";
       const contentId = await createStudioContent(
         {
           title: idea.title,
@@ -575,6 +575,7 @@ const ContentPlanner = () => {
           campaignName: "",
           pillarId: idea.pillarId,
           pillarName: idea.pillarName,
+          ...(idea.funnel ? { funnel: idea.funnel } : {}),
           objective: "",
           targetAudience: "",
           priority: idea.priority,
@@ -668,7 +669,7 @@ const ContentPlanner = () => {
           objective: "",
           targetAudience: "",
           priority: "Sedang",
-          status: "Ide",
+          status: presetDeadline ? "Terjadwal" : "Ide",
           productionDeadline: presetDeadline,
           brief: { ...EMPTY_BRIEF },
           assignment: defaultAssignment,
@@ -701,7 +702,36 @@ const ContentPlanner = () => {
   ) => {
     try {
       const existing = contents.find((c) => c.id === id);
-      await updateStudioContent(id, title, patch, actor, logAction, logDetail);
+      const effectivePatch: Partial<StudioContent> = { ...patch };
+
+      // Saat status diubah ke Tayang, otomatis selesaikan semua checklist (100%)
+      if (
+        patch.status === "Tayang" &&
+        existing &&
+        existing.checklist.some((item) => !item.done)
+      ) {
+        effectivePatch.checklist = existing.checklist.map((item) => ({ ...item, done: true }));
+      }
+
+      await updateStudioContent(id, title, effectivePatch, actor, logAction, logDetail);
+
+      // Sinkron ke variasi platform: jika baru 1 platform atau belum ada satupun yang Tayang, ikut tandai Tayang
+      if (patch.status === "Tayang") {
+        const contentVars = variants.filter((v) => v.contentId === id);
+        const anyPosted = contentVars.some(
+          (v) => v.status === "Tayang" || Boolean(v.publishedUrl?.trim())
+        );
+        if (contentVars.length === 1 || (contentVars.length > 1 && !anyPosted)) {
+          await Promise.all(
+            contentVars
+              .filter((v) => v.status !== "Tayang")
+              .map((v) => updateContentVariant(v.id, { status: "Tayang" }, actor))
+          );
+          const refreshedVars = await loadStudioVariants();
+          setVariants(refreshedVars);
+        }
+      }
+
       const next = await loadStudioContents();
       setContents(next);
       if (logAction) await refreshLogs();
@@ -709,7 +739,7 @@ const ContentPlanner = () => {
 
       // Kirim notifikasi push estafet jika status berubah ke tahap baru
       if (patch.status && existing && patch.status !== existing.status) {
-        const updated = next.find((c) => c.id === id) || { ...existing, ...patch };
+        const updated = next.find((c) => c.id === id) || { ...existing, ...effectivePatch };
         dispatchStudioHandoff(updated, patch.status, "status");
       }
     } catch (err) {
@@ -719,7 +749,33 @@ const ContentPlanner = () => {
 
   const handleDeleteContent = async (content: StudioContent) => {
     try {
+      // Hapus juga semua variasi platform miliknya di Firestore agar tidak jadi data hantu di Kalender
+      const orphanVars = variants.filter((v) => v.contentId === content.id);
+      await Promise.all(
+        orphanVars.map((v) =>
+          deleteContentVariant(
+            v.id,
+            v.contentId,
+            v.contentTitle,
+            `${v.platform} (${v.format})`,
+            actor
+          ).catch(() => {})
+        )
+      );
+
       await deleteStudioContent(content.id, content.title, actor);
+
+      // Jika berasal dari Bank Ide, buka kunci ide asalnya agar bisa dipakai lagi
+      if (content.sourceIdeaId) {
+        await updateStudioIdea(
+          content.sourceIdeaId,
+          { status: "Pilihan", convertedContentId: "" },
+          actor
+        ).catch(() => {});
+        const refreshedIdeas = await loadStudioIdeas();
+        setIdeas(refreshedIdeas);
+      }
+
       setContents((prev) => prev.filter((c) => c.id !== content.id));
       setVariants((prev) => prev.filter((v) => v.contentId !== content.id));
       setSelectedContentId(null);
@@ -753,6 +809,34 @@ const ContentPlanner = () => {
       await updateContentVariant(id, patch, actor, logAction, logDetail);
       const next = await loadStudioVariants();
       setVariants(next);
+
+      // Sinkron balik ke konten utama: jika SEMUA platform target sudah Tayang, otomatis naikkan konten ke Tayang (checklist 100%)
+      const updatedVar = next.find((v) => v.id === id);
+      const parentId = patch.contentId || updatedVar?.contentId;
+      if (parentId && (patch.status === "Tayang" || Boolean(patch.publishedUrl?.trim()))) {
+        const siblingVars = next.filter((v) => v.contentId === parentId);
+        const allPosted =
+          siblingVars.length > 0 &&
+          siblingVars.every((v) => v.status === "Tayang" || Boolean(v.publishedUrl?.trim()));
+        const parentContent = contents.find((c) => c.id === parentId);
+        if (allPosted && parentContent && parentContent.status !== "Tayang") {
+          const doneChecklist = parentContent.checklist.map((item) => ({ ...item, done: true }));
+          await updateStudioContent(
+            parentContent.id,
+            parentContent.title,
+            { status: "Tayang", checklist: doneChecklist },
+            actor,
+            "Konten otomatis Tayang",
+            "Semua platform target sudah ditandai tayang."
+          );
+          const refreshedContents = await loadStudioContents();
+          setContents(refreshedContents);
+          if (logAction) await refreshLogs();
+          notify("Semua platform sudah tayang", "Status konten utama & checklist otomatis selesai 100%.");
+          return;
+        }
+      }
+
       if (logAction) await refreshLogs();
       notify("Variasi platform tersimpan");
     } catch (err) {

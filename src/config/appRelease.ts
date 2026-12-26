@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.29.3",
-  versionLabel: "v3.29.3",
+  version: "3.29.4",
+  versionLabel: "v3.29.4",
   releaseDate: "27 Desember 2026",
-  title: "Perbaikan Permanen Simpan Brief Studio & Tampilan Ringkas Konten Tayang",
-  subtitle: "Menghilangkan error Firestore undefined saat menyimpan Brief/Ide/Variasi secara permanen, memperbaiki label tab HP agar tidak terpotong titik-titik, serta membuka konten yang sudah Tayang dalam mode ringkas (Brief/Platform/Checklist baru muncul saat diklik)",
+  title: "Sinkronisasi Penuh Logika Studio & Konfirmasi Singkat Aksi Krusial",
+  subtitle: "Menyinkronkan status Tayang dengan checklist 100% dan status per platform secara dua arah, merapikan urutan kartu Beranda Studio, membersihkan data variasi saat hapus konten, membawa Tujuan Konten dari Bank Ide, serta menambahkan pop-up konfirmasi singkat untuk aksi krusial",
   highlights: [
     {
-      title: "Perbaikan Permanen Simpan Brief & Anti-Error Undefined di Semua Penyimpanan Studio",
-      desc: "Menambahkan pembersih otomatis stripUndefinedDeep sebelum seluruh penyimpanan Firestore Studio dan memuat ulang field tujuan (funnel) dengan akurat sehingga tombol Simpan Brief selalu lancar.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
-    },
-    {
-      title: "Label Tab HP Jelas (Anti-Kepotong) & Mode Ringkas untuk Konten Sudah Tayang",
-      desc: "Label tab diringkas menjadi Brief, Platform, dan Checklist agar selalu terbaca utuh di HP. Untuk konten berstatus Tayang, detail panjang terlipat rapi secara bawaan dan baru terbuka saat tombolnya diklik.",
+      title: "Checklist 100% Otomatis, Sinkron 2 Arah Platform & Hapus Konten Bersih",
+      desc: "Status Tayang otomatis menyelesaikan checklist ke 100% (dan tersedia tombol Centang Semua). Jika semua platform target ditandai tayang, status konten utama ikut otomatis naik ke Tayang. Menghapus konten kini ikut membersihkan variasi platformnya di Firestore dan membuka kunci ide asalnya.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    },
+    {
+      title: "Pop-up Konfirmasi Singkat Aksi Krusial + Urutan Beranda & Tujuan Bank Ide",
+      desc: "Menandai platform tayang/batal, mengubah status konten ke Tayang/Batal, serta menghapus konten atau variasi kini menampilkan konfirmasi singkat. Urutan kartu Beranda Studio diselaraskan ke alur baru (Terjadwal -> Produksi -> Editing -> Siap -> Tayang) dan Tujuan Konten kini tersedia di Bank Ide.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.29.3",
+    versionLabel: "v3.29.3",
+    releaseDate: "27 Desember 2026",
+    title: "Perbaikan Permanen Simpan Brief Studio & Tampilan Ringkas Konten Tayang",
+    subtitle: "Menghilangkan error Firestore undefined saat menyimpan Brief/Ide/Variasi secara permanen, memperbaiki label tab HP agar tidak terpotong titik-titik, serta membuka konten yang sudah Tayang dalam mode ringkas (Brief/Platform/Checklist baru muncul saat diklik)",
+    highlights: [
+      {
+        title: "Perbaikan Permanen Simpan Brief & Anti-Error Undefined di Semua Penyimpanan Studio",
+        desc: "Menambahkan pembersih otomatis stripUndefinedDeep sebelum seluruh penyimpanan Firestore Studio dan memuat ulang field tujuan (funnel) dengan akurat sehingga tombol Simpan Brief selalu lancar.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Label Tab HP Jelas (Anti-Kepotong) & Mode Ringkas untuk Konten Sudah Tayang",
+        desc: "Label tab diringkas menjadi Brief, Platform, dan Checklist agar selalu terbaca utuh di HP. Untuk konten berstatus Tayang, detail panjang terlipat rapi secara bawaan dan baru terbuka saat tombolnya diklik.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.29.2",
     versionLabel: "v3.29.2",
