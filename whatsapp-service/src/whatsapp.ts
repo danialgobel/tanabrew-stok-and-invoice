@@ -549,6 +549,7 @@ export async function sendInvoicePdf(params: {
   pdfBuffer: Buffer;
   fileName: string;
   caption: string;
+  mentions?: string[];
 }): Promise<{ messageId: string }> {
   if (!client || !isConnected) {
     logger.info("WhatsApp not connected before sending invoice PDF, attempting automatic recovery...");
@@ -558,7 +559,7 @@ export async function sendInvoicePdf(params: {
     }
   }
 
-  const { groupId, pdfBuffer, fileName, caption } = params;
+  const { groupId, pdfBuffer, fileName, caption, mentions = [] } = params;
 
   if (!groupId) {
     throw new Error(`Group ID WhatsApp tidak valid: ${groupId}`);
@@ -578,14 +579,52 @@ export async function sendInvoicePdf(params: {
     cleanFileName
   );
 
+  const resolveMentionIds = async (): Promise<string[]> => {
+    if (!mentions || mentions.length === 0 || !client) return [];
+    const resolved: string[] = [];
+    for (const raw of mentions) {
+      const clean = String(raw || "").trim();
+      if (!clean) continue;
+      if (clean.includes("@")) {
+        resolved.push(clean);
+        continue;
+      }
+      let digits = clean.replace(/\D/g, "");
+      if (digits.startsWith("0")) digits = `62${digits.slice(1)}`;
+      else if (digits.startsWith("8")) digits = `62${digits}`;
+      if (digits.length < 10) continue;
+
+      try {
+        const numberId = await client.getNumberId(digits);
+        if (numberId?._serialized) {
+          resolved.push(numberId._serialized);
+        } else {
+          resolved.push(`${digits}@c.us`);
+        }
+      } catch (err: any) {
+        logger.warn({ digits, err: err?.message }, "getNumberId failed, falling back to @c.us JID");
+        resolved.push(`${digits}@c.us`);
+      }
+    }
+    return Array.from(new Set(resolved));
+  };
+
   const doSend = async (): Promise<{ messageId: string }> => {
-    logger.info({ cleanGroupId, fileName, sizeBytes: pdfBuffer.length }, "Sending invoice PDF to WhatsApp group via Chrome...");
-    const sent = await client!.sendMessage(cleanGroupId, media, {
+    const mentionIds = await resolveMentionIds();
+    logger.info(
+      { cleanGroupId, fileName, sizeBytes: pdfBuffer.length, mentionCount: mentionIds.length },
+      "Sending invoice PDF to WhatsApp group via Chrome..."
+    );
+    const sendOptions: Record<string, unknown> = {
       caption: caption || `Invoice ${cleanFileName}`,
       sendMediaAsDocument: true,
-    });
+    };
+    if (mentionIds.length > 0) {
+      sendOptions.mentions = mentionIds;
+    }
+    const sent = await client!.sendMessage(cleanGroupId, media, sendOptions as any);
     const messageId = sent?.id?._serialized || sent?.id?.id || "msg-" + Date.now();
-    logger.info({ messageId, cleanGroupId }, "Invoice PDF successfully delivered to WhatsApp group!");
+    logger.info({ messageId, cleanGroupId, mentionIds }, "Invoice PDF successfully delivered to WhatsApp group!");
     return { messageId };
   };
 

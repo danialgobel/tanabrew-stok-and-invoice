@@ -53,6 +53,8 @@ export default function WhatsAppSettingsModal({
   const [requestingCode, setRequestingCode] = useState(false);
   const [serverUrlInput, setServerUrlInput] = useState("");
   const [savingUrl, setSavingUrl] = useState(false);
+  const [treasurerPhoneInput, setTreasurerPhoneInput] = useState("");
+  const [savingTreasurerPhone, setSavingTreasurerPhone] = useState(false);
 
   const handleRequestPairingCode = async () => {
     if (!currentUser) return;
@@ -80,10 +82,10 @@ export default function WhatsAppSettingsModal({
         title: "Kode Berhasil Dibuat",
         description: "Buka WhatsApp di HP Anda dan masukkan kode 8 digit ini.",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Gagal Meminta Kode",
-        description: err.message || "Pastikan nomor WA benar dan server aktif.",
+        description: err instanceof Error ? err.message : "Pastikan nomor WA benar dan server aktif.",
         variant: "destructive",
       });
     } finally {
@@ -105,17 +107,16 @@ export default function WhatsAppSettingsModal({
         description: "Sesi WhatsApp berhasil dilepas. Silakan scan QR Code baru di bawah dengan akun WhatsApp Anda yang baru.",
       });
       void loadStatus(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Gagal Memutuskan",
-        description: err.message || "Pastikan server WhatsApp aktif.",
+        description: err instanceof Error ? err.message : "Pastikan server WhatsApp aktif.",
         variant: "destructive",
       });
     } finally {
       setDisconnecting(false);
     }
   };
-  const [autoRefreshInterval, setAutoRefreshInterval] = useState<number | null>(null);
 
   const loadStatus = useCallback(async (quiet = false) => {
     if (!currentUser) return;
@@ -128,16 +129,19 @@ export default function WhatsAppSettingsModal({
       if (data.savedConfig?.service_url) {
         setServerUrlInput((prev) => prev || data.savedConfig?.service_url || "");
       }
+      if (typeof data.savedConfig?.treasurer_phone === "string") {
+        setTreasurerPhoneInput((prev) => prev || data.savedConfig?.treasurer_phone || "");
+      }
       if (data.savedConfig?.target_group_id) {
         setSelectedGroupId((prev) => prev || data.savedConfig?.target_group_id || "");
       } else if (data.groups && data.groups.length === 1) {
         setSelectedGroupId(data.groups[0].id);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!quiet) {
         toast({
           title: "Gagal Memuat Status WhatsApp",
-          description: err.message || "Pastikan koneksi internet stabil.",
+          description: err instanceof Error ? err.message : "Pastikan koneksi internet stabil.",
           variant: "destructive",
         });
       }
@@ -147,22 +151,15 @@ export default function WhatsAppSettingsModal({
   }, [currentUser, toast]);
 
   useEffect(() => {
-    if (open) {
-      void loadStatus();
-      // Poll every 6 seconds while modal is open (useful when waiting for QR scan)
-      const timer = window.setInterval(() => {
-        void loadStatus(true);
-      }, 6000);
-      setAutoRefreshInterval(timer);
-    } else {
-      if (autoRefreshInterval) {
-        clearInterval(autoRefreshInterval);
-        setAutoRefreshInterval(null);
-      }
-    }
+    if (!open) return;
+    void loadStatus();
+    // Poll every 6 seconds while modal is open (useful when waiting for QR scan)
+    const timer = window.setInterval(() => {
+      void loadStatus(true);
+    }, 6000);
 
     return () => {
-      if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+      window.clearInterval(timer);
     };
   }, [open, loadStatus]);
 
@@ -193,10 +190,10 @@ export default function WhatsAppSettingsModal({
       });
 
       void loadStatus(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Gagal Menyimpan",
-        description: err.message || "Terjadi kesalahan saat menyimpan grup.",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan grup.",
         variant: "destructive",
       });
     } finally {
@@ -225,14 +222,50 @@ export default function WhatsAppSettingsModal({
         description: "Alamat server WhatsApp berhasil diperbarui. Memeriksa koneksi...",
       });
       void loadStatus();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Gagal Menyimpan URL",
-        description: err.message || "Terjadi kesalahan saat menyimpan URL.",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan URL.",
         variant: "destructive",
       });
     } finally {
       setSavingUrl(false);
+    }
+  };
+
+  const handleSaveTreasurerPhone = async (clear = false) => {
+    if (!currentUser) return;
+    const raw = clear ? "" : treasurerPhoneInput.trim();
+    if (!clear && !raw) {
+      toast({
+        title: "Perhatian",
+        description: "Masukkan nomor WhatsApp Bendahara terlebih dahulu.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSavingTreasurerPhone(true);
+    try {
+      await saveWhatsAppTargetGroup(currentUser, {
+        treasurer_phone: raw,
+      });
+      if (clear) setTreasurerPhoneInput("");
+      toast({
+        title: clear ? "Mention Bendahara Dinonaktifkan" : "Nomor Bendahara Disimpan",
+        description: clear
+          ? "Bot tidak akan men-tag Bendahara saat invoice lunas."
+          : "Saat invoice LUNAS dikirim, bot otomatis men-tag nomor ini di grup WA.",
+      });
+      void loadStatus(true);
+    } catch (err: unknown) {
+      toast({
+        title: "Gagal Menyimpan Nomor",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan nomor Bendahara.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingTreasurerPhone(false);
     }
   };
 
@@ -542,6 +575,65 @@ export default function WhatsAppSettingsModal({
                 </div>
                 <p className="text-[10px] text-muted-foreground leading-relaxed">
                   Jika laptop baru saja dinyalakan dan URL Cloudflare berganti, salin URL dari status laptop lalu tempel di sini agar web langsung terhubung tanpa perlu build ulang.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* 2.6 Mention Bendahara saat Invoice Lunas (Developer Only) */}
+          {isDev && (
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <Phone size={15} className="text-primary" />
+                  <span>Mention Bendahara (Invoice Lunas)</span>
+                </div>
+                {statusData?.savedConfig?.treasurer_phone ? (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 font-semibold">
+                    Aktif (+{statusData.savedConfig.treasurer_phone})
+                  </span>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
+                    Nonaktif
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="wa-treasurer-phone" className="text-[11px] text-muted-foreground block">
+                  Nomor WA Bendahara (format 08... atau 628...):
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="wa-treasurer-phone"
+                    type="tel"
+                    placeholder="contoh: 087803572622"
+                    value={treasurerPhoneInput}
+                    onChange={(e) => setTreasurerPhoneInput(e.target.value)}
+                    className="flex-1 text-xs px-3 py-2 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveTreasurerPhone(false)}
+                    disabled={savingTreasurerPhone || !treasurerPhoneInput.trim()}
+                    className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold transition-colors cursor-pointer shrink-0 disabled:opacity-50 flex items-center gap-1"
+                  >
+                    <Save size={13} />
+                    {savingTreasurerPhone ? "Menyimpan..." : "Simpan"}
+                  </button>
+                </div>
+                {statusData?.savedConfig?.treasurer_phone && (
+                  <button
+                    type="button"
+                    disabled={savingTreasurerPhone}
+                    onClick={() => void handleSaveTreasurerPhone(true)}
+                    className="text-[11px] text-destructive hover:underline font-medium cursor-pointer"
+                  >
+                    Nonaktifkan mention Bendahara
+                  </button>
+                )}
+                <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  Hanya aktif saat invoice berstatus <b>LUNAS</b>. Caption PDF akan otomatis men-tag nomor ini: <i>&quot;@Bendahara uang sudah masuk di Tanabrew Finance, silakan cek &amp; konfirmasi.&quot;</i>
                 </p>
               </div>
             </div>

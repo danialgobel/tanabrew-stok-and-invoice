@@ -24,6 +24,7 @@ export interface WhatsAppStatusResponse {
     target_group_id?: string;
     target_group_name?: string;
     service_url?: string;
+    treasurer_phone?: string;
     updated_at?: unknown;
     updated_by?: string;
   } | null;
@@ -61,7 +62,7 @@ export const fetchWhatsAppStatus = async (currentUser: User | null | undefined):
 
 export const saveWhatsAppTargetGroup = async (
   currentUser: User | null | undefined,
-  params: { target_group_id?: string; target_group_name?: string; service_url?: string },
+  params: { target_group_id?: string; target_group_name?: string; service_url?: string; treasurer_phone?: string },
 ): Promise<{ success: boolean; message: string }> => {
   if (!currentUser) {
     throw new Error("User belum login.");

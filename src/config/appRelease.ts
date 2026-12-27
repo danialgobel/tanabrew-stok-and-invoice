@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.30.1",
-  versionLabel: "v3.30.1",
+  version: "3.31.0",
+  versionLabel: "v3.31.0",
   releaseDate: "28 Desember 2026",
-  title: "Perbaikan Scroll Keranjang HP & Animasi Masuk Keranjang Ringan",
-  subtitle: "Mengunci scroll vertikal pada Bottom Sheet keranjang HP agar tidak menggeser kanan-kiri atau menarik halaman belakang, serta menambahkan animasi ringan berbasis GPU saat produk masuk ke keranjang (Desktop & HP)",
+  title: "Integrasi Sinkronisasi Tanabrew Finance & Mention WA Bendahara",
+  subtitle: "Menghubungkan invoice berstatus LUNAS ke antrean konfirmasi Tanabrew Finance dengan pemecahan otomatis Dompet Roastery & Warehouse, serta menambahkan mention WhatsApp asli ke Bendahara pada pengiriman PDF invoice LUNAS",
   highlights: [
     {
-      title: "Scroll Keranjang HP Terkunci Vertikal & Anti Auto-Zoom",
-      desc: "Mengunci scroll background saat Bottom Sheet terbuka, menerapkan touch-pan-y + overflow-x-hidden, dan menyetel input keranjang HP ke 16px agar layar tidak auto-zoom atau bergeser ke kanan-kiri saat mengetik maupun scroll.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      title: "Mention WhatsApp Asli ke Bendahara saat Invoice Lunas",
+      desc: "Saat invoice berstatus LUNAS dikirim ke grup WhatsApp, bot otomatis men-tag nomor Bendahara dengan pesan konfirmasi ke Tanabrew Finance. Nomor WA Bendahara dapat diatur aman oleh Developer di Pengaturan WhatsApp.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Animasi Produk Meluncur ke Keranjang & Getar Halus (GPU-Only)",
-      desc: "Saat kartu produk ditekan di Desktop maupun HP, thumbnail produk meluncur ringan menuju keranjang lalu keranjang bergetar halus. Dibangun dengan Web Animations API (hanya transform & opacity, nol re-render, patuh reduced-motion).",
-      badge: "Peningkatan",
+      title: "Antrean Uang Masuk Invoice Lunas di Tanabrew Finance",
+      desc: "Seluruh invoice LUNAS kini otomatis muncul di Tanabrew Finance (Dashboard & Transaksi) dengan pemecahan divisi Roastery dan Warehouse secara otomatis, anti-dobel, dan pencatatan kas atomik 1-klik oleh Bendahara.",
+      badge: "Fitur",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.30.1",
+    versionLabel: "v3.30.1",
+    releaseDate: "28 Desember 2026",
+    title: "Perbaikan Scroll Keranjang HP & Animasi Masuk Keranjang Ringan",
+    subtitle: "Mengunci scroll vertikal pada Bottom Sheet keranjang HP agar tidak menggeser kanan-kiri atau menarik halaman belakang, serta menambahkan animasi ringan berbasis GPU saat produk masuk ke keranjang (Desktop & HP)",
+    highlights: [
+      {
+        title: "Scroll Keranjang HP Terkunci Vertikal & Anti Auto-Zoom",
+        desc: "Mengunci scroll background saat Bottom Sheet terbuka, menerapkan touch-pan-y + overflow-x-hidden, dan menyetel input keranjang HP ke 16px agar layar tidak auto-zoom atau bergeser ke kanan-kiri saat mengetik maupun scroll.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Animasi Produk Meluncur ke Keranjang & Getar Halus (GPU-Only)",
+        desc: "Saat kartu produk ditekan di Desktop maupun HP, thumbnail produk meluncur ringan menuju keranjang lalu keranjang bergetar halus. Dibangun dengan Web Animations API (hanya transform & opacity, nol re-render, patuh reduced-motion).",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.30.0",
     versionLabel: "v3.30.0",

@@ -109,6 +109,10 @@ app.post("/send-invoice", requireAuth, upload.single("pdfFile"), async (req, res
     let groupId = req.body?.groupId as string;
     let fileName = (req.body?.fileName as string) || "Invoice.pdf";
     let caption = (req.body?.caption as string) || "";
+    const rawMentions = req.body?.mentions;
+    const mentions: string[] = Array.isArray(rawMentions)
+      ? rawMentions.map((m: unknown) => String(m || "").trim()).filter(Boolean)
+      : [];
     let pdfBuffer: Buffer | null = null;
 
     if (req.file?.buffer) {
@@ -137,6 +141,7 @@ app.post("/send-invoice", requireAuth, upload.single("pdfFile"), async (req, res
       pdfBuffer,
       fileName,
       caption,
+      mentions,
     });
 
     res.json({

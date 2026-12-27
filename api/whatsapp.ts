@@ -287,9 +287,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
 
     // =========================================================================
-    // 3. POST / CONFIG (SAVE GROUP & SERVICE URL)
+    // 3. POST / CONFIG (SAVE GROUP, SERVICE URL, & TREASURER WA MENTION)
     // =========================================================================
-    if (action === "config" || action === "save_config" || (!action && (payload?.target_group_id || payload?.service_url))) {
+    if (
+      action === "config" ||
+      action === "save_config" ||
+      (!action && (payload?.target_group_id || payload?.service_url || typeof payload?.treasurer_phone === "string"))
+    ) {
       if (!isDeveloperOnly(user.role, user.email, user.isDeveloperClaim)) {
         res.status(403).json({ success: false, error: "Hanya Developer yang dapat mengubah konfigurasi server WhatsApp." });
         return;
@@ -298,6 +302,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const targetGroupId = payload?.target_group_id as string;
       const targetGroupName = payload?.target_group_name as string;
       const serviceUrl = ((payload?.service_url as string) || "").trim();
+      const hasTreasurerPhone = typeof payload?.treasurer_phone === "string";
 
       const updateData: Record<string, any> = {
         updated_at: FieldValue.serverTimestamp(),
@@ -311,6 +316,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
       if (serviceUrl) {
         updateData.service_url = serviceUrl.replace(/\/$/, "");
+      }
+      if (hasTreasurerPhone) {
+        const rawPhone = String(payload?.treasurer_phone || "").trim();
+        if (!rawPhone) {
+          updateData.treasurer_phone = "";
+        } else {
+          let digits = rawPhone.replace(/\D/g, "");
+          if (digits.startsWith("0")) digits = `62${digits.slice(1)}`;
+          else if (digits.startsWith("8")) digits = `62${digits}`;
+
+          if (digits.length < 10 || digits.length > 16) {
+            res.status(400).json({
+              success: false,
+              error: "Nomor WA Bendahara tidak valid. Gunakan format 08... atau 628...",
+            });
+            return;
+          }
+          updateData.treasurer_phone = digits;
+        }
       }
 
       await db.collection("system_settings").doc("whatsapp").set(updateData, { merge: true });

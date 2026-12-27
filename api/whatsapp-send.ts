@@ -247,21 +247,35 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
 
-    // 3. Build Caption if not provided
+    // 3. Build Caption & Optional Treasurer Mention (hanya saat LUNAS)
+    const isPaid = String(invoiceData.status || "").toUpperCase().trim() === "LUNAS";
+    const normalizeWaDigits = (raw: string) => {
+      let digits = raw.replace(/\D/g, "");
+      if (digits.startsWith("0")) digits = `62${digits.slice(1)}`;
+      else if (digits.startsWith("8")) digits = `62${digits}`;
+      return digits;
+    };
+    const treasurerDigits = normalizeWaDigits(String(configData?.treasurer_phone || "").trim());
+    const mentions: string[] = isPaid && treasurerDigits.length >= 10 ? [treasurerDigits] : [];
+
     if (!caption) {
       const noInv = invoiceData.no_invoice || invoiceId;
       const cust = invoiceData.customer || "Umum";
       const totalFmt = formatCurrency(invoiceData.total || 0);
-      const isPaid = invoiceData.status === "LUNAS";
       const statusPay = isPaid ? "🟢 LUNAS" : `🔴 ${invoiceData.status || "BELUM LUNAS"}`;
       const dibuatOleh = invoiceData.dibuat_oleh || user.name;
+      const treasurerMentionBlock =
+        mentions.length > 0
+          ? `\n\n💰 @${treasurerDigits} uang sudah masuk di Tanabrew Finance, silakan cek & konfirmasi.`
+          : "";
 
       caption = `📄 *INVOICE TANABREW ROASTERY*\n\n` +
         `• *No. Invoice:* ${noInv}\n` +
         `• *Customer:* ${cust}\n` +
         `• *Total:* ${totalFmt}\n` +
         `• *Status:* ${statusPay}\n` +
-        `• *Kasir:* ${dibuatOleh}\n\n` +
+        `• *Kasir:* ${dibuatOleh}` +
+        `${treasurerMentionBlock}\n\n` +
         `_Invoice otomatis dikirim oleh sistem Tanabrew._`;
     }
 
@@ -307,6 +321,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         pdfBase64: cleanPdfBase64,
         fileName,
         caption,
+        mentions,
       }),
     });
 
@@ -338,6 +353,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
               pdfBase64: cleanPdfBase64,
               fileName,
               caption,
+              mentions,
             }),
           });
           respText = await response.text();
