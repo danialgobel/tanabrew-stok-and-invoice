@@ -135,6 +135,105 @@ const timingSafeEqualStr = (a: string, b: string): boolean => {
   return crypto.timingSafeEqual(bufA, bufB);
 };
 
+type SyncDivision = "Roastery" | "Warehouse";
+
+const inferDivisionForSync = (product: {
+  divisi?: string;
+  kategori?: string;
+  nama_barang?: string;
+}): SyncDivision => {
+  if (product.divisi === "Roastery" || product.divisi === "Warehouse") {
+    return product.divisi;
+  }
+  const catLower = (product.kategori || "").toLowerCase().trim();
+  if (
+    catLower.includes("kopi biji") ||
+    catLower.includes("beans") ||
+    catLower.includes("bubuk") ||
+    catLower.includes("drip") ||
+    catLower.includes("roast") ||
+    catLower.includes("espresso") ||
+    catLower.includes("filter")
+  ) {
+    return "Roastery";
+  }
+  if (
+    catLower.includes("sirup") ||
+    catLower.includes("bahan") ||
+    catLower.includes("alat") ||
+    catLower.includes("kemasan")
+  ) {
+    return "Warehouse";
+  }
+  const nameLower = (product.nama_barang || "").toLowerCase().trim();
+  const warehouseKeywords = [
+    "sirup", "syrup", "powder", "susu", "uht", "milk", "garnish",
+    "cup", "gelas", "sedotan", "straw", "lid", "tutup", "kertas",
+    "paper", "sauce", "saus", "creamer", "gula", "sugar", "matcha",
+    "macha", "chocolate", "coklat", "taro", "red velvet", "vanilla",
+    "caramel", "hazelnut", "lychee", "lemon", "orange",
+  ];
+  return warehouseKeywords.some((kw) => nameLower.includes(kw)) ? "Warehouse" : "Roastery";
+};
+
+const formatWibDateForSync = (val: unknown): string => {
+  if (val && typeof (val as { toDate?: () => Date }).toDate === "function") {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format((val as { toDate: () => Date }).toDate());
+  }
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(parsed);
+    }
+  }
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+};
+
+const computeSplitsForSync = (
+  total: number,
+  items: Array<{ division: SyncDivision; subtotal: number }>
+): Array<{ division: SyncDivision; amount: number }> => {
+  const safeTotal = Math.max(0, Math.round(total));
+  if (safeTotal <= 0) return [];
+  let roasterySub = 0;
+  let warehouseSub = 0;
+  for (const item of items) {
+    const sub = Math.max(0, Number(item.subtotal) || 0);
+    if (item.division === "Warehouse") warehouseSub += sub;
+    else roasterySub += sub;
+  }
+  if (roasterySub > 0 && warehouseSub <= 0) return [{ division: "Roastery", amount: safeTotal }];
+  if (warehouseSub > 0 && roasterySub <= 0) return [{ division: "Warehouse", amount: safeTotal }];
+  if (roasterySub <= 0 && warehouseSub <= 0) return [{ division: "Roastery", amount: safeTotal }];
+
+  const combined = roasterySub + warehouseSub;
+  const roasteryAmount = Math.round((safeTotal * roasterySub) / combined);
+  const warehouseAmount = safeTotal - roasteryAmount;
+  if (roasteryAmount <= 0) return [{ division: "Warehouse", amount: safeTotal }];
+  if (warehouseAmount <= 0) return [{ division: "Roastery", amount: safeTotal }];
+  return [
+    { division: "Roastery", amount: roasteryAmount },
+    { division: "Warehouse", amount: warehouseAmount },
+  ];
+};
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const origin = getHeader(req, "origin") || "";
   if (
@@ -147,7 +246,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     res.setHeader("Vary", "Origin");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Sync-Secret");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Sync-Secret, X-Finance-Sync-Secret");
 
   if (req.method === "OPTIONS") {
     res.status(200).json({ ok: true });
@@ -200,6 +299,110 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       message: "Tunnel URL berhasil disinkronkan ke cloud.",
       service_url: serviceUrl,
     });
+    return;
+  }
+
+  // =========================================================================
+  // 1b. SERVER-TO-SERVER FINANCE SYNC (PAID INVOICES)
+  // Dilindungi oleh FINANCE_SYNC_SECRET (hanya dipanggil dari tanabrew-ai-api)
+  // =========================================================================
+  if (req.method === "GET" && action === "finance_paid_invoices") {
+    const syncSecret = (process.env.FINANCE_SYNC_SECRET || "").trim();
+    if (!syncSecret) {
+      res.status(503).json({
+        success: false,
+        configured: false,
+        error: "FINANCE_SYNC_SECRET belum dikonfigurasi di server stok.",
+      });
+      return;
+    }
+    const provided = (getHeader(req, "x-finance-sync-secret") || "").trim();
+    if (!provided || !timingSafeEqualStr(provided, syncSecret)) {
+      res.status(401).json({ success: false, error: "Unauthorized: Invalid finance sync secret." });
+      return;
+    }
+
+    try {
+      const [productsSnap, invoicesSnap] = await Promise.all([
+        db.collection("products").get(),
+        db.collection("invoices").orderBy("created_at", "desc").limit(120).get(),
+      ]);
+
+      const divById = new Map<string, SyncDivision>();
+      const divByName = new Map<string, SyncDivision>();
+      productsSnap.docs.forEach((docSnap) => {
+        if (docSnap.id === "config_pricelist") return;
+        const p = docSnap.data() || {};
+        const name = String(p.nama_barang || "").trim();
+        const div = inferDivisionForSync({
+          divisi: typeof p.divisi === "string" ? p.divisi : undefined,
+          kategori: typeof p.kategori === "string" ? p.kategori : undefined,
+          nama_barang: name,
+        });
+        divById.set(docSnap.id, div);
+        if (name) divByName.set(name.toLowerCase(), div);
+      });
+
+      const paidInvoices = [];
+      for (const invDoc of invoicesSnap.docs) {
+        const data = invDoc.data() || {};
+        if (String(data.status || "").toUpperCase().trim() !== "LUNAS") continue;
+        const total = Math.max(0, Math.round(Number(data.total) || 0));
+        const noInvoice = String(data.no_invoice || "").trim();
+        if (total <= 0 || !noInvoice) continue;
+
+        const rawItems = Array.isArray(data.items)
+          ? (data.items as Array<Record<string, unknown>>)
+          : [];
+        const items = rawItems
+          .map((raw) => {
+            const productId = String(raw.product_id || "").trim();
+            const name = String(raw.nama_barang || "").trim();
+            const quantity = Math.max(1, Math.round(Number(raw.jumlah) || 1));
+            const price = Math.max(0, Math.round(Number(raw.harga) || 0));
+            const subtotal = Math.max(0, Math.round(Number(raw.subtotal) || price * quantity));
+            const division: SyncDivision =
+              (productId && divById.get(productId)) ||
+              (name && divByName.get(name.toLowerCase())) ||
+              inferDivisionForSync({ nama_barang: name });
+            return { productId, name, division, quantity, price, subtotal };
+          })
+          .filter((it) => it.name.length > 0);
+
+        const splits = computeSplitsForSync(total, items);
+        if (splits.length === 0) continue;
+
+        paidInvoices.push({
+          invoiceId: invDoc.id,
+          noInvoice,
+          customer: String(data.customer || "Umum").trim(),
+          invoiceDate: formatWibDateForSync(data.tanggal || data.created_at),
+          paidDate: formatWibDateForSync(data.paid_at || data.tanggal || data.created_at),
+          stockLocation: String(data.stock_location || "Jogja").trim(),
+          subtotal: Math.max(0, Math.round(Number(data.subtotal) || total)),
+          discount: Math.max(0, Math.round(Number(data.diskon) || 0)),
+          total,
+          paidBy: String(data.paid_by || data.dibuat_oleh || "").trim(),
+          createdBy: String(data.dibuat_oleh || "").trim(),
+          items,
+          splits,
+        });
+
+        if (paidInvoices.length >= 60) break;
+      }
+
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).json({
+        success: true,
+        configured: true,
+        count: paidInvoices.length,
+        syncedAt: new Date().toISOString(),
+        invoices: paidInvoices,
+      });
+    } catch (err) {
+      console.error("[whatsapp/finance_paid_invoices] error:", err);
+      res.status(500).json({ success: false, error: "Gagal membaca invoice lunas." });
+    }
     return;
   }
 

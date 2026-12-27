@@ -15,28 +15,43 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.31.0",
-  versionLabel: "v3.31.0",
+  version: "3.31.1",
+  versionLabel: "v3.31.1",
   releaseDate: "28 Desember 2026",
-  title: "Integrasi Sinkronisasi Tanabrew Finance & Mention WA Bendahara",
-  subtitle: "Menghubungkan invoice berstatus LUNAS ke antrean konfirmasi Tanabrew Finance dengan pemecahan otomatis Dompet Roastery & Warehouse, serta menambahkan mention WhatsApp asli ke Bendahara pada pengiriman PDF invoice LUNAS",
+  title: "Jalur Sinkronisasi Otomatis Invoice ke Tanabrew Finance Aktif",
+  subtitle: "Menambahkan jalur server-to-server aman (FINANCE_SYNC_SECRET) langsung dari backend Stok ke Tanabrew Finance API agar antrean invoice lunas langsung aktif tanpa duplikasi kredensial Firebase",
   highlights: [
     {
-      title: "Mention WhatsApp Asli ke Bendahara saat Invoice Lunas",
-      desc: "Saat invoice berstatus LUNAS dikirim ke grup WhatsApp, bot otomatis men-tag nomor Bendahara dengan pesan konfirmasi ke Tanabrew Finance. Nomor WA Bendahara dapat diatur aman oleh Developer di Pengaturan WhatsApp.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-    },
-    {
-      title: "Antrean Uang Masuk Invoice Lunas di Tanabrew Finance",
-      desc: "Seluruh invoice LUNAS kini otomatis muncul di Tanabrew Finance (Dashboard & Transaksi) dengan pemecahan divisi Roastery dan Warehouse secara otomatis, anti-dobel, dan pencatatan kas atomik 1-klik oleh Bendahara.",
-      badge: "Fitur",
+      title: "Sinkronisasi Invoice Lunas Langsung Aktif (Server-to-Server Aman)",
+      desc: "Jembatan data invoice LUNAS antara Web App Stok dan Tanabrew Finance kini terhubung langsung melalui rahasia sinkronisasi terenkripsi di Vercel tanpa perlu menyalin Service Account ke proyek lain.",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.31.0",
+    versionLabel: "v3.31.0",
+    releaseDate: "28 Desember 2026",
+    title: "Integrasi Sinkronisasi Tanabrew Finance & Mention WA Bendahara",
+    subtitle: "Menghubungkan invoice berstatus LUNAS ke antrean konfirmasi Tanabrew Finance dengan pemecahan otomatis Dompet Roastery & Warehouse, serta menambahkan mention WhatsApp asli ke Bendahara pada pengiriman PDF invoice LUNAS",
+    highlights: [
+      {
+        title: "Mention WhatsApp Asli ke Bendahara saat Invoice Lunas",
+        desc: "Saat invoice berstatus LUNAS dikirim ke grup WhatsApp, bot otomatis men-tag nomor Bendahara dengan pesan konfirmasi ke Tanabrew Finance. Nomor WA Bendahara dapat diatur aman oleh Developer di Pengaturan WhatsApp.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Antrean Uang Masuk Invoice Lunas di Tanabrew Finance",
+        desc: "Seluruh invoice LUNAS kini otomatis muncul di Tanabrew Finance (Dashboard & Transaksi) dengan pemecahan divisi Roastery dan Warehouse secara otomatis, anti-dobel, dan pencatatan kas atomik 1-klik oleh Bendahara.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.30.1",
     versionLabel: "v3.30.1",
