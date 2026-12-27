@@ -29,6 +29,7 @@ interface PosCartPanelProps {
   saving: boolean;
   loadingProducts: boolean;
   isSheet?: boolean;
+  cartHeaderRef?: React.RefObject<HTMLDivElement>;
   formatPrice: (amount: number) => string;
   onCloseSheet?: () => void;
   onChangeTanggal: (value: string) => void;
@@ -66,6 +67,7 @@ export default function PosCartPanel({
   saving,
   loadingProducts,
   isSheet = false,
+  cartHeaderRef,
   formatPrice,
   onCloseSheet,
   onChangeTanggal,
@@ -92,12 +94,15 @@ export default function PosCartPanel({
       onSubmit={onSubmit}
       className={
         isSheet
-          ? "flex flex-col max-h-[86dvh]"
-          : "rounded-xl border border-border bg-card shadow-sm flex flex-col lg:sticky lg:top-6"
+          ? "flex flex-col flex-1 min-h-0 w-full min-w-0 max-h-[86dvh] overflow-hidden"
+          : "rounded-xl border border-border bg-card shadow-sm flex flex-col w-full min-w-0 overflow-x-hidden lg:sticky lg:top-6"
       }
     >
       {/* Header Keranjang */}
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border shrink-0">
+      <div
+        ref={cartHeaderRef}
+        className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border shrink-0"
+      >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <ShoppingCart size={16} className="text-primary shrink-0" aria-hidden="true" />
@@ -136,15 +141,15 @@ export default function PosCartPanel({
         </div>
       </div>
 
-      {/* Isi Keranjang Scrollable */}
+      {/* Isi Keranjang Scrollable (dikunci vertikal saja agar tidak geser kanan-kiri di HP) */}
       <div
-        className={`flex-1 overflow-y-auto overscroll-contain p-4 space-y-3.5 ${
+        className={`flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y p-4 space-y-3.5 ${
           isSheet ? "" : "lg:max-h-[calc(100dvh-11rem)]"
         }`}
       >
         {/* Tanggal & Customer */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 min-w-0">
+          <div className="min-w-0">
             <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
               Tanggal
             </label>
@@ -152,12 +157,12 @@ export default function PosCartPanel({
               type="date"
               value={tanggal}
               onChange={(e) => onChangeTanggal(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full min-w-0 max-w-full rounded-lg border border-input bg-background px-2.5 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             />
           </div>
 
-          <div className="relative">
+          <div className="relative min-w-0">
             <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
               Customer
             </label>
@@ -168,7 +173,7 @@ export default function PosCartPanel({
               onChange={(e) => onChangeCustomer(e.target.value)}
               onFocus={onFocusCustomer}
               onBlur={onBlurCustomer}
-              className="w-full rounded-lg border border-input bg-background px-2.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full min-w-0 max-w-full rounded-lg border border-input bg-background px-2.5 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             />
             {showSuggestions && filteredCustomers.length > 0 && (
@@ -309,7 +314,7 @@ export default function PosCartPanel({
                             if (val >= 1) onChangeItemQty(idx, val, maxStock);
                           }}
                           aria-label={`Jumlah ${item.nama_barang}`}
-                          className="w-12 rounded-lg border border-input bg-background px-1.5 py-1 text-center text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+                          className="w-12 rounded-lg border border-input bg-background px-1.5 py-1 text-center text-base sm:text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
                         />
                         <button
                           type="button"
@@ -332,7 +337,7 @@ export default function PosCartPanel({
                           onChange={(e) => onChangeItemPrice(idx, Number(e.target.value))}
                           aria-label={`Harga satuan ${item.nama_barang}`}
                           title="Harga satuan (bisa diedit manual jika ada harga nego)"
-                          className="w-24 rounded-lg border border-input bg-background px-2 py-1 text-right text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+                          className="w-24 sm:w-24 rounded-lg border border-input bg-background px-2 py-1 text-right text-base sm:text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
                         />
                       </div>
                     </div>
@@ -361,7 +366,7 @@ export default function PosCartPanel({
               value={diskon || ""}
               placeholder="0"
               onChange={(e) => onChangeDiskon(Math.max(0, Number(e.target.value) || 0))}
-              className="w-32 rounded-lg border border-input bg-background px-2.5 py-1.5 text-right text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-32 rounded-lg border border-input bg-background px-2.5 py-1.5 text-right text-base sm:text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -382,7 +387,7 @@ export default function PosCartPanel({
                 value={jumlahDibayar || ""}
                 placeholder="0"
                 onChange={(e) => onChangeJumlahDibayar(Math.max(0, Number(e.target.value) || 0))}
-                className="w-32 rounded-lg border border-input bg-background px-2.5 py-1.5 text-right text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-32 rounded-lg border border-input bg-background px-2.5 py-1.5 text-right text-base sm:text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
 

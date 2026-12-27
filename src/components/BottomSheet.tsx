@@ -65,6 +65,25 @@ export function BottomSheet({
   }, [open, mounted]);
 
   useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open || disableClose) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -82,7 +101,7 @@ export function BottomSheet({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4",
+        "fixed inset-0 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 touch-none overscroll-none",
         zIndexClass,
         closing ? "tanabrew-sheet-backdrop-exit pointer-events-none" : "tanabrew-sheet-backdrop",
         backdropClassName,
@@ -97,7 +116,7 @@ export function BottomSheet({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         className={cn(
-          "relative w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-2xl text-foreground overflow-hidden",
+          "relative w-full max-w-lg rounded-t-2xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-2xl text-foreground overflow-hidden touch-pan-y",
           closing ? "tanabrew-sheet-panel-exit" : "tanabrew-sheet-panel",
           panelClassName,
         )}

@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.30.0",
-  versionLabel: "v3.30.0",
+  version: "3.30.1",
+  versionLabel: "v3.30.1",
   releaseDate: "28 Desember 2026",
-  title: "Cetak Invoice Mode Kasir (POS) Bergambar ala Update Stok",
-  subtitle: "Mengubah pemilihan barang di Cetak Invoice menjadi katalog kartu produk bergambar 1-tap seperti kasir (3 kolom HP, 4-5 kolom Desktop split-screen), dilengkapi pilihan Gudang Jogja/Lombok, mode harga Retail/B2B, proteksi stok otomatis, dan keranjang Bottom Sheet mulus di HP",
+  title: "Perbaikan Scroll Keranjang HP & Animasi Masuk Keranjang Ringan",
+  subtitle: "Mengunci scroll vertikal pada Bottom Sheet keranjang HP agar tidak menggeser kanan-kiri atau menarik halaman belakang, serta menambahkan animasi ringan berbasis GPU saat produk masuk ke keranjang (Desktop & HP)",
   highlights: [
     {
-      title: "Katalog Produk Bergambar 1-Tap (Split-Screen Desktop & 3 Kolom HP)",
-      desc: "Pilih barang kini langsung dari kartu produk bergambar yang selaras dengan tampilan Update Stok, lengkap dengan pencarian instan, filter Roastery/Warehouse, filter stok tersedia, dan kontrol +/- langsung pada kartu.",
-      badge: "Baru",
-      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      title: "Scroll Keranjang HP Terkunci Vertikal & Anti Auto-Zoom",
+      desc: "Mengunci scroll background saat Bottom Sheet terbuka, menerapkan touch-pan-y + overflow-x-hidden, dan menyetel input keranjang HP ke 16px agar layar tidak auto-zoom atau bergeser ke kanan-kiri saat mengetik maupun scroll.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     },
     {
-      title: "Proteksi Stok per Gudang, Harga Retail/B2B & Pembayaran Cepat",
-      desc: "Stok pada kartu otomatis mengikuti Gudang Jogja/Lombok (produk habis dikunci dan konflik stok saat pindah gudang langsung diperingatkan). Tersedia switch harga Retail/B2B, edit harga nego di keranjang, tombol Uang Pas (Lunas), serta bar keranjang melayang + Bottom Sheet di HP.",
-      badge: "Fitur",
+      title: "Animasi Produk Meluncur ke Keranjang & Getar Halus (GPU-Only)",
+      desc: "Saat kartu produk ditekan di Desktop maupun HP, thumbnail produk meluncur ringan menuju keranjang lalu keranjang bergetar halus. Dibangun dengan Web Animations API (hanya transform & opacity, nol re-render, patuh reduced-motion).",
+      badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.30.0",
+    versionLabel: "v3.30.0",
+    releaseDate: "28 Desember 2026",
+    title: "Cetak Invoice Mode Kasir (POS) Bergambar ala Update Stok",
+    subtitle: "Mengubah pemilihan barang di Cetak Invoice menjadi katalog kartu produk bergambar 1-tap seperti kasir (3 kolom HP, 4-5 kolom Desktop split-screen), dilengkapi pilihan Gudang Jogja/Lombok, mode harga Retail/B2B, proteksi stok otomatis, dan keranjang Bottom Sheet mulus di HP",
+    highlights: [
+      {
+        title: "Katalog Produk Bergambar 1-Tap (Split-Screen Desktop & 3 Kolom HP)",
+        desc: "Pilih barang kini langsung dari kartu produk bergambar yang selaras dengan tampilan Update Stok, lengkap dengan pencarian instan, filter Roastery/Warehouse, filter stok tersedia, dan kontrol +/- langsung pada kartu.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+      {
+        title: "Proteksi Stok per Gudang, Harga Retail/B2B & Pembayaran Cepat",
+        desc: "Stok pada kartu otomatis mengikuti Gudang Jogja/Lombok (produk habis dikunci dan konflik stok saat pindah gudang langsung diperingatkan). Tersedia switch harga Retail/B2B, edit harga nego di keranjang, tombol Uang Pas (Lunas), serta bar keranjang melayang + Bottom Sheet di HP.",
+        badge: "Fitur",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.29.4",
     versionLabel: "v3.29.4",

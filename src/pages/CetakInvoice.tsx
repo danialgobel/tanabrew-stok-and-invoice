@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { doc, getDoc, updateDoc, serverTimestamp, increment, collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { addActivityLog } from "@/lib/activityLog";
@@ -35,6 +35,7 @@ import {
   type PosPriceMode,
   type StockLocation,
 } from "@/lib/posCart";
+import { animateFlyToCart } from "@/lib/posFlyToCart";
 
 type ActionNotice = {
   id: number;
@@ -81,6 +82,9 @@ const CetakInvoice = () => {
 
   const [frequentCustomers, setFrequentCustomers] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+
+  const desktopCartHeaderRef = useRef<HTMLDivElement>(null);
+  const mobileCartBarRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const fetchFrequentCustomers = async () => {
@@ -245,7 +249,7 @@ const CetakInvoice = () => {
     }
   };
 
-  const handleAddProduct = (product: Product) => {
+  const handleAddProduct = (product: Product, sourceEl?: HTMLElement | null) => {
     const maxStock = getEffectiveMaxStock(product, stockLocation, editBaseline);
     const result = addProductToCart(items, product, maxStock, priceMode);
 
@@ -268,6 +272,11 @@ const CetakInvoice = () => {
 
     triggerHaptic(10);
     setItems(result.items);
+    animateFlyToCart({
+      sourceEl,
+      targets: [mobileCartBarRef.current, desktopCartHeaderRef.current],
+      imageUrl: product.image_url,
+    });
   };
 
   const handleDecrementProduct = (product: Product) => {
@@ -969,7 +978,7 @@ const CetakInvoice = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-3 sm:px-5 lg:px-8 pb-44 sm:pb-48 lg:pb-12 pt-5 lg:pt-7">
+    <div className="mx-auto w-full max-w-7xl overflow-x-clip px-3 sm:px-5 lg:px-8 pb-44 sm:pb-48 lg:pb-12 pt-5 lg:pt-7">
       {actionNotice && (
         <AnimatedNotification
           key={actionNotice.id}
@@ -1023,13 +1032,14 @@ const CetakInvoice = () => {
 
         {/* Panel Keranjang Sticky Khusus Desktop */}
         <div className="hidden lg:block lg:col-span-4 min-w-0">
-          <PosCartPanel {...cartPanelProps} />
+          <PosCartPanel {...cartPanelProps} cartHeaderRef={desktopCartHeaderRef} />
         </div>
       </div>
 
       {/* Bar Keranjang Melayang Khusus HP & Tablet (tepat di atas BottomNav) */}
       <div className="lg:hidden fixed bottom-[calc(4.9rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.25rem)] max-w-lg print:hidden">
         <button
+          ref={mobileCartBarRef}
           type="button"
           onClick={() => {
             triggerHaptic(12);
@@ -1093,7 +1103,7 @@ const CetakInvoice = () => {
         open={mobileCartOpen}
         onClose={() => setMobileCartOpen(false)}
         ariaLabel="Keranjang Invoice"
-        panelClassName="max-w-lg p-0"
+        panelClassName="max-w-lg max-h-[86dvh] flex flex-col p-0"
       >
         <PosCartPanel
           {...cartPanelProps}

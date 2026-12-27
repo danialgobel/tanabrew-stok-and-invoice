@@ -22,7 +22,7 @@ interface PosProductCatalogProps {
   formatPrice: (amount: number) => string;
   onChangeStockLocation: (location: StockLocation) => void;
   onChangePriceMode: (mode: PosPriceMode) => void;
-  onAddProduct: (product: Product) => void;
+  onAddProduct: (product: Product, sourceEl?: HTMLElement | null) => void;
   onDecrementProduct: (product: Product) => void;
 }
 
@@ -155,7 +155,7 @@ export default function PosProductCatalog({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari produk kopi, sirup, susu..."
             aria-label="Cari produk kasir"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-base sm:text-sm outline-none placeholder:text-muted-foreground"
           />
           {search && (
             <button
@@ -266,6 +266,7 @@ export default function PosProductCatalog({
             return (
               <div
                 key={product.id || product.nama_barang}
+                data-pos-card
                 className={`rounded-xl border overflow-hidden flex flex-col justify-between bg-card shadow-sm transition-ui ${
                   hasConflict
                     ? "border-destructive ring-2 ring-destructive/60"
@@ -280,7 +281,10 @@ export default function PosProductCatalog({
                 <button
                   type="button"
                   disabled={isOut}
-                  onClick={() => onAddProduct(product)}
+                  onClick={(e) => {
+                    const imgBox = e.currentTarget.querySelector<HTMLElement>("[data-pos-thumb]");
+                    onAddProduct(product, imgBox || e.currentTarget);
+                  }}
                   aria-label={
                     isOut
                       ? `${product.nama_barang} stok habis di gudang ${stockLocation}`
@@ -292,7 +296,10 @@ export default function PosProductCatalog({
                 >
                   {/* Bingkai Foto 1:1 selaras dengan StockProductCard */}
                   <div className="w-full p-1.5 bg-muted/25 dark:bg-neutral-900 border-b border-border">
-                    <div className="relative aspect-square w-full rounded-lg bg-white dark:bg-neutral-800 ring-1 ring-border/50 dark:ring-white/10 flex items-center justify-center overflow-hidden">
+                    <div
+                      data-pos-thumb
+                      className="relative aspect-square w-full rounded-lg bg-white dark:bg-neutral-800 ring-1 ring-border/50 dark:ring-white/10 flex items-center justify-center overflow-hidden"
+                    >
                       {product.image_url ? (
                         <img
                           src={product.image_url}
@@ -414,7 +421,11 @@ export default function PosProductCatalog({
                     <button
                       type="button"
                       disabled={qtyInCart >= maxStock}
-                      onClick={() => onAddProduct(product)}
+                      onClick={(e) => {
+                        const cardRoot = e.currentTarget.closest<HTMLElement>("[data-pos-card]");
+                        const imgBox = cardRoot?.querySelector<HTMLElement>("[data-pos-thumb]");
+                        onAddProduct(product, imgBox || e.currentTarget);
+                      }}
                       aria-label={`Tambah ${product.nama_barang}`}
                       className="flex-1 h-7 sm:h-8 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
                     >
