@@ -303,9 +303,54 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   // =========================================================================
-  // 1b. SERVER-TO-SERVER FINANCE SYNC (PAID INVOICES)
+  // 1b. SERVER-TO-SERVER FINANCE SYNC (PAID INVOICES & DISMISS/RESTORE)
   // Dilindungi oleh FINANCE_SYNC_SECRET (hanya dipanggil dari tanabrew-ai-api)
   // =========================================================================
+  if (req.method === "POST" && actionFromQuery === "finance_sync_dismiss") {
+    const syncSecret = (process.env.FINANCE_SYNC_SECRET || "").trim();
+    if (!syncSecret) {
+      res.status(503).json({
+        success: false,
+        configured: false,
+        error: "FINANCE_SYNC_SECRET belum dikonfigurasi di server stok.",
+      });
+      return;
+    }
+    const provided = (getHeader(req, "x-finance-sync-secret") || "").trim();
+    if (!provided || !timingSafeEqualStr(provided, syncSecret)) {
+      res.status(401).json({ success: false, error: "Unauthorized: Invalid finance sync secret." });
+      return;
+    }
+
+    const invoiceId = String(payload?.invoiceId || "").trim();
+    const dismissed = Boolean(payload?.dismissed);
+    if (!invoiceId || invoiceId.includes("/") || invoiceId.length > 128) {
+      res.status(400).json({ success: false, error: "invoiceId tidak valid." });
+      return;
+    }
+
+    try {
+      await db
+        .collection("system_settings")
+        .doc("finance_sync")
+        .set(
+          {
+            dismissed_ids: dismissed
+              ? FieldValue.arrayUnion(invoiceId)
+              : FieldValue.arrayRemove(invoiceId),
+            updated_at: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+      res.status(200).json({ success: true, invoiceId, dismissed });
+    } catch (err) {
+      console.error("[whatsapp/finance_sync_dismiss] error:", err);
+      res.status(500).json({ success: false, error: "Gagal memperbarui status abaikan invoice." });
+    }
+    return;
+  }
+
   if (req.method === "GET" && action === "finance_paid_invoices") {
     const syncSecret = (process.env.FINANCE_SYNC_SECRET || "").trim();
     if (!syncSecret) {
@@ -322,11 +367,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
 
+    const rawStart = (process.env.FINANCE_SYNC_START_DATE || "").trim();
+    const syncStartDate = /^\d{4}-\d{2}-\d{2}$/.test(rawStart) ? rawStart : "2026-12-28";
+
     try {
-      const [productsSnap, invoicesSnap] = await Promise.all([
+      const [productsSnap, invoicesSnap, syncConfigSnap] = await Promise.all([
         db.collection("products").get(),
-        db.collection("invoices").orderBy("created_at", "desc").limit(120).get(),
+        db.collection("invoices").orderBy("created_at", "desc").limit(150).get(),
+        db.collection("system_settings").doc("finance_sync").get(),
       ]);
+
+      const rawDismissed = syncConfigSnap.exists ? syncConfigSnap.data()?.dismissed_ids : [];
+      const dismissedIds = new Set<string>(
+        Array.isArray(rawDismissed)
+          ? rawDismissed.map((id) => String(id || "").trim()).filter(Boolean)
+          : []
+      );
 
       const divById = new Map<string, SyncDivision>();
       const divByName = new Map<string, SyncDivision>();
@@ -344,12 +400,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
 
       const paidInvoices = [];
+      const dismissedInvoices = [];
       for (const invDoc of invoicesSnap.docs) {
         const data = invDoc.data() || {};
         if (String(data.status || "").toUpperCase().trim() !== "LUNAS") continue;
         const total = Math.max(0, Math.round(Number(data.total) || 0));
         const noInvoice = String(data.no_invoice || "").trim();
         if (total <= 0 || !noInvoice) continue;
+
+        const paidDate = formatWibDateForSync(data.paid_at || data.tanggal || data.created_at);
+        if (paidDate < syncStartDate) continue;
 
         const rawItems = Array.isArray(data.items)
           ? (data.items as Array<Record<string, unknown>>)
@@ -372,32 +432,43 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         const splits = computeSplitsForSync(total, items);
         if (splits.length === 0) continue;
 
-        paidInvoices.push({
+        const waStatusObj = (data.whatsapp_status || {}) as Record<string, unknown>;
+        const waSent = String(waStatusObj.status || "").toUpperCase().trim() === "SENT";
+
+        const record = {
           invoiceId: invDoc.id,
           noInvoice,
           customer: String(data.customer || "Umum").trim(),
           invoiceDate: formatWibDateForSync(data.tanggal || data.created_at),
-          paidDate: formatWibDateForSync(data.paid_at || data.tanggal || data.created_at),
+          paidDate,
           stockLocation: String(data.stock_location || "Jogja").trim(),
           subtotal: Math.max(0, Math.round(Number(data.subtotal) || total)),
           discount: Math.max(0, Math.round(Number(data.diskon) || 0)),
           total,
           paidBy: String(data.paid_by || data.dibuat_oleh || "").trim(),
           createdBy: String(data.dibuat_oleh || "").trim(),
+          waSent,
           items,
           splits,
-        });
+        };
 
-        if (paidInvoices.length >= 60) break;
+        if (dismissedIds.has(invDoc.id)) {
+          if (dismissedInvoices.length < 60) dismissedInvoices.push(record);
+        } else if (paidInvoices.length < 60) {
+          paidInvoices.push(record);
+        }
       }
 
       res.setHeader("Cache-Control", "no-store");
       res.status(200).json({
         success: true,
         configured: true,
+        syncStartDate,
         count: paidInvoices.length,
+        dismissedCount: dismissedInvoices.length,
         syncedAt: new Date().toISOString(),
         invoices: paidInvoices,
+        dismissedInvoices,
       });
     } catch (err) {
       console.error("[whatsapp/finance_paid_invoices] error:", err);

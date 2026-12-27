@@ -15,15 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.31.1",
-  versionLabel: "v3.31.1",
+  version: "3.31.2",
+  versionLabel: "v3.31.2",
   releaseDate: "28 Desember 2026",
-  title: "Jalur Sinkronisasi Otomatis Invoice ke Tanabrew Finance Aktif",
-  subtitle: "Menambahkan jalur server-to-server aman (FINANCE_SYNC_SECRET) langsung dari backend Stok ke Tanabrew Finance API agar antrean invoice lunas langsung aktif tanpa duplikasi kredensial Firebase",
+  title: "Batas Tanggal Sinkron Finance (28 Des), Badge Status WA & Abaikan/Pulihkan",
+  subtitle: "Menyaring antrean invoice lunas ke Tanabrew Finance mulai 28 Desember 2026 agar 60 invoice lama tidak muncul dobel, menyimpan paid_at untuk invoice baru langsung Lunas, serta menambah badge status WA dan fitur Abaikan/Pulihkan di Finance",
   highlights: [
     {
-      title: "Sinkronisasi Invoice Lunas Langsung Aktif (Server-to-Server Aman)",
-      desc: "Jembatan data invoice LUNAS antara Web App Stok dan Tanabrew Finance kini terhubung langsung melalui rahasia sinkronisasi terenkripsi di Vercel tanpa perlu menyalin Service Account ke proyek lain.",
+      title: "Antrean Finance Mulai 28 Desember 2026 + Pencatatan paid_at Otomatis",
+      desc: "Hanya invoice yang lunas mulai 28 Desember 2026 ke depan yang muncul di Tanabrew Finance (riwayat lama tidak tercampur). Pembuatan invoice baru yang langsung LUNAS kini ikut mencatat paid_at.",
+      badge: "Perbaikan",
+      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+    },
+    {
+      title: "Badge Status WA & Tombol Abaikan (Bisa Dipulihkan) di Tanabrew Finance",
+      desc: "Kartu invoice di Finance kini menampilkan status WA Terkirim / WA Belum Terkirim. Tombol Tutup menjaga invoice tetap di antrean, sedangkan tombol Abaikan (dengan pop-up konfirmasi) memindahkannya ke daftar Diabaikan yang dapat dipulihkan.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
@@ -31,6 +37,21 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.31.1",
+    versionLabel: "v3.31.1",
+    releaseDate: "28 Desember 2026",
+    title: "Jalur Sinkronisasi Otomatis Invoice ke Tanabrew Finance Aktif",
+    subtitle: "Menambahkan jalur server-to-server aman (FINANCE_SYNC_SECRET) langsung dari backend Stok ke Tanabrew Finance API agar antrean invoice lunas langsung aktif tanpa duplikasi kredensial Firebase",
+    highlights: [
+      {
+        title: "Sinkronisasi Invoice Lunas Langsung Aktif (Server-to-Server Aman)",
+        desc: "Jembatan data invoice LUNAS antara Web App Stok dan Tanabrew Finance kini terhubung langsung melalui rahasia sinkronisasi terenkripsi di Vercel tanpa perlu menyalin Service Account ke proyek lain.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.31.0",
     versionLabel: "v3.31.0",

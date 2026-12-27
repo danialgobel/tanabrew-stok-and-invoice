@@ -433,6 +433,14 @@ const CetakInvoice = () => {
             dibuat_oleh_uid: currentUser.uid,
             dibuat_oleh_role: userProfile.role,
             created_at: serverTimestamp(),
+            ...(status === "LUNAS"
+              ? {
+                  paid_at: serverTimestamp(),
+                  paid_by: userProfile.name,
+                  paid_by_uid: currentUser.uid,
+                  paid_by_role: userProfile.role,
+                }
+              : {}),
             is_printed: false,
             printed_at: null,
             printed_by: "",
