@@ -15,28 +15,49 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.29.4",
-  versionLabel: "v3.29.4",
-  releaseDate: "27 Desember 2026",
-  title: "Sinkronisasi Penuh Logika Studio & Konfirmasi Singkat Aksi Krusial",
-  subtitle: "Menyinkronkan status Tayang dengan checklist 100% dan status per platform secara dua arah, merapikan urutan kartu Beranda Studio, membersihkan data variasi saat hapus konten, membawa Tujuan Konten dari Bank Ide, serta menambahkan pop-up konfirmasi singkat untuk aksi krusial",
+  version: "3.30.0",
+  versionLabel: "v3.30.0",
+  releaseDate: "28 Desember 2026",
+  title: "Cetak Invoice Mode Kasir (POS) Bergambar ala Update Stok",
+  subtitle: "Mengubah pemilihan barang di Cetak Invoice menjadi katalog kartu produk bergambar 1-tap seperti kasir (3 kolom HP, 4-5 kolom Desktop split-screen), dilengkapi pilihan Gudang Jogja/Lombok, mode harga Retail/B2B, proteksi stok otomatis, dan keranjang Bottom Sheet mulus di HP",
   highlights: [
     {
-      title: "Checklist 100% Otomatis, Sinkron 2 Arah Platform & Hapus Konten Bersih",
-      desc: "Status Tayang otomatis menyelesaikan checklist ke 100% (dan tersedia tombol Centang Semua). Jika semua platform target ditandai tayang, status konten utama ikut otomatis naik ke Tayang. Menghapus konten kini ikut membersihkan variasi platformnya di Firestore dan membuka kunci ide asalnya.",
-      badge: "Peningkatan",
-      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
-    },
-    {
-      title: "Pop-up Konfirmasi Singkat Aksi Krusial + Urutan Beranda & Tujuan Bank Ide",
-      desc: "Menandai platform tayang/batal, mengubah status konten ke Tayang/Batal, serta menghapus konten atau variasi kini menampilkan konfirmasi singkat. Urutan kartu Beranda Studio diselaraskan ke alur baru (Terjadwal -> Produksi -> Editing -> Siap -> Tayang) dan Tujuan Konten kini tersedia di Bank Ide.",
+      title: "Katalog Produk Bergambar 1-Tap (Split-Screen Desktop & 3 Kolom HP)",
+      desc: "Pilih barang kini langsung dari kartu produk bergambar yang selaras dengan tampilan Update Stok, lengkap dengan pencarian instan, filter Roastery/Warehouse, filter stok tersedia, dan kontrol +/- langsung pada kartu.",
       badge: "Baru",
       badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    },
+    {
+      title: "Proteksi Stok per Gudang, Harga Retail/B2B & Pembayaran Cepat",
+      desc: "Stok pada kartu otomatis mengikuti Gudang Jogja/Lombok (produk habis dikunci dan konflik stok saat pindah gudang langsung diperingatkan). Tersedia switch harga Retail/B2B, edit harga nego di keranjang, tombol Uang Pas (Lunas), serta bar keranjang melayang + Bottom Sheet di HP.",
+      badge: "Fitur",
+      badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
   ],
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.29.4",
+    versionLabel: "v3.29.4",
+    releaseDate: "27 Desember 2026",
+    title: "Sinkronisasi Penuh Logika Studio & Konfirmasi Singkat Aksi Krusial",
+    subtitle: "Menyinkronkan status Tayang dengan checklist 100% dan status per platform secara dua arah, merapikan urutan kartu Beranda Studio, membersihkan data variasi saat hapus konten, membawa Tujuan Konten dari Bank Ide, serta menambahkan pop-up konfirmasi singkat untuk aksi krusial",
+    highlights: [
+      {
+        title: "Checklist 100% Otomatis, Sinkron 2 Arah Platform & Hapus Konten Bersih",
+        desc: "Status Tayang otomatis menyelesaikan checklist ke 100% (dan tersedia tombol Centang Semua). Jika semua platform target ditandai tayang, status konten utama ikut otomatis naik ke Tayang. Menghapus konten kini ikut membersihkan variasi platformnya di Firestore dan membuka kunci ide asalnya.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+      {
+        title: "Pop-up Konfirmasi Singkat Aksi Krusial + Urutan Beranda & Tujuan Bank Ide",
+        desc: "Menandai platform tayang/batal, mengubah status konten ke Tayang/Batal, serta menghapus konten atau variasi kini menampilkan konfirmasi singkat. Urutan kartu Beranda Studio diselaraskan ke alur baru (Terjadwal -> Produksi -> Editing -> Siap -> Tayang) dan Tujuan Konten kini tersedia di Bank Ide.",
+        badge: "Baru",
+        badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+      },
+    ],
+  },
   {
     version: "3.29.3",
     versionLabel: "v3.29.3",

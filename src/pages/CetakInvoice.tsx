@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { doc, getDoc, updateDoc, serverTimestamp, increment, collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { addActivityLog } from "@/lib/activityLog";
@@ -7,9 +7,12 @@ import { createInvoiceWithNumberAndStock, updateInvoiceWithStock } from "@/lib/i
 import { sendTanabrewNotification } from "@/lib/notificationSender";
 import { useProducts } from "@/hooks/useProducts";
 import { useAuth } from "@/context/AuthContext";
-import type { Invoice, InvoiceItem } from "@/types";
-import { Plus, Trash2, CheckCircle2, Package, Printer, Smartphone, Loader2, ArrowLeft } from "lucide-react";
+import type { Invoice, InvoiceItem, Product } from "@/types";
+import { CheckCircle2, Printer, Smartphone, Loader2, ArrowLeft, ShoppingCart, ChevronRight, AlertTriangle } from "lucide-react";
 import WhatsAppFallbackModal from "@/components/WhatsAppFallbackModal";
+import PosProductCatalog from "@/components/PosProductCatalog";
+import PosCartPanel from "@/components/PosCartPanel";
+import BottomSheet from "@/components/BottomSheet";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/Skeleton";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -19,14 +22,25 @@ import { generateInvoicePdfBlob } from "@/lib/invoicePdfGenerator";
 import { sendInvoiceToWhatsApp } from "@/lib/whatsappClient";
 import { isDeveloperRole, isOwnerRole, isAdminRole, canPrintDocument } from "@/lib/roleUtils";
 import { printHtmlViaIframe } from "@/lib/printUtils";
-import { MagneticButton } from "@/components/motion/MagneticButton";
+import {
+  addProductToCart,
+  applyPriceModeToCart,
+  decrementProductInCart,
+  getCartStockConflicts,
+  getEffectiveMaxStock,
+  sanitizeInvoiceItemsForSave,
+  updateCartItemPrice,
+  updateCartItemQuantity,
+  type PosEditBaseline,
+  type PosPriceMode,
+  type StockLocation,
+} from "@/lib/posCart";
 
 type ActionNotice = {
   id: number;
   title: string;
   description?: string;
 };
-type StockLocation = "Jogja" | "Lombok";
 
 const CetakInvoice = () => {
   const { products, loading: loadingProducts } = useProducts();
@@ -37,20 +51,20 @@ const CetakInvoice = () => {
   const editId = searchParams.get("edit");
   const isEditMode = Boolean(editId);
 
-  const isDev = isDeveloperRole(userProfile?.role, currentUser?.email);
-  const isOwner = isOwnerRole(userProfile?.role, currentUser?.email);
-  const isOwnerOrDev = isOwner;
-  const isAdmin = isAdminRole(userProfile?.role, currentUser?.email);
   const canPrint = canPrintDocument(userProfile?.role, currentUser?.email);
 
   const [tanggal, setTanggal] = useState(() => todayInputValue());
   const [noInvoice, setNoInvoice] = useState("");
   const [customer, setCustomer] = useState("");
   const [stockLocation, setStockLocation] = useState<StockLocation>(() => {
-    return (localStorage.getItem("tanabrew_default_warehouse") as StockLocation) || "Jogja";
+    const savedLoc = localStorage.getItem("tanabrew_default_warehouse");
+    return savedLoc === "Lombok" ? "Lombok" : "Jogja";
   });
-  
-  const [items, setItems] = useState<InvoiceItem[]>([{ nama_barang: "", harga: 0, jumlah: 1, subtotal: 0 }]);
+  const [priceMode, setPriceMode] = useState<PosPriceMode>("retail");
+  const [editBaseline, setEditBaseline] = useState<PosEditBaseline | null>(null);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+
+  const [items, setItems] = useState<InvoiceItem[]>([]);
   const [diskon, setDiskon] = useState(0);
   const [jumlahDibayar, setJumlahDibayar] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -124,20 +138,39 @@ const CetakInvoice = () => {
             return;
           }
 
-          setTanggal(toValidDateInputValue(data.tanggal || data.created_at));
-          setCustomer(data.customer || "");
-          setStockLocation(data.stock_location || "Jogja");
-          setItems(
-            Array.isArray(data.items)
-              ? data.items.map((it: any) => ({
-                  product_id: it.product_id || "",
-                  nama_barang: it.nama_barang || "",
+          const loadedLocation: StockLocation = data.stock_location === "Lombok" ? "Lombok" : "Jogja";
+          const loadedItems: InvoiceItem[] = Array.isArray(data.items)
+            ? data.items
+                .map((it: Record<string, unknown>) => ({
+                  product_id: String(it.product_id || ""),
+                  nama_barang: String(it.nama_barang || ""),
                   harga: Number(it.harga) || 0,
                   jumlah: Number(it.jumlah) || 0,
                   subtotal: Number(it.subtotal) || 0,
                 }))
-              : [{ nama_barang: "", harga: 0, jumlah: 1, subtotal: 0 }]
-          );
+                .filter((it: InvoiceItem) => Boolean(it.nama_barang) && it.jumlah > 0)
+            : [];
+
+          const qtyByProductId: Record<string, number> = {};
+          const qtyByName: Record<string, number> = {};
+          loadedItems.forEach((it) => {
+            if (it.product_id) {
+              qtyByProductId[it.product_id] = (qtyByProductId[it.product_id] || 0) + it.jumlah;
+            }
+            if (it.nama_barang) {
+              qtyByName[it.nama_barang] = (qtyByName[it.nama_barang] || 0) + it.jumlah;
+            }
+          });
+
+          setTanggal(toValidDateInputValue(data.tanggal || data.created_at));
+          setCustomer(data.customer || "");
+          setStockLocation(loadedLocation);
+          setEditBaseline({
+            location: loadedLocation,
+            qtyByProductId,
+            qtyByName,
+          });
+          setItems(loadedItems);
           setDiskon(Number(data.diskon) || 0);
           setJumlahDibayar(Number(data.jumlah_dibayar) || 0);
           setNoInvoice(data.no_invoice || "");
@@ -156,14 +189,26 @@ const CetakInvoice = () => {
     };
 
     void fetchInvoiceData();
-  }, [editId, navigate, toast, userProfile?.role]);
+  }, [editId, navigate, toast, userProfile?.role, currentUser?.email]);
 
-  const subtotal = items.reduce((s, i) => s + i.subtotal, 0);
-  const total = subtotal - (diskon || 0);
-  const sisa = total - (jumlahDibayar || 0);
-  const status = sisa <= 0 ? "LUNAS" : "BELUM LUNAS";
+  const subtotal = useMemo(
+    () => items.reduce((s, i) => s + (Number(i.subtotal) || 0), 0),
+    [items],
+  );
+  const total = Math.max(0, subtotal - (diskon || 0));
+  const sisa = Math.max(0, total - (jumlahDibayar || 0));
+  const status = items.length > 0 && total - (jumlahDibayar || 0) <= 0 ? "LUNAS" : "BELUM LUNAS";
+  const totalUnit = useMemo(
+    () => items.reduce((s, i) => s + (Number(i.jumlah) || 0), 0),
+    [items],
+  );
 
-  const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(n);
+  const stockConflicts = useMemo(
+    () => getCartStockConflicts(items, products, stockLocation, editBaseline),
+    [items, products, stockLocation, editBaseline],
+  );
+
+  const fmt = useCallback((n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n || 0)), []);
 
   useEffect(() => {
     if (!actionNotice) return;
@@ -174,6 +219,81 @@ const CetakInvoice = () => {
 
   const showActionNotice = (title: string, description?: string) => {
     setActionNotice({ id: Date.now(), title, description });
+  };
+
+  const handleChangeStockLocation = (nextLocation: StockLocation) => {
+    if (nextLocation === stockLocation) return;
+    triggerHaptic(10);
+    setStockLocation(nextLocation);
+
+    const nextConflicts = getCartStockConflicts(items, products, nextLocation, editBaseline);
+    if (nextConflicts.length > 0) {
+      toast({
+        title: `Periksa Stok Gudang ${nextLocation}`,
+        description: `${nextConflicts.length} item di keranjang melebihi stok ${nextLocation}. Sesuaikan jumlah sebelum menyimpan.`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleChangePriceMode = (nextMode: PosPriceMode) => {
+    if (nextMode === priceMode) return;
+    triggerHaptic(10);
+    setPriceMode(nextMode);
+    if (items.length > 0) {
+      setItems((prev) => applyPriceModeToCart(prev, products, nextMode));
+    }
+  };
+
+  const handleAddProduct = (product: Product) => {
+    const maxStock = getEffectiveMaxStock(product, stockLocation, editBaseline);
+    const result = addProductToCart(items, product, maxStock, priceMode);
+
+    if (result.blockedReason === "out_of_stock") {
+      toast({
+        title: "Stok Kosong",
+        description: `${product.nama_barang} habis di Gudang ${stockLocation}.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (result.blockedReason === "max_stock") {
+      toast({
+        title: "Stok Maksimal Tercapai",
+        description: `Stok ${product.nama_barang} di Gudang ${stockLocation} tersisa ${maxStock} unit.`,
+      });
+      return;
+    }
+
+    triggerHaptic(10);
+    setItems(result.items);
+  };
+
+  const handleDecrementProduct = (product: Product) => {
+    triggerHaptic(8);
+    setItems((prev) => decrementProductInCart(prev, product));
+  };
+
+  const handleChangeItemQty = (index: number, nextQty: number, maxStock?: number) => {
+    triggerHaptic(8);
+    setItems((prev) => updateCartItemQuantity(prev, index, nextQty, maxStock));
+  };
+
+  const handleChangeItemPrice = (index: number, nextPrice: number) => {
+    setItems((prev) => updateCartItemPrice(prev, index, nextPrice));
+  };
+
+  const handleRemoveItem = (index: number) => {
+    triggerHaptic(10);
+    setItems((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleClearCart = () => {
+    triggerHaptic(12);
+    setItems([]);
+    setDiskon(0);
+    setJumlahDibayar(0);
   };
 
   const sendInvoiceNotification = (
@@ -206,39 +326,34 @@ const CetakInvoice = () => {
     });
   };
 
-  const updateItem = (idx: number, field: string, value: string | number) => {
-    setItems((prev) => {
-      const next = [...prev];
-      const item = { ...next[idx], [field]: value };
-      if (field === "nama_barang") {
-        const prod = products.find((p) => p.nama_barang === value);
-        if (prod) {
-          item.product_id = prod.id;
-          item.harga = prod.harga;
-        } else {
-          item.product_id = "";
-        }
-      }
-      item.subtotal = (item.harga || 0) * (item.jumlah || 0);
-      next[idx] = item;
-      return next;
-    });
-  };
-
-  const addItem = () => {
-    triggerHaptic(10);
-    setItems([...items, { nama_barang: "", harga: 0, jumlah: 1, subtotal: 0 }]);
-  };
-  const removeItem = (idx: number) => {
-    triggerHaptic(10);
-    if (items.length > 1) setItems(items.filter((_, i) => i !== idx));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     triggerHaptic(15);
-    const invoiceItems = items.filter((i) => i.nama_barang && i.jumlah > 0);
-    if (!customer.trim() || invoiceItems.length === 0) return;
+
+    const invoiceItems = sanitizeInvoiceItemsForSave(items, products);
+    if (!customer.trim()) {
+      toast({ title: "Customer Belum Diisi", description: "Masukkan nama customer terlebih dahulu.", variant: "destructive" });
+      return;
+    }
+    if (invoiceItems.length === 0) {
+      toast({ title: "Keranjang Kosong", description: "Pilih minimal 1 produk dari katalog.", variant: "destructive" });
+      return;
+    }
+
+    const latestConflicts = getCartStockConflicts(invoiceItems, products, stockLocation, editBaseline);
+    if (latestConflicts.length > 0) {
+      const first = latestConflicts[0];
+      toast({
+        title: `Stok Gudang ${stockLocation} Kurang`,
+        description:
+          first.reason === "missing_product"
+            ? `Produk ${first.productName} tidak ditemukan di database.`
+            : `${first.productName} diminta ${first.requested}, tersedia ${first.available} unit.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!currentUser || !userProfile) {
       toast({ title: "Error", description: "Data user belum siap, silakan coba lagi", variant: "destructive" });
       return;
@@ -267,7 +382,7 @@ const CetakInvoice = () => {
           invoiceId: savedInvoiceId,
           invoiceData: {
             tanggal,
-            customer,
+            customer: customer.trim(),
             items: invoiceItems,
             subtotal,
             diskon,
@@ -283,9 +398,11 @@ const CetakInvoice = () => {
           stockItems,
           stockLocation,
           user: { uid: currentUser.uid, name: userProfile.name, role: userProfile.role },
-          customer,
+          customer: customer.trim(),
         });
 
+        setItems(invoiceItems);
+        setMobileCartOpen(false);
         setSaved(true);
         showActionNotice("Invoice berhasil diperbarui", `No Invoice: ${noInvoice}`);
         toast({ title: "Berhasil", description: "Invoice diperbarui" });
@@ -294,9 +411,15 @@ const CetakInvoice = () => {
         const parsedDate = tanggal ? parseDateInput(tanggal) || new Date() : new Date();
         const { invoiceId, noInvoice: generatedNoInvoice } = await createInvoiceWithNumberAndStock({
           invoiceData: {
-            tanggal, customer,
+            tanggal,
+            customer: customer.trim(),
             items: invoiceItems,
-            subtotal, diskon, total, jumlah_dibayar: jumlahDibayar, sisa, status,
+            subtotal,
+            diskon,
+            total,
+            jumlah_dibayar: jumlahDibayar,
+            sisa,
+            status,
             dibuat_oleh: userProfile.name,
             dibuat_oleh_uid: currentUser.uid,
             dibuat_oleh_role: userProfile.role,
@@ -311,11 +434,13 @@ const CetakInvoice = () => {
           stockItems,
           stockLocation,
           user: { uid: currentUser.uid, name: userProfile.name, role: userProfile.role },
-          customer,
+          customer: customer.trim(),
           date: parsedDate,
         });
+        setItems(invoiceItems);
         setNoInvoice(generatedNoInvoice);
         setSavedInvoiceId(invoiceId);
+        setMobileCartOpen(false);
         setSaved(true);
         showActionNotice("Invoice berhasil dibuat", `No Invoice: ${generatedNoInvoice}`);
         toast({ title: "Berhasil", description: "Invoice tersimpan" });
@@ -410,9 +535,12 @@ const CetakInvoice = () => {
         title: "WhatsApp Terkirim",
         description: `PDF invoice berhasil dikirim ke grup ${waRes.groupName || "WhatsApp"}.`,
       });
-    } catch (waErr: any) {
+    } catch (waErr: unknown) {
       console.warn("Gagal mengirim PDF invoice ke WhatsApp:", waErr);
-      const errMsg = waErr?.message || "Server WhatsApp belum aktif atau offline.";
+      const errMsg =
+        waErr instanceof Error && waErr.message
+          ? waErr.message
+          : "Server WhatsApp belum aktif atau offline.";
       setFallbackInvoice(invoiceData);
       setFallbackError(errMsg);
       setFallbackModalOpen(true);
@@ -564,7 +692,7 @@ const CetakInvoice = () => {
     window.addEventListener('load', function(){
       setTimeout(function(){ window.focus(); window.print(); }, 300);
     });
-  <\/script>
+  </script>
 </body></html>`;
 
     try {
@@ -770,15 +898,19 @@ const CetakInvoice = () => {
 
           <button
             onClick={() => {
+              const defaultLoc = localStorage.getItem("tanabrew_default_warehouse") === "Lombok" ? "Lombok" : "Jogja";
               setSaved(false);
               setSavedInvoiceId("");
-              setItems([{ nama_barang: "", harga: 0, jumlah: 1, subtotal: 0 }]);
+              setItems([]);
+              setEditBaseline(null);
+              setPriceMode("retail");
+              setMobileCartOpen(false);
               setDiskon(0);
               setJumlahDibayar(0);
               setNoInvoice("");
               setCustomer("");
               setTanggal(todayInputValue());
-              setStockLocation("Jogja");
+              setStockLocation(defaultLoc);
               setWaSentToGroup(null);
               navigate("/cetak-invoice");
             }}
@@ -798,8 +930,46 @@ const CetakInvoice = () => {
     );
   }
 
+  const cartPanelProps = {
+    isEditMode,
+    noInvoice,
+    tanggal,
+    customer,
+    filteredCustomers,
+    showSuggestions,
+    stockLocation,
+    items,
+    products,
+    editBaseline,
+    conflicts: stockConflicts,
+    subtotal,
+    diskon,
+    total,
+    jumlahDibayar,
+    sisa,
+    status,
+    saving,
+    loadingProducts,
+    formatPrice: fmt,
+    onChangeTanggal: setTanggal,
+    onChangeCustomer: setCustomer,
+    onFocusCustomer: () => setShowSuggestions(true),
+    onBlurCustomer: () => window.setTimeout(() => setShowSuggestions(false), 180),
+    onSelectCustomerSuggestion: (name: string) => {
+      setCustomer(name);
+      setShowSuggestions(false);
+    },
+    onChangeItemQty: handleChangeItemQty,
+    onChangeItemPrice: handleChangeItemPrice,
+    onRemoveItem: handleRemoveItem,
+    onClearCart: handleClearCart,
+    onChangeDiskon: setDiskon,
+    onChangeJumlahDibayar: setJumlahDibayar,
+    onSubmit: handleSubmit,
+  };
+
   return (
-    <div className="mx-auto w-full max-w-lg lg:max-w-3xl overflow-x-hidden px-4 sm:px-6 lg:px-8 pb-28 sm:pb-32 pt-6 lg:pt-8">
+    <div className="mx-auto w-full max-w-7xl px-3 sm:px-5 lg:px-8 pb-44 sm:pb-48 lg:pb-12 pt-5 lg:pt-7">
       {actionNotice && (
         <AnimatedNotification
           key={actionNotice.id}
@@ -808,187 +978,129 @@ const CetakInvoice = () => {
         />
       )}
 
-      <div className="mb-3">
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic(8);
-            navigate("/");
-          }}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
-        >
-          <ArrowLeft size={14} aria-hidden="true" />
-          <span>Kembali ke Beranda</span>
-        </button>
-      </div>
-
-      <h1 className="text-lg font-bold text-primary mb-4">
-        {isEditMode ? `Edit Invoice (${noInvoice})` : "Cetak Invoice"}
-      </h1>
-
-      <form onSubmit={handleSubmit} className="max-w-full space-y-3">
-        <div className="max-w-full bg-card rounded-xl border border-border p-4 space-y-3">
-          <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" required />
-          <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
-            <p className="text-xs font-semibold text-primary">No. invoice otomatis (INV/TNB/YYYY/MM/0001)</p>
-          </div>
-          <div className="relative">
-            <input 
-              placeholder="Customer" 
-              value={customer} 
-              onChange={(e) => setCustomer(e.target.value)}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" 
-              required 
-            />
-            {showSuggestions && filteredCustomers.length > 0 && (
-              <div className="absolute left-0 right-0 z-50 mt-1 max-h-48 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-md">
-                <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase">Customer Sering Ditulis</div>
-                {filteredCustomers.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setCustomer(name);
-                      setShowSuggestions(false);
-                    }}
-                    className="flex w-full items-center rounded-md px-2 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground text-left"
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-primary flex items-center gap-1.5">
-                <Package size={14} />
-                Lokasi Stok Keluar (Gudang)
-              </label>
-              <span className="text-[10px] font-bold text-primary bg-primary/15 px-2 py-0.5 rounded-full uppercase">
-                Gudang {stockLocation}
-              </span>
-            </div>
-            <select
-              value={stockLocation}
-              onChange={(e) => setStockLocation(e.target.value as StockLocation)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="Jogja">Gudang Jogja (Stok dipotong dari inventaris Jogja)</option>
-              <option value="Lombok">Gudang Lombok (Stok dipotong dari inventaris Lombok)</option>
-            </select>
+      {/* Header Halaman */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(8);
+              navigate("/");
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Beranda</span>
+          </button>
+          <div>
+            <h1 className="text-base sm:text-lg font-bold text-primary leading-tight">
+              {isEditMode ? `Edit Invoice (${noInvoice})` : "Kasir & Cetak Invoice"}
+            </h1>
             <p className="text-[11px] text-muted-foreground">
-              Pastikan lokasi sesuai fisik barang. Stok gudang ini akan berkurang otomatis saat invoice disimpan.
+              Pilih produk dari katalog, stok otomatis terpotong dari Gudang {stockLocation}
             </p>
           </div>
         </div>
+      </div>
 
-        {/* Items */}
-        <div className="max-w-full overflow-hidden bg-card rounded-xl border border-border p-4 space-y-4">
-          <h2 className="text-sm font-semibold text-primary">Item</h2>
-          {loadingProducts && (
-            <div className="space-y-2 rounded-lg bg-primary/5 p-3">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          )}
-          {items.map((item, idx) => (
-            <div key={idx} className="max-w-full space-y-2 overflow-hidden border-b border-border pb-3 last:border-0">
-              <div className="flex min-w-0 items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <select
-                    value={item.nama_barang}
-                    onChange={(e) => updateItem(idx, "nama_barang", e.target.value)}
-                    aria-label={`Pilih barang baris ${idx + 1}`}
-                    className="w-full min-w-0 max-w-full truncate rounded-lg border border-input bg-background px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-ring sm:text-sm"
-                  >
-                    <option value="">Pilih Barang</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.nama_barang}>
-                        {p.nama_barang} - Stok {stockLocation}: {stockLocation === "Jogja" ? p.stok_jogja : p.stok_lombok}
-                      </option>
-                    ))}
-                  </select>
-                  {item.nama_barang && (
-                    <p className="mt-1 break-words text-xs text-muted-foreground">{item.nama_barang}</p>
-                  )}
-                </div>
-                {items.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeItem(idx)}
-                    aria-label={`Hapus barang ${item.nama_barang || idx + 1}`}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-destructive hover:bg-muted rounded-lg"
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <div>
-                  <label className="text-xs text-muted-foreground">Harga</label>
-                  <input type="number" value={item.harga || ""} onChange={(e) => updateItem(idx, "harga", Number(e.target.value))}
-                    className="w-full rounded-lg border border-input bg-background px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground">Jumlah</label>
-                  <input type="number" value={item.jumlah || ""} onChange={(e) => updateItem(idx, "jumlah", Number(e.target.value))}
-                    className="w-full rounded-lg border border-input bg-background px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" min={1} />
-                </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="text-xs text-muted-foreground">Subtotal</label>
-                  <p className="break-words rounded-lg bg-primary/5 px-2 py-2 text-sm font-medium text-primary">Rp {fmt(item.subtotal)}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-          <button type="button" onClick={addItem} className="tanabrew-press flex items-center gap-1 text-sm text-primary font-medium">
-            <Plus size={16} /> Tambah Item
-          </button>
+      {/* Split-Screen Desktop (8:4) & Full-Width Catalog di HP */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8 min-w-0">
+          <PosProductCatalog
+            products={products}
+            loading={loadingProducts}
+            items={items}
+            stockLocation={stockLocation}
+            priceMode={priceMode}
+            editBaseline={editBaseline}
+            formatPrice={fmt}
+            onChangeStockLocation={handleChangeStockLocation}
+            onChangePriceMode={handleChangePriceMode}
+            onAddProduct={handleAddProduct}
+            onDecrementProduct={handleDecrementProduct}
+          />
         </div>
 
-        {/* Payment */}
-        <div className="bg-card rounded-xl border border-border p-4 space-y-3">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="font-bold text-primary">Rp {fmt(subtotal)}</span>
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground">Diskon</label>
-            <input type="number" value={diskon || ""} onChange={(e) => setDiskon(Number(e.target.value))}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Total</span>
-            <span className="font-bold text-primary">Rp {fmt(total)}</span>
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground">Jumlah Dibayar</label>
-            <input type="number" value={jumlahDibayar || ""} onChange={(e) => setJumlahDibayar(Number(e.target.value))}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Sisa</span>
-            <span className="font-medium">Rp {fmt(sisa)}</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Status</span>
-            <span className={`font-bold ${status === "LUNAS" ? "text-primary" : "text-destructive"}`}>{status}</span>
-          </div>
+        {/* Panel Keranjang Sticky Khusus Desktop */}
+        <div className="hidden lg:block lg:col-span-4 min-w-0">
+          <PosCartPanel {...cartPanelProps} />
         </div>
+      </div>
 
-        <MagneticButton
-          type="submit"
-          disabled={saving || loadingProducts}
-          className="w-full bg-primary text-primary-foreground rounded-lg py-3 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+      {/* Bar Keranjang Melayang Khusus HP & Tablet (tepat di atas BottomNav) */}
+      <div className="lg:hidden fixed bottom-[calc(4.9rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.25rem)] max-w-lg print:hidden">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(12);
+            setMobileCartOpen(true);
+          }}
+          className={`w-full rounded-2xl px-4 py-3 shadow-xl border flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+            stockConflicts.length > 0
+              ? "bg-destructive text-destructive-foreground border-destructive/40"
+              : items.length > 0
+              ? "bg-primary text-primary-foreground border-primary/30"
+              : "bg-card/95 text-foreground border-border"
+          }`}
         >
-          {saving ? "Menyimpan Invoice..." : loadingProducts ? "Memuat Produk..." : "Simpan & Lihat Invoice"}
-        </MagneticButton>
-      </form>
+          <div className="flex items-center gap-2.5 min-w-0 text-left">
+            <div
+              className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                stockConflicts.length > 0 || items.length > 0
+                  ? "bg-black/15"
+                  : "bg-primary/10 text-primary"
+              }`}
+            >
+              {stockConflicts.length > 0 ? (
+                <AlertTriangle size={18} aria-hidden="true" />
+              ) : (
+                <ShoppingCart size={18} aria-hidden="true" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold opacity-90 truncate">
+                {items.length > 0
+                  ? `${items.length} produk (${totalUnit} unit) · ${stockLocation}`
+                  : `Keranjang kosong · Gudang ${stockLocation}`}
+              </p>
+              <p className="text-sm font-extrabold tabular-nums truncate">
+                {items.length > 0 ? `Rp ${fmt(total)}` : "Tap produk untuk mulai"}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold shrink-0 ${
+              stockConflicts.length > 0 || items.length > 0
+                ? "bg-black/20"
+                : "bg-primary/10 text-primary"
+            }`}
+          >
+            <span>
+              {stockConflicts.length > 0
+                ? "Cek Stok"
+                : items.length > 0
+                ? "Lanjut Bayar"
+                : "Keranjang"}
+            </span>
+            <ChevronRight size={14} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+
+      {/* BottomSheet Keranjang untuk HP & Tablet */}
+      <BottomSheet
+        open={mobileCartOpen}
+        onClose={() => setMobileCartOpen(false)}
+        ariaLabel="Keranjang Invoice"
+        panelClassName="max-w-lg p-0"
+      >
+        <PosCartPanel
+          {...cartPanelProps}
+          isSheet
+          onCloseSheet={() => setMobileCartOpen(false)}
+        />
+      </BottomSheet>
 
       <WhatsAppFallbackModal
         open={fallbackModalOpen}
