@@ -413,6 +413,7 @@ service cloud.firestore {
           'no_invoice', 'tanggal', 'customer', 'nomor_rekening', 'stock_location',
           'items', 'subtotal', 'diskon', 'total', 'jumlah_dibayar', 'sisa', 'status',
           'dibuat_oleh', 'dibuat_oleh_uid', 'dibuat_oleh_role', 'created_at',
+          'paid_at', 'paid_by', 'paid_by_uid', 'paid_by_role',
           'is_printed', 'printed_at', 'printed_by', 'printed_by_uid', 'printed_by_role', 'print_count'
         ])
         && isStr(data.no_invoice, 1, 60)
@@ -431,6 +432,10 @@ service cloud.firestore {
         && uidUnchanged(data, 'dibuat_oleh_uid')
         && isOptStr(data, 'dibuat_oleh_role', 40)
         && (!('created_at' in data) || data.created_at is timestamp)
+        && (!('paid_at' in data) || data.paid_at == null || data.paid_at is timestamp)
+        && isOptStr(data, 'paid_by', 150)
+        && uidUnchanged(data, 'paid_by_uid')
+        && isOptStr(data, 'paid_by_role', 40)
         && (!('is_printed' in data) || data.is_printed is bool)
         && (!('printed_at' in data) || data.printed_at == null || data.printed_at is timestamp)
         && isOptStr(data, 'printed_by', 150)
