@@ -5,18 +5,11 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { studioAuthFetch } from "@/lib/studioAuthFetch";
 import { isDeveloperRole, isOwnerRole } from "@/lib/roleUtils";
-import { sendTanabrewNotification, type TanabrewNotificationRole } from "@/lib/notificationSender";
 import {
-  buildDefaultAssignmentFromRoles,
   cleanupDuplicatePerformance,
-  createContentVariant,
-  createDefaultChecklist,
   createStudioCampaign,
-  createStudioContent,
   createStudioIdea,
-  deleteContentVariant,
   deleteStudioCampaign,
-  deleteStudioContent,
   deleteStudioIdea,
   deleteStudioPerformance,
   loadStudioAiBrain,
@@ -31,28 +24,24 @@ import {
   loadStudioSettings,
   loadStudioVariants,
   normalizePerformanceUrl,
-  resolveHandoffTargets,
   saveStudioAiBrain,
   saveStudioPerformance,
   saveStudioPostNote,
   saveStudioRoles,
   saveStudioSettings,
-  updateContentVariant,
-  updateStudioContent,
   updateStudioIdea,
   upsertStudioPerformanceById,
 } from "@/lib/studioService";
 import {
   DEFAULT_CONTENT_PILLARS,
   DEFAULT_STUDIO_AI_BRAIN,
-  EMPTY_BRIEF,
   EMPTY_STUDIO_ROLES_CONFIG,
   PLATFORM_FORMATS,
   type ContentActivityLog,
   type ContentPerformance,
   type ContentPillar,
-  type ContentStatus,
   type ContentVariant,
+  type IdeaPlannerStatus,
   type StudioAiBrainConfig,
   type StudioCampaign,
   type StudioContent,
@@ -68,7 +57,6 @@ import {
 import { StudioShell } from "@/components/studio/StudioShell";
 import { StudioDashboard } from "@/components/studio/StudioDashboard";
 import { StudioIdeaBank } from "@/components/studio/StudioIdeaBank";
-import { ProductionWorkspace } from "@/components/studio/ProductionWorkspace";
 import { StudioCalendar } from "@/components/studio/StudioCalendar";
 import { StudioLibrary } from "@/components/studio/StudioLibrary";
 import { StudioPerformance, type PerformanceAuditAction } from "@/components/studio/StudioPerformance";
@@ -92,6 +80,25 @@ const DEFAULT_SETTINGS: StudioSettingsType = {
   },
 };
 
+const META_SYNC_CACHE_TTL_MS = 3 * 60 * 1000;
+
+interface MetaSyncPlatformSlice {
+  connected?: boolean;
+  authUrl?: string;
+  error?: string;
+  message?: string;
+  account?: MetaLiveState["account"];
+  insightsAvailable?: boolean;
+  tokenHealth?: MetaLiveState["tokenHealth"];
+  dailyInsights?: MetaLiveState["dailyInsights"];
+  posts?: MetaLiveState["posts"];
+}
+
+interface MetaSyncPayload extends MetaSyncPlatformSlice {
+  threads?: MetaSyncPlatformSlice;
+  tiktok?: MetaSyncPlatformSlice;
+}
+
 const SECTION_TITLES: Record<StudioSection, string> = {
   dashboard: "Beranda",
   content: "Konten",
@@ -110,11 +117,10 @@ const ContentPlanner = () => {
   };
 
   const [section, setSection] = useState<StudioSection>("dashboard");
-  const [contentSubTab, setContentSubTab] = useState<"ideas" | "calendar" | "workspace">("ideas");
+  const [contentSubTab, setContentSubTab] = useState<"ideas" | "calendar">("ideas");
   const [performanceSubTab, setPerformanceSubTab] = useState<"analytics" | "library">("analytics");
-  const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
-  const [workspaceStatusFilter, setWorkspaceStatusFilter] = useState<"all" | ContentStatus>("all");
-  const [workspaceQuickFilter, setWorkspaceQuickFilter] = useState<"all" | "overdue" | "unassigned">("all");
+  const [ideaStatusFilter, setIdeaStatusFilter] = useState<"all" | IdeaPlannerStatus>("all");
+  const [ideaSelectedDate, setIdeaSelectedDate] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [partialLoadWarning, setPartialLoadWarning] = useState("");
@@ -133,12 +139,10 @@ const ContentPlanner = () => {
 
   const [aiModal, setAiModal] = useState<{
     open: boolean;
-    mode: "idea" | "brief" | "caption";
+    mode: "idea";
     platform: StudioPlatform;
     topic: string;
     format?: string;
-    targetContent?: StudioContent;
-    targetVariant?: ContentVariant;
   }>({ open: false, mode: "idea", platform: "instagram", topic: "" });
 
   const [perfModal, setPerfModal] = useState<{
@@ -177,9 +181,7 @@ const ContentPlanner = () => {
   const [refreshingTokens, setRefreshingTokens] = useState(false);
   const exchangedTikTokCodeRef = useRef<string | null>(null);
 
-  const META_SYNC_CACHE_TTL_MS = 3 * 60 * 1000;
-
-  const applyMetaSyncPayload = useCallback((data: any, ok: boolean) => {
+  const applyMetaSyncPayload = useCallback((data: MetaSyncPayload | null | undefined, ok: boolean) => {
     if (ok && data?.connected) {
       setMetaLive({
         loading: false,
@@ -262,7 +264,7 @@ const ContentPlanner = () => {
       try {
         const raw = sessionStorage.getItem(cacheKey);
         if (raw) {
-          const parsed = JSON.parse(raw) as { savedAt: number; payload: any };
+          const parsed = JSON.parse(raw) as { savedAt: number; payload: MetaSyncPayload };
           if (parsed?.payload && Date.now() - parsed.savedAt < META_SYNC_CACHE_TTL_MS) {
             applyMetaSyncPayload(parsed.payload, true);
             return;
@@ -319,7 +321,7 @@ const ContentPlanner = () => {
         posts: [],
       }));
     }
-  }, [metaPostLimit]);
+  }, [metaPostLimit, applyMetaSyncPayload]);
 
   const notify = useCallback(
     (title: string, description?: string) => {
@@ -388,11 +390,10 @@ const ContentPlanner = () => {
       setLogs(pick<ContentActivityLog[]>(5, []));
       setPerformance(pick<ContentPerformance[]>(6, []));
 
-      // Deep-link dari notifikasi push (?content=<id>) langsung membuka kartu kontennya
+      // Deep-link lama (?content=<id>) diarahkan aman ke Kalender Bank Ide
       const deepContentId = new URLSearchParams(window.location.search).get("content");
-      if (deepContentId && loadedContents.some((c) => c.id === deepContentId)) {
-        setSelectedContentId(deepContentId);
-        setContentSubTab("workspace");
+      if (deepContentId) {
+        setContentSubTab("ideas");
         setSection("content");
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -497,367 +498,6 @@ const ContentPlanner = () => {
       notify("Ide dihapus");
     } catch (err) {
       notify("Gagal menghapus ide", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  const handleDuplicateIdea = async (idea: StudioIdea) => {
-    const { id: _id, createdAt: _c, updatedAt: _u, convertedContentId: _cc, ...rest } = idea;
-    await handleCreateIdea({
-      ...rest,
-      title: `${idea.title} (Salinan)`,
-      status: "Baru",
-      proposedByUid: actor.uid,
-      proposedByName: actor.name,
-      createdBy: actor.name,
-      updatedBy: actor.name,
-    });
-  };
-
-  const dispatchStudioHandoff = useCallback(
-    (
-      content: Pick<StudioContent, "id" | "title" | "assignment" | "status">,
-      nextStatus?: ContentStatus,
-      eventType: "status" | "comment" = "status"
-    ) => {
-      if (!currentUser) return;
-      const resolved = resolveHandoffTargets({
-        content,
-        nextStatus,
-        eventType,
-        rolesConfig,
-        actorUid: actor.uid,
-        actorName: actor.name,
-      });
-      if (resolved.targetUids.length === 0) return;
-
-      const actorRole: TanabrewNotificationRole = isDeveloperRole(
-        userProfile?.role,
-        currentUser.email
-      )
-        ? "webdev"
-        : isOwnerRole(userProfile?.role, currentUser.email)
-          ? "owner"
-          : userProfile?.role === "admin"
-            ? "admin"
-            : "staff";
-
-      void sendTanabrewNotification(
-        {
-          type: "STUDIO_WORKFLOW",
-          actorName: actor.name,
-          actorRole,
-          title: resolved.title,
-          message: resolved.message,
-          targetUids: resolved.targetUids,
-          contentId: content.id,
-        },
-        currentUser
-      )
-        .then(() => {
-          notify(`Notif dikirim ke ${resolved.targetLabel}`);
-        })
-        .catch((err) => {
-          console.warn("[TanabrewStudio] Notif estafet dilewati:", err);
-        });
-    },
-    [currentUser, rolesConfig, actor.uid, actor.name, userProfile?.role, notify]
-  );
-
-  const handleConvertIdea = async (idea: StudioIdea, presetDate = "") => {
-    try {
-      const defaultAssignment = buildDefaultAssignmentFromRoles(rolesConfig);
-      const nextStatus: ContentStatus = presetDate ? "Terjadwal" : "Ide";
-      const contentId = await createStudioContent(
-        {
-          title: idea.title,
-          description: idea.description,
-          campaignId: "",
-          campaignName: "",
-          pillarId: idea.pillarId,
-          pillarName: idea.pillarName,
-          ...(idea.funnel ? { funnel: idea.funnel } : {}),
-          objective: "",
-          targetAudience: "",
-          priority: idea.priority,
-          status: nextStatus,
-          productionDeadline: presetDate,
-          thumbnailUrl: idea.referenceImageUrl || "",
-          sourceIdeaId: idea.id,
-          brief: {
-            ...EMPTY_BRIEF,
-            mainIdea: idea.mainIdea || idea.description,
-            referenceLinks: idea.referenceLinks || [],
-          },
-          assignment: defaultAssignment,
-          checklist: createDefaultChecklist(),
-          createdByUid: actor.uid,
-          createdByName: actor.name,
-          createdBy: actor.name,
-          updatedBy: actor.name,
-        },
-        actor
-      );
-
-      // Buat variasi platform otomatis sesuai pilihan platform & format di ide
-      const targetPlatforms: StudioPlatform[] =
-        idea.platforms && idea.platforms.length > 0 ? idea.platforms : ["instagram"];
-      for (const plat of targetPlatforms) {
-        await createContentVariant(
-          {
-            contentId,
-            contentTitle: idea.title,
-            platform: plat,
-            format: idea.formats[0] || PLATFORM_FORMATS[plat][0],
-            caption: "",
-            hashtags: "",
-            cta: "",
-            relatedLink: "",
-            publishNotes: "",
-            finalAssetLink: "",
-            publishingDate: presetDate,
-            publishingTime: "",
-            status: nextStatus,
-            publishedUrl: "",
-            createdBy: actor.name,
-            updatedBy: actor.name,
-          },
-          actor
-        );
-      }
-
-      await updateStudioIdea(idea.id, { status: "Direncanakan", convertedContentId: contentId }, actor);
-
-      const [nIdeas, nContents, nVars] = await Promise.all([
-        loadStudioIdeas(),
-        loadStudioContents(),
-        loadStudioVariants(),
-      ]);
-      setIdeas(nIdeas);
-      setContents(nContents);
-      setVariants(nVars);
-      await refreshLogs();
-      dispatchStudioHandoff(
-        { id: contentId, title: idea.title, assignment: defaultAssignment, status: nextStatus },
-        nextStatus,
-        "status"
-      );
-      if (presetDate) {
-        notify("Ide dijadwalkan di Kalender", `"${idea.title}" masuk jadwal ${presetDate} & Ruang Produksi.`);
-      } else {
-        setSelectedContentId(contentId);
-        setContentSubTab("workspace");
-        setSection("content");
-        notify("Ide dipindahkan ke Ruang Produksi");
-      }
-    } catch (err) {
-      notify("Gagal mengonversi ide", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  // === CONTENT HANDLERS ===
-  const handleCreateContent = async (title: string, presetDeadline = "") => {
-    try {
-      const defaultAssignment = buildDefaultAssignmentFromRoles(rolesConfig);
-      const id = await createStudioContent(
-        {
-          title,
-          description: "",
-          campaignId: "",
-          campaignName: "",
-          pillarId: settings.contentPillars[0]?.id || "",
-          pillarName: settings.contentPillars[0]?.name || "",
-          objective: "",
-          targetAudience: "",
-          priority: "Sedang",
-          status: presetDeadline ? "Terjadwal" : "Ide",
-          productionDeadline: presetDeadline,
-          brief: { ...EMPTY_BRIEF },
-          assignment: defaultAssignment,
-          checklist: createDefaultChecklist(),
-          createdByUid: actor.uid,
-          createdByName: actor.name,
-          createdBy: actor.name,
-          updatedBy: actor.name,
-        },
-        actor
-      );
-      const next = await loadStudioContents();
-      setContents(next);
-      await refreshLogs();
-      setSelectedContentId(id);
-      setContentSubTab("workspace");
-      setSection("content");
-      notify("Konten baru dibuat");
-    } catch (err) {
-      notify("Gagal membuat konten", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  const handleUpdateContent = async (
-    id: string,
-    title: string,
-    patch: Partial<StudioContent>,
-    logAction?: string,
-    logDetail?: string
-  ) => {
-    try {
-      const existing = contents.find((c) => c.id === id);
-      const effectivePatch: Partial<StudioContent> = { ...patch };
-
-      // Saat status diubah ke Tayang, otomatis selesaikan semua checklist (100%)
-      if (
-        patch.status === "Tayang" &&
-        existing &&
-        existing.checklist.some((item) => !item.done)
-      ) {
-        effectivePatch.checklist = existing.checklist.map((item) => ({ ...item, done: true }));
-      }
-
-      await updateStudioContent(id, title, effectivePatch, actor, logAction, logDetail);
-
-      // Sinkron ke variasi platform: jika baru 1 platform atau belum ada satupun yang Tayang, ikut tandai Tayang
-      if (patch.status === "Tayang") {
-        const contentVars = variants.filter((v) => v.contentId === id);
-        const anyPosted = contentVars.some(
-          (v) => v.status === "Tayang" || Boolean(v.publishedUrl?.trim())
-        );
-        if (contentVars.length === 1 || (contentVars.length > 1 && !anyPosted)) {
-          await Promise.all(
-            contentVars
-              .filter((v) => v.status !== "Tayang")
-              .map((v) => updateContentVariant(v.id, { status: "Tayang" }, actor))
-          );
-          const refreshedVars = await loadStudioVariants();
-          setVariants(refreshedVars);
-        }
-      }
-
-      const next = await loadStudioContents();
-      setContents(next);
-      if (logAction) await refreshLogs();
-      if (logAction) notify("Perubahan tersimpan");
-
-      // Kirim notifikasi push estafet jika status berubah ke tahap baru
-      if (patch.status && existing && patch.status !== existing.status) {
-        const updated = next.find((c) => c.id === id) || { ...existing, ...effectivePatch };
-        dispatchStudioHandoff(updated, patch.status, "status");
-      }
-    } catch (err) {
-      notify("Gagal menyimpan perubahan", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  const handleDeleteContent = async (content: StudioContent) => {
-    try {
-      // Hapus juga semua variasi platform miliknya di Firestore agar tidak jadi data hantu di Kalender
-      const orphanVars = variants.filter((v) => v.contentId === content.id);
-      await Promise.all(
-        orphanVars.map((v) =>
-          deleteContentVariant(
-            v.id,
-            v.contentId,
-            v.contentTitle,
-            `${v.platform} (${v.format})`,
-            actor
-          ).catch(() => {})
-        )
-      );
-
-      await deleteStudioContent(content.id, content.title, actor);
-
-      // Jika berasal dari Bank Ide, buka kunci ide asalnya agar bisa dipakai lagi
-      if (content.sourceIdeaId) {
-        await updateStudioIdea(
-          content.sourceIdeaId,
-          { status: "Pilihan", convertedContentId: "" },
-          actor
-        ).catch(() => {});
-        const refreshedIdeas = await loadStudioIdeas();
-        setIdeas(refreshedIdeas);
-      }
-
-      setContents((prev) => prev.filter((c) => c.id !== content.id));
-      setVariants((prev) => prev.filter((v) => v.contentId !== content.id));
-      setSelectedContentId(null);
-      await refreshLogs();
-      notify("Konten dihapus");
-    } catch (err) {
-      notify("Gagal menghapus konten", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  // === VARIANT HANDLERS ===
-  const handleAddVariant = async (data: Omit<ContentVariant, "id" | "createdAt" | "updatedAt">) => {
-    try {
-      await createContentVariant(data, actor);
-      const next = await loadStudioVariants();
-      setVariants(next);
-      await refreshLogs();
-      notify("Variasi platform ditambahkan");
-    } catch (err) {
-      notify("Gagal menambah variasi", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  const handleUpdateVariant = async (
-    id: string,
-    patch: Partial<ContentVariant>,
-    logAction?: string,
-    logDetail?: string
-  ) => {
-    try {
-      await updateContentVariant(id, patch, actor, logAction, logDetail);
-      const next = await loadStudioVariants();
-      setVariants(next);
-
-      // Sinkron balik ke konten utama: jika SEMUA platform target sudah Tayang, otomatis naikkan konten ke Tayang (checklist 100%)
-      const updatedVar = next.find((v) => v.id === id);
-      const parentId = patch.contentId || updatedVar?.contentId;
-      if (parentId && (patch.status === "Tayang" || Boolean(patch.publishedUrl?.trim()))) {
-        const siblingVars = next.filter((v) => v.contentId === parentId);
-        const allPosted =
-          siblingVars.length > 0 &&
-          siblingVars.every((v) => v.status === "Tayang" || Boolean(v.publishedUrl?.trim()));
-        const parentContent = contents.find((c) => c.id === parentId);
-        if (allPosted && parentContent && parentContent.status !== "Tayang") {
-          const doneChecklist = parentContent.checklist.map((item) => ({ ...item, done: true }));
-          await updateStudioContent(
-            parentContent.id,
-            parentContent.title,
-            { status: "Tayang", checklist: doneChecklist },
-            actor,
-            "Konten otomatis Tayang",
-            "Semua platform target sudah ditandai tayang."
-          );
-          const refreshedContents = await loadStudioContents();
-          setContents(refreshedContents);
-          if (logAction) await refreshLogs();
-          notify("Semua platform sudah tayang", "Status konten utama & checklist otomatis selesai 100%.");
-          return;
-        }
-      }
-
-      if (logAction) await refreshLogs();
-      notify("Variasi platform tersimpan");
-    } catch (err) {
-      notify("Gagal menyimpan variasi", err instanceof Error ? err.message : undefined);
-    }
-  };
-
-  const handleDeleteVariant = async (variant: ContentVariant) => {
-    try {
-      await deleteContentVariant(
-        variant.id,
-        variant.contentId,
-        variant.contentTitle,
-        `${variant.platform} (${variant.format})`,
-        actor
-      );
-      setVariants((prev) => prev.filter((v) => v.id !== variant.id));
-      await refreshLogs();
-      notify("Variasi platform dihapus");
-    } catch (err) {
-      notify("Gagal menghapus variasi", err instanceof Error ? err.message : undefined);
     }
   };
 
@@ -1118,10 +758,11 @@ const ContentPlanner = () => {
     }
   };
 
-  const openContent = (id: string) => {
-    setSelectedContentId(id);
-    setContentSubTab("workspace");
+  const openContent = (_id: string) => {
+    setIdeaStatusFilter("all");
+    setContentSubTab("ideas");
     setSection("content");
+    notify("Dialihkan ke Bank Ide", "Tab Produksi sudah diganti dengan Kalender Bank Ide.");
   };
 
   const aiBrandContext = useMemo<StudioAiBrandContext>(() => {
@@ -1217,9 +858,10 @@ const ContentPlanner = () => {
       platforms: [plat],
       formats: [post.format || PLATFORM_FORMATS[plat][0]],
       priority: "Tinggi",
+      uploadDate: "",
       proposedByUid: actor.uid,
       proposedByName: actor.name,
-      status: "Pilihan",
+      status: "Plan",
       createdBy: actor.name,
       updatedBy: actor.name,
     });
@@ -1244,9 +886,10 @@ const ContentPlanner = () => {
       platforms: [platform],
       formats: [chosenFormat],
       priority: "Sedang",
+      uploadDate: "",
       proposedByUid: actor.uid,
       proposedByName: actor.name,
-      status: "Baru",
+      status: "Plan",
       createdBy: actor.name,
       updatedBy: actor.name,
     });
@@ -1263,9 +906,10 @@ const ContentPlanner = () => {
       platforms: [act.platform],
       formats: [act.format || PLATFORM_FORMATS[act.platform][0]],
       priority: "Tinggi",
+      uploadDate: "",
       proposedByUid: actor.uid,
       proposedByName: actor.name,
-      status: "Pilihan",
+      status: "Plan",
       createdBy: actor.name,
       updatedBy: actor.name,
     });
@@ -1285,16 +929,14 @@ const ContentPlanner = () => {
         <button
           type="button"
           onClick={() => {
-            setSelectedContentId(null);
-            setWorkspaceStatusFilter("all");
-            setWorkspaceQuickFilter("all");
-            setContentSubTab("workspace");
+            setIdeaStatusFilter("all");
+            setContentSubTab("ideas");
             setSection("content");
           }}
           className="ts-btn ts-btn-primary min-h-[44px] px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Plus size={15} strokeWidth={2.5} aria-hidden="true" />
-          <span>Buat Brief</span>
+          <span>Ide Konten</span>
         </button>
       </>
     ) : undefined;
@@ -1305,9 +947,7 @@ const ContentPlanner = () => {
       onSelectSection={(sec) => {
         setSection(sec);
         if (sec !== "content") {
-          setSelectedContentId(null);
-          setWorkspaceStatusFilter("all");
-          setWorkspaceQuickFilter("all");
+          setIdeaStatusFilter("all");
         }
       }}
       onBackToTools={() => navigate("/tools")}
@@ -1350,10 +990,7 @@ const ContentPlanner = () => {
 
           {section === "dashboard" && (
             <StudioDashboard
-              currentUid={actor.uid}
-              rolesConfig={rolesConfig}
-              contents={contents}
-              variants={variants}
+              ideas={ideas}
               records={performance}
               logs={logs}
               metaLive={metaLive}
@@ -1366,35 +1003,19 @@ const ContentPlanner = () => {
               }}
               onRefreshMeta={() => void fetchMetaLive()}
               onSelectMetaPost={setSelectedMetaPost}
-              onOpenContent={openContent}
-              onOpenCalendar={() => {
-                setSelectedContentId(null);
-                setContentSubTab("calendar");
+              onNavigateIdeaStatus={(status) => {
+                setIdeaStatusFilter(status);
+                setContentSubTab("ideas");
                 setSection("content");
               }}
-              onNavigateWorkspaceStatus={(status) => {
-                setSelectedContentId(null);
-                setWorkspaceQuickFilter("all");
-                setWorkspaceStatusFilter(status);
-                setContentSubTab("workspace");
-                setSection("content");
-              }}
-              onNavigateWorkspaceQuickFilter={(quick) => {
-                setSelectedContentId(null);
-                setWorkspaceStatusFilter("all");
-                setWorkspaceQuickFilter(quick);
-                setContentSubTab("workspace");
-                setSection("content");
-              }}
-              onCreateContent={() => {
-                setSelectedContentId(null);
-                setWorkspaceStatusFilter("all");
-                setWorkspaceQuickFilter("all");
-                setContentSubTab("workspace");
+              onOpenIdeaDate={(dateIso) => {
+                setIdeaStatusFilter("all");
+                setIdeaSelectedDate(dateIso);
+                setContentSubTab("ideas");
                 setSection("content");
               }}
               onCreateIdea={() => {
-                setSelectedContentId(null);
+                setIdeaStatusFilter("all");
                 setContentSubTab("ideas");
                 setSection("content");
               }}
@@ -1409,19 +1030,15 @@ const ContentPlanner = () => {
                 <TabPillGlide
                   size="md"
                   scrollable
-                  ariaLabel="Pilih ruang kerja Konten: Bank Ide, Kalender, atau Produksi"
+                  ariaLabel="Pilih ruang kerja Konten: Bank Ide atau Kalender Live"
                   value={contentSubTab}
-                  onChange={(next) => {
-                    setContentSubTab(next);
-                    if (next !== "workspace") setSelectedContentId(null);
-                  }}
+                  onChange={(next) => setContentSubTab(next)}
                   activeBg="#0B4F19"
                   activeText="#F6F3EB"
                   className="w-full sm:w-auto"
                   options={[
                     { id: "ideas" as const, label: `Bank Ide (${ideas.length})` },
-                    { id: "calendar" as const, label: "Kalender" },
-                    { id: "workspace" as const, label: `Produksi (${contents.length})` },
+                    { id: "calendar" as const, label: "Kalender Live" },
                   ]}
                 />
               </div>
@@ -1431,80 +1048,30 @@ const ContentPlanner = () => {
                   ideas={ideas}
                   pillars={settings.contentPillars}
                   currentUser={actor}
+                  initialStatusFilter={ideaStatusFilter}
+                  initialSelectedDate={ideaSelectedDate}
                   onCreateIdea={handleCreateIdea}
                   onUpdateIdea={handleUpdateIdea}
                   onDeleteIdea={handleDeleteIdea}
-                  onDuplicateIdea={handleDuplicateIdea}
-                  onConvertToContent={(idea) => handleConvertIdea(idea)}
                   onOpenAiIdea={() =>
                     setAiModal({ open: true, mode: "idea", platform: "instagram", topic: "" })
                   }
                 />
-              ) : contentSubTab === "calendar" ? (
+              ) : (
                 <StudioCalendar
                   contents={contents}
                   variants={variants}
-                  ideas={ideas}
-                  pillars={settings.contentPillars}
-                  members={members}
                   metaPosts={metaLive.posts}
                   threadsPosts={threadsLive.posts}
                   tiktokPosts={tiktokLive.posts}
                   postNotes={postNotes}
                   weeklyTarget={aiBrain.weeklyTarget}
-                  onOpenContent={openContent}
                   onSelectMetaPost={setSelectedMetaPost}
-                  onCreateContent={(date) => void handleCreateContent("Konten Baru", date)}
-                  onScheduleIdea={(idea, dateIso) => handleConvertIdea(idea, dateIso)}
-                />
-              ) : (
-                <ProductionWorkspace
-                  contents={contents}
-                  variants={variants}
-                  livePosts={[
-                    ...metaLive.posts.map((p) => ({ ...p, platform: "instagram" as const })),
-                    ...threadsLive.posts.map((p) => ({ ...p, platform: "threads" as const })),
-                    ...tiktokLive.posts.map((p) => ({ ...p, platform: "tiktok" as const })),
-                  ]}
-                  logs={logs}
-                  pillars={settings.contentPillars}
-                  campaigns={campaigns}
-                  members={members}
-                  currentUser={actor}
-                  selectedContentId={selectedContentId}
-                  initialStatusFilter={workspaceStatusFilter}
-                  quickFilter={workspaceQuickFilter}
-                  onClearQuickFilter={() => setWorkspaceQuickFilter("all")}
-                  onSelectContent={setSelectedContentId}
-                  onCreateContent={(title) => handleCreateContent(title)}
-                  onUpdateContent={handleUpdateContent}
-                  onDeleteContent={handleDeleteContent}
-                  onAddVariant={handleAddVariant}
-                  onUpdateVariant={handleUpdateVariant}
-                  onDeleteVariant={handleDeleteVariant}
-                  onOpenAiBrief={(ct) => {
-                    const primaryVar = variants.find((v) => v.contentId === ct.id);
-                    setAiModal({
-                      open: true,
-                      mode: "brief",
-                      platform: primaryVar?.platform || "instagram",
-                      topic: ct.title,
-                      format: primaryVar?.format || "",
-                      targetContent: ct,
-                    });
+                  onOpenIdeaBankDate={(dateIso) => {
+                    setIdeaStatusFilter("all");
+                    setIdeaSelectedDate(dateIso);
+                    setContentSubTab("ideas");
                   }}
-                  onOpenAiCaption={(vr) =>
-                    setAiModal({
-                      open: true,
-                      mode: "caption",
-                      platform: vr.platform,
-                      topic: vr.contentTitle,
-                      format: vr.format,
-                      targetVariant: vr,
-                    })
-                  }
-                  onCommentAdded={(ct) => dispatchStudioHandoff(ct, ct.status, "comment")}
-                  onNotify={notify}
                 />
               )}
             </div>
@@ -1611,45 +1178,6 @@ const ContentPlanner = () => {
         brandContext={aiBrandContext}
         onClose={() => setAiModal((prev) => ({ ...prev, open: false }))}
         onApplyIdea={(idea, platform) => void handleApplyAiIdea(idea, platform)}
-        onApplyBrief={(brief) => {
-          const target = aiModal.targetContent;
-          if (!target) return;
-          void handleUpdateContent(
-            target.id,
-            target.title,
-            {
-              brief: {
-                ...target.brief,
-                targetDuration: brief.targetDuration || target.brief.targetDuration,
-                mainIdea: brief.mainIdea || target.brief.mainIdea,
-                keyMessage: brief.keyMessage || target.brief.keyMessage,
-                hook: brief.hook || target.brief.hook,
-                tension: brief.tension || target.brief.tension,
-                payoff: brief.payoff || target.brief.payoff,
-                storyline: brief.storyline || target.brief.storyline,
-                visualDirection: brief.visualDirection || target.brief.visualDirection,
-                callToAction: brief.callToAction || target.brief.callToAction,
-              },
-            },
-            "Brief dibantu AI",
-            "Menambahkan saran AI ke creative brief."
-          );
-        }}
-        onApplyCaption={(cap) => {
-          const target = aiModal.targetVariant;
-          if (!target) return;
-          void handleUpdateVariant(
-            target.id,
-            {
-              contentId: target.contentId,
-              contentTitle: target.contentTitle,
-              caption: cap.caption,
-              hashtags: cap.hashtags || target.hashtags,
-            },
-            "Caption dibantu AI",
-            `Memperbarui caption ${target.platform} dari saran AI.`
-          );
-        }}
       />
       <StudioPerformanceModal
         open={perfModal.open}

@@ -715,14 +715,40 @@ export const loadStudioMembers = async (): Promise<StudioMember[]> => {
 };
 
 // === IDEAS ===
-export const loadStudioIdeas = async (maxRows = 120): Promise<StudioIdea[]> => {
+export const loadStudioIdeas = async (maxRows = 150): Promise<StudioIdea[]> => {
   const q = query(
     collection(db, STUDIO_COLLECTIONS.ideas),
     orderBy("createdAt", "desc"),
     limit(maxRows)
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StudioIdea, "id">) }));
+  return snap.docs.map((d) => {
+    const raw = d.data() as Partial<StudioIdea>;
+    return {
+      id: d.id,
+      title: String(raw.title || ""),
+      description: String(raw.description || ""),
+      uploadDate: typeof raw.uploadDate === "string" ? raw.uploadDate : "",
+      pillarId: String(raw.pillarId || ""),
+      pillarName: String(raw.pillarName || "Umum"),
+      funnel: raw.funnel,
+      mainIdea: String(raw.mainIdea || ""),
+      referenceNote: raw.referenceNote,
+      referenceImageUrl: raw.referenceImageUrl,
+      referenceLinks: Array.isArray(raw.referenceLinks) ? raw.referenceLinks : [],
+      platforms: Array.isArray(raw.platforms) && raw.platforms.length > 0 ? raw.platforms : ["instagram"],
+      formats: Array.isArray(raw.formats) ? raw.formats : [],
+      priority: raw.priority || "Sedang",
+      proposedByUid: String(raw.proposedByUid || ""),
+      proposedByName: String(raw.proposedByName || ""),
+      status: raw.status || "Plan",
+      convertedContentId: raw.convertedContentId,
+      createdAt: raw.createdAt,
+      createdBy: String(raw.createdBy || ""),
+      updatedAt: raw.updatedAt,
+      updatedBy: String(raw.updatedBy || ""),
+    };
+  });
 };
 
 export const createStudioIdea = async (
@@ -731,6 +757,9 @@ export const createStudioIdea = async (
 ): Promise<string> => {
   const ref = await addDoc(collection(db, STUDIO_COLLECTIONS.ideas), stripUndefinedDeep({
     ...data,
+    uploadDate: data.uploadDate || "",
+    priority: data.priority || "Sedang",
+    status: data.status || "Plan",
     createdAt: serverTimestamp(),
     createdBy: actor.name,
     updatedAt: serverTimestamp(),
@@ -738,7 +767,7 @@ export const createStudioIdea = async (
   }));
   await logStudioActivity({
     action: "Ide dibuat",
-    detail: `Menambahkan ide "${data.title}".`,
+    detail: `Menambahkan ide "${data.title}"${data.uploadDate ? ` (jadwal ${data.uploadDate})` : ""}.`,
     actorUid: actor.uid,
     actorName: actor.name,
   });
@@ -750,7 +779,14 @@ export const updateStudioIdea = async (
   patch: Partial<StudioIdea>,
   actor: { uid: string; name: string }
 ) => {
-  const { id: _ignore, ...rest } = patch as StudioIdea;
+  // Buang field immutable agar tidak pernah melanggar live firestore.rules
+  const {
+    id: _ignoreId,
+    createdAt: _ignoreCreatedAt,
+    createdBy: _ignoreCreatedBy,
+    proposedByUid: _ignoreProposedByUid,
+    ...rest
+  } = patch as Partial<StudioIdea>;
   await updateDoc(doc(db, STUDIO_COLLECTIONS.ideas, id), stripUndefinedDeep({
     ...rest,
     updatedAt: serverTimestamp(),

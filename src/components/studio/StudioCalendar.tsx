@@ -1,15 +1,10 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Lightbulb, Plus, RotateCcw } from "lucide-react";
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Eye, RotateCcw } from "lucide-react";
 import {
-  CONTENT_STATUS_ORDER,
   DEFAULT_STUDIO_AI_BRAIN,
   PLATFORM_META,
-  type ContentPillar,
-  type ContentStatus,
   type ContentVariant,
   type StudioContent,
-  type StudioIdea,
-  type StudioMember,
   type StudioPlatform,
   type StudioPostNote,
   type StudioWeeklyTarget,
@@ -22,39 +17,35 @@ import { StudioWeeklyMeterStrip } from "./StudioWeeklyMeterStrip";
 import { TabPillGlide } from "./StudioMotion";
 
 interface StudioCalendarProps {
-  contents: StudioContent[];
-  variants: ContentVariant[];
-  ideas?: StudioIdea[];
-  pillars: ContentPillar[];
-  members: StudioMember[];
+  contents?: StudioContent[];
+  variants?: ContentVariant[];
   metaPosts: MetaLivePost[];
   threadsPosts: MetaLivePost[];
   tiktokPosts: MetaLivePost[];
   postNotes?: Record<string, StudioPostNote>;
   weeklyTarget?: StudioWeeklyTarget;
-  onOpenContent: (contentId: string) => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
-  onCreateContent: (presetDeadline: string) => void;
-  onScheduleIdea?: (idea: StudioIdea, dateIso: string) => Promise<void>;
+  onOpenIdeaBankDate?: (dateIso: string) => void;
 }
 
 interface CalendarEntry {
   id: string;
-  contentId?: string;
-  metaPost?: MetaLivePost;
+  metaPost: MetaLivePost;
   title: string;
   date: string;
   time?: string;
-  kind: "deadline" | "publish" | "ig_live" | "threads_live" | "tiktok_live";
-  platform?: StudioPlatform;
-  status: ContentStatus;
-  pillarId: string;
-  publisherName?: string;
-  picUids: string[];
+  kind: "ig_live" | "threads_live" | "tiktok_live";
+  platform: StudioPlatform;
 }
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const WEEKDAYS_FULL = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+const toLocalIso = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(
+    2,
+    "0"
+  )}`;
 
 const fmtNum = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 const fmtCompact = (n: number) => {
@@ -79,93 +70,26 @@ const getPostMetricBadge = (post?: MetaLivePost): string => {
 };
 
 export const StudioCalendar = ({
-  contents,
-  variants,
-  ideas = [],
-  pillars,
-  members,
+  contents = [],
+  variants = [],
   metaPosts,
   threadsPosts,
   tiktokPosts,
   postNotes = {},
   weeklyTarget = DEFAULT_STUDIO_AI_BRAIN.weeklyTarget,
-  onOpenContent,
   onSelectMetaPost,
-  onCreateContent,
-  onScheduleIdea,
+  onOpenIdeaBankDate,
 }: StudioCalendarProps) => {
   const [view, setView] = useState<"month" | "week" | "list">("month");
   const [anchor, setAnchor] = useState(() => new Date());
-  const [selectedIso, setSelectedIso] = useState(() => new Date().toISOString().slice(0, 10));
-  const [showIdeaPicker, setShowIdeaPicker] = useState(false);
-  const [schedulingIdeaId, setSchedulingIdeaId] = useState<string | null>(null);
-  const [filterPlatform, setFilterPlatform] = useState<"all" | StudioPlatform>("all");
-  const [filterStatus, setFilterStatus] = useState<"all" | ContentStatus>("all");
-  const [filterPillar, setFilterPillar] = useState("all");
-  const [filterMember, setFilterMember] = useState("all");
+  const [selectedIso, setSelectedIso] = useState(() => toLocalIso(new Date()));
+  const [filterPlatform, setFilterPlatform] = useState<"all" | "instagram" | "threads" | "tiktok">("all");
 
-  const hasActiveFilter =
-    filterPlatform !== "all" ||
-    filterStatus !== "all" ||
-    filterPillar !== "all" ||
-    filterMember !== "all";
-
-  const resetFilters = () => {
-    setFilterPlatform("all");
-    setFilterStatus("all");
-    setFilterPillar("all");
-    setFilterMember("all");
-  };
+  const hasActiveFilter = filterPlatform !== "all";
+  const resetFilters = () => setFilterPlatform("all");
 
   const entries = useMemo<CalendarEntry[]>(() => {
-    const contentMap = new Map(contents.map((c) => [c.id, c]));
     const list: CalendarEntry[] = [];
-
-    for (const c of contents) {
-      if (c.productionDeadline) {
-        list.push({
-          id: `dl-${c.id}`,
-          contentId: c.id,
-          title: c.title,
-          date: c.productionDeadline,
-          kind: "deadline",
-          status: c.status,
-          pillarId: c.pillarId,
-          picUids: [
-            c.assignment.plannerUid,
-            c.assignment.creatorUid,
-            c.assignment.editorUid,
-            c.assignment.publisherUid,
-          ].filter(Boolean),
-        });
-      }
-    }
-
-    for (const v of variants) {
-      if (v.publishingDate) {
-        const parent = contentMap.get(v.contentId);
-        list.push({
-          id: `pub-${v.id}`,
-          contentId: v.contentId,
-          title: v.contentTitle,
-          date: v.publishingDate,
-          time: v.publishingTime,
-          kind: "publish",
-          platform: v.platform,
-          status: v.status,
-          pillarId: parent?.pillarId || "",
-          publisherName: parent?.assignment.publisherName || "",
-          picUids: parent
-            ? [
-                parent.assignment.plannerUid,
-                parent.assignment.creatorUid,
-                parent.assignment.editorUid,
-                parent.assignment.publisherUid,
-              ].filter(Boolean)
-            : [],
-        });
-      }
-    }
 
     for (const p of metaPosts) {
       if (p.recordedAt) {
@@ -177,9 +101,6 @@ export const StudioCalendar = ({
           time: p.timestamp && p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "",
           kind: "ig_live",
           platform: "instagram",
-          status: "Tayang",
-          pillarId: "",
-          picUids: [],
         });
       }
     }
@@ -194,9 +115,6 @@ export const StudioCalendar = ({
           time: p.timestamp && p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "",
           kind: "threads_live",
           platform: "threads",
-          status: "Tayang",
-          pillarId: "",
-          picUids: [],
         });
       }
     }
@@ -211,28 +129,15 @@ export const StudioCalendar = ({
           time: p.timestamp && p.timestamp.length >= 16 ? p.timestamp.slice(11, 16) : "",
           kind: "tiktok_live",
           platform: "tiktok",
-          status: "Tayang",
-          pillarId: "",
-          picUids: [],
         });
       }
     }
 
-    return list.filter((e) => {
-      if (filterPlatform !== "all" && e.platform !== filterPlatform) return false;
-      if (filterStatus !== "all" && e.status !== filterStatus) return false;
-      if (filterPillar !== "all" && e.pillarId !== filterPillar) return false;
-      if (filterMember !== "all" && !e.picUids.includes(filterMember)) return false;
-      return true;
-    });
-  }, [contents, variants, metaPosts, threadsPosts, tiktokPosts, filterPlatform, filterStatus, filterPillar, filterMember]);
+    return list.filter((e) => (filterPlatform === "all" ? true : e.platform === filterPlatform));
+  }, [metaPosts, threadsPosts, tiktokPosts, filterPlatform]);
 
   const handleOpenEntry = (en: CalendarEntry) => {
-    if (en.metaPost) {
-      onSelectMetaPost(en.metaPost);
-    } else if (en.contentId) {
-      onOpenContent(en.contentId);
-    }
+    onSelectMetaPost(en.metaPost);
   };
 
   const byDate = useMemo(() => {
@@ -269,7 +174,7 @@ export const StudioCalendar = ({
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
-      return d.toISOString().slice(0, 10);
+      return toLocalIso(d);
     });
   }, [anchor]);
 
@@ -285,14 +190,10 @@ export const StudioCalendar = ({
     });
   };
 
-  const selectedEntries = byDate[selectedIso] || [];
+  const selectedEntries = useMemo(() => byDate[selectedIso] || [], [byDate, selectedIso]);
   const selectedDayLiveViews = useMemo(
     () => selectedEntries.reduce((sum, en) => sum + (en.metaPost?.views || 0), 0),
     [selectedEntries]
-  );
-  const schedulableIdeas = useMemo(
-    () => ideas.filter((i) => !i.convertedContentId && i.status !== "Arsip"),
-    [ideas]
   );
 
   // Hitung hari unggah terbaik otomatis dari rata-rata views IG + Threads + TikTok Live per hari
@@ -326,41 +227,18 @@ export const StudioCalendar = ({
   }, [metaPosts, threadsPosts, tiktokPosts]);
 
   const entryBg = (kind: CalendarEntry["kind"]) =>
-    kind === "deadline"
-      ? "#F3C1C1"
-      : kind === "ig_live"
-        ? "#C8E6C3"
-        : kind === "threads_live"
-          ? "#D4C6FA"
-          : kind === "tiktok_live"
-            ? "#A5E8F5"
-            : "#F6D658";
+    kind === "ig_live"
+      ? "#C8E6C3"
+      : kind === "threads_live"
+        ? "#D4C6FA"
+        : "#A5E8F5";
 
   const entryLabel = (en: CalendarEntry) =>
-    en.kind === "deadline"
-      ? "Batas Produksi"
-      : en.kind === "ig_live"
-        ? "IG Tayang"
-        : en.kind === "threads_live"
-          ? "Threads Tayang"
-          : en.kind === "tiktok_live"
-            ? "TikTok Tayang"
-            : "Rencana";
-
-  // Konten produksi yang belum punya tanggal produksi maupun jadwal tayang
-  const unscheduledContents = useMemo(() => {
-    const scheduledIds = new Set<string>();
-    for (const v of variants) {
-      if (v.publishingDate) scheduledIds.add(v.contentId);
-    }
-    return contents.filter(
-      (c) =>
-        !c.productionDeadline &&
-        !scheduledIds.has(c.id) &&
-        c.status !== "Tayang" &&
-        c.status !== "Batal"
-    );
-  }, [contents, variants]);
+    en.kind === "ig_live"
+      ? "IG Tayang"
+      : en.kind === "threads_live"
+        ? "Threads Tayang"
+        : "TikTok Tayang";
 
   const weeklySummary = useMemo(
     () =>
@@ -421,45 +299,37 @@ export const StudioCalendar = ({
           />
         </div>
 
-        {/* Filters */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <select aria-label="Filter platform kalender" className="ts-input" value={filterPlatform} onChange={(e) => setFilterPlatform(e.target.value as "all" | StudioPlatform)}>
-            <option value="all">Semua Platform</option>
-            {(["instagram", "tiktok", "threads", "facebook"] as StudioPlatform[]).map((p) => (
-              <option key={p} value={p}>{PLATFORM_META[p].label}</option>
-            ))}
-          </select>
-          <select aria-label="Filter status kalender" className="ts-input" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as "all" | ContentStatus)}>
-            <option value="all">Semua Status</option>
-            {CONTENT_STATUS_ORDER.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          <select aria-label="Filter pilar kalender" className="ts-input" value={filterPillar} onChange={(e) => setFilterPillar(e.target.value)}>
-            <option value="all">Semua Pilar</option>
-            {pillars.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-          <select aria-label="Filter PIC kalender" className="ts-input" value={filterMember} onChange={(e) => setFilterMember(e.target.value)}>
-            <option value="all">Semua Anggota</option>
-            {members.map((m) => (
-              <option key={m.uid} value={m.uid}>{m.name}</option>
-            ))}
-          </select>
-        </div>
+        {/* Filter Platform & Legenda Live */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter platform kalender live"
+              className="ts-input w-full sm:w-auto min-w-[180px]"
+              value={filterPlatform}
+              onChange={(e) =>
+                setFilterPlatform(e.target.value as "all" | "instagram" | "threads" | "tiktok")
+              }
+            >
+              <option value="all">Semua Platform Live</option>
+              {(["instagram", "threads", "tiktok"] as const).map((p) => (
+                <option key={p} value={p}>
+                  {PLATFORM_META[p].label}
+                </option>
+              ))}
+            </select>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-xs inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
 
-        {/* Legenda pembeda Deadline vs Rencana vs IG Live + Hari Terbaik */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#42423D]">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 border border-[#161614] bg-[#F3C1C1] inline-block" />
-              Batas Produksi
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 border border-[#161614] bg-[#F6D658] inline-block" />
-              Jadwal Rencana
-            </span>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[#42423D]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 border border-[#161614] bg-[#C8E6C3] inline-block" />
               IG Tayang
@@ -472,12 +342,12 @@ export const StudioCalendar = ({
               <span className="h-3 w-3 border border-[#161614] bg-[#A5E8F5] inline-block" />
               TikTok Tayang
             </span>
+            {bestUploadDay && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] border border-[#161614] bg-[#E9F3E6] text-[#0B4F19] font-black text-[10px]">
+                Hari terbaik: {bestUploadDay.label} (rata-rata {bestUploadDay.avg.toLocaleString("id-ID")})
+              </span>
+            )}
           </div>
-          {bestUploadDay && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] border border-[#161614] bg-[#E9F3E6] text-[#0B4F19] font-black text-[10px]">
-              Hari terbaik: {bestUploadDay.label} (rata-rata {bestUploadDay.avg.toLocaleString("id-ID")})
-            </span>
-          )}
         </div>
       </div>
 
@@ -619,15 +489,17 @@ export const StudioCalendar = ({
                 </div>
                 {items.length === 0 ? (
                   <div className="flex-1 flex flex-col items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#52524C]">Kosong</p>
-                    <button
-                      type="button"
-                      onClick={() => onCreateContent(iso)}
-                      className="ts-btn min-h-[36px] px-2.5 bg-[#F6F3EB] text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Plus size={12} aria-hidden="true" />
-                      <span>Tambah</span>
-                    </button>
+                    <p className="text-xs font-semibold text-[#52524C]">Belum ada postingan live</p>
+                    {onOpenIdeaBankDate && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenIdeaBankDate(iso)}
+                        className="ts-btn min-h-[36px] px-2.5 bg-[#F6F3EB] text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CalendarIcon size={12} aria-hidden="true" />
+                        <span>Rencanakan</span>
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-1.5">
@@ -650,17 +522,13 @@ export const StudioCalendar = ({
                           />
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-black">
-                            {en.kind === "publish" ? en.time || "Rencana" : entryLabel(en)}
-                          </p>
+                          <p className="text-[10px] font-black">{entryLabel(en)}</p>
                           <p className="text-[11px] font-black truncate">{en.title}</p>
-                          {en.metaPost && (
-                            <p className="text-[10px] font-extrabold text-[#0B4F19] tabular-nums">
-                              {en.metaPost.views > 0
-                                ? `${fmtCompact(en.metaPost.views)} views`
-                                : `${fmtCompact(en.metaPost.likes)} likes`}
-                            </p>
-                          )}
+                          <p className="text-[10px] font-extrabold text-[#0B4F19] tabular-nums">
+                            {en.metaPost.views > 0
+                              ? `${fmtCompact(en.metaPost.views)} views`
+                              : `${fmtCompact(en.metaPost.likes)} likes`}
+                          </p>
                         </div>
                       </button>
                     ))}
@@ -721,23 +589,19 @@ export const StudioCalendar = ({
                         >
                           {entryLabel(en)}
                         </span>
-                        {en.platform && <PlatformTag platform={en.platform} compact />}
-                        <StatusTag status={en.status} />
+                        <PlatformTag platform={en.platform} compact />
+                        <StatusTag status="Tayang" />
                       </div>
                       <p className="text-xs sm:text-sm font-black truncate">{en.title}</p>
-                      {en.metaPost && (
-                        <p className="text-[11px] font-extrabold text-[#0B4F19] tabular-nums inline-flex items-center gap-1 mt-0.5">
-                          <Eye size={11} aria-hidden="true" />
-                          <span>{getPostMetricBadge(en.metaPost)}</span>
-                        </p>
-                      )}
+                      <p className="text-[11px] font-extrabold text-[#0B4F19] tabular-nums inline-flex items-center gap-1 mt-0.5">
+                        <Eye size={11} aria-hidden="true" />
+                        <span>{getPostMetricBadge(en.metaPost)}</span>
+                      </p>
                     </div>
                   </div>
                   <div className="text-right text-xs shrink-0">
                     <p className="font-black tabular-nums">{formatStudioDate(en.date)}</p>
-                    <p className="text-[11px] font-semibold text-[#52524C]">
-                      {en.time || en.publisherName || "-"}
-                    </p>
+                    <p className="text-[11px] font-semibold text-[#52524C]">{en.time || "-"}</p>
                   </div>
                 </button>
               ))
@@ -751,7 +615,7 @@ export const StudioCalendar = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-black text-[#161614]">
-                Agenda {formatStudioDate(selectedIso)}
+                Postingan Live {formatStudioDate(selectedIso)}
               </h3>
               {selectedDayLiveViews > 0 && (
                 <span className="ts-tag bg-[#C8E6C3] text-[#161614] tabular-nums">
@@ -760,83 +624,22 @@ export const StudioCalendar = ({
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {onScheduleIdea && schedulableIdeas.length > 0 && (
-                <button
-                  type="button"
-                  aria-expanded={showIdeaPicker}
-                  onClick={() => setShowIdeaPicker((prev) => !prev)}
-                  className="ts-btn min-h-[44px] px-3.5 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Lightbulb size={14} strokeWidth={2.4} aria-hidden="true" />
-                  <span>Dari Bank Ide ({schedulableIdeas.length})</span>
-                </button>
-              )}
+            {onOpenIdeaBankDate && (
               <button
                 type="button"
-                onClick={() => onCreateContent(selectedIso)}
-                className="ts-btn ts-btn-primary min-h-[44px] px-3.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                onClick={() => onOpenIdeaBankDate(selectedIso)}
+                className="ts-btn min-h-[44px] px-3.5 bg-[#F6D658] text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                <span>Tambah di Tanggal Ini</span>
+                <CalendarIcon size={14} strokeWidth={2.4} aria-hidden="true" />
+                <span>Rencanakan di Bank Ide</span>
               </button>
-            </div>
+            )}
           </div>
 
-          {showIdeaPicker && onScheduleIdea && schedulableIdeas.length > 0 && (
-            <div className="ts-card-flat p-3 bg-[#FFFFFF] space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-black text-[#0B4F19]">
-                  Pilih ide untuk langsung dijadwalkan ke {formatStudioDate(selectedIso)}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowIdeaPicker(false)}
-                  className="text-xs font-bold text-[#52524C] hover:text-[#161614] cursor-pointer"
-                >
-                  Tutup
-                </button>
-              </div>
-              <div className="divide-y divide-[#161614]/15">
-                {schedulableIdeas.slice(0, 8).map((idea) => (
-                  <div
-                    key={idea.id}
-                    className="py-2 flex flex-wrap items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1 mb-0.5">
-                        {idea.platforms.slice(0, 2).map((pid) => (
-                          <PlatformTag key={pid} platform={pid} compact />
-                        ))}
-                        {idea.formats[0] && (
-                          <span className="ts-tag bg-[#A5E8F5]">{idea.formats[0]}</span>
-                        )}
-                      </div>
-                      <p className="text-xs font-black text-[#161614] truncate">{idea.title}</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={schedulingIdeaId === idea.id}
-                      onClick={async () => {
-                        setSchedulingIdeaId(idea.id);
-                        try {
-                          await onScheduleIdea(idea, selectedIso);
-                          setShowIdeaPicker(false);
-                        } finally {
-                          setSchedulingIdeaId(null);
-                        }
-                      }}
-                      className="ts-btn ts-btn-primary min-h-[38px] px-3 text-xs cursor-pointer shrink-0 disabled:opacity-60"
-                    >
-                      {schedulingIdeaId === idea.id ? "Menjadwalkan..." : "Jadwalkan"}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
           {selectedEntries.length === 0 ? (
-            <p className="text-xs font-semibold text-[#52524C]">Belum ada agenda di tanggal ini.</p>
+            <p className="text-xs font-semibold text-[#52524C]">
+              Belum ada postingan live di tanggal ini.
+            </p>
           ) : (
             <div className="divide-y divide-[#161614]/15 border-t-2 border-[#161614]/15 pt-1">
               {selectedEntries.map((en) => (
@@ -865,16 +668,14 @@ export const StudioCalendar = ({
                         >
                           {entryLabel(en)}
                         </span>
-                        {en.platform && <PlatformTag platform={en.platform} compact />}
-                        <StatusTag status={en.status} />
+                        <PlatformTag platform={en.platform} compact />
+                        <StatusTag status="Tayang" />
                       </div>
                       <p className="text-xs sm:text-sm font-black truncate">{en.title}</p>
-                      {en.metaPost && (
-                        <p className="text-[11px] font-extrabold text-[#0B4F19] tabular-nums inline-flex items-center gap-1 mt-0.5">
-                          <Eye size={11} aria-hidden="true" />
-                          <span>{getPostMetricBadge(en.metaPost)}</span>
-                        </p>
-                      )}
+                      <p className="text-[11px] font-extrabold text-[#0B4F19] tabular-nums inline-flex items-center gap-1 mt-0.5">
+                        <Eye size={11} aria-hidden="true" />
+                        <span>{getPostMetricBadge(en.metaPost)}</span>
+                      </p>
                     </div>
                   </div>
                   <span className="text-xs font-bold text-[#52524C] shrink-0 tabular-nums">
@@ -885,32 +686,6 @@ export const StudioCalendar = ({
             </div>
           )}
         </div>
-      )}
-
-      {/* Strip Konten Belum Ada Tanggal Posting */}
-      {unscheduledContents.length > 0 && (
-        <section className="ts-card p-3.5 sm:p-4 bg-[#FFFFFF] space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs sm:text-sm font-black text-[#161614]">
-              Belum ada tanggal posting ({unscheduledContents.length})
-            </h3>
-            <span className="text-[11px] font-bold text-[#52524C]">
-              Ketuk judul untuk atur jadwal
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {unscheduledContents.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => onOpenContent(c.id)}
-                className="ts-btn min-h-[36px] px-3 py-1.5 bg-[#F6F3EB] hover:bg-[#F6D658] text-xs font-black text-[#161614] cursor-pointer"
-              >
-                {c.title}
-              </button>
-            ))}
-          </div>
-        </section>
       )}
     </div>
   );

@@ -605,7 +605,8 @@ service cloud.firestore {
           'title', 'description', 'pillarId', 'pillarName', 'mainIdea',
           'referenceNote', 'referenceImageUrl', 'referenceLinks',
           'platforms', 'formats', 'priority', 'proposedByUid', 'proposedByName',
-          'status', 'convertedContentId', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+          'status', 'convertedContentId', 'uploadDate', 'funnel',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
         ])
         && isStudioStr(data.title, 1, 200)
         && isStudioOptStr(data, 'description', 3000)
@@ -617,11 +618,14 @@ service cloud.firestore {
         && (!('referenceLinks' in data) || isStudioList(data.referenceLinks, 20))
         && (!('platforms' in data) || isStudioList(data.platforms, 10))
         && (!('formats' in data) || isStudioList(data.formats, 20))
-        && isStudioValidPriority(data.priority)
+        && (!('priority' in data) || isStudioValidPriority(data.priority))
         && isStudioOptStr(data, 'proposedByUid', 128)
         && isStudioOptStr(data, 'proposedByName', 150)
-        && data.status in ['Baru', 'Pilihan', 'Direncanakan', 'Arsip']
+        && data.status is string
+        && data.status in ['Plan', 'Progres', 'Upload', 'Baru', 'Pilihan', 'Direncanakan', 'Arsip']
         && isStudioOptStr(data, 'convertedContentId', 128)
+        && isStudioOptStr(data, 'uploadDate', 20)
+        && (!('funnel' in data) || (data.funnel is string && data.funnel in ['', 'engagement', 'authority', 'sales']))
         && isStudioOptStr(data, 'createdBy', 150)
         && isStudioOptStr(data, 'updatedBy', 150);
     }

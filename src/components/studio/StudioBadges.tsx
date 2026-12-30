@@ -113,13 +113,16 @@ export const contentStatusColor = (status: ContentStatus): string => {
 
 export const ideaStatusColor = (status: IdeaStatus): string => {
   switch (status) {
-    case "Pilihan":
-      return "#F6D658";
-    case "Direncanakan":
-      return "#C8E6C3";
-    case "Arsip":
-      return "#E2DFD7";
+    case "Plan":
     case "Baru":
+    case "Pilihan":
+    case "Direncanakan":
+      return "#F6D658";
+    case "Progres":
+      return "#A5E8F5";
+    case "Upload":
+    case "Arsip":
+      return "#C8E6C3";
     default:
       return "#FFFFFF";
   }

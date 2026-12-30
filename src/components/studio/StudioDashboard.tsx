@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  AlertCircle,
   Calendar,
   Clock,
   ExternalLink,
@@ -13,23 +12,19 @@ import {
   Users,
 } from "lucide-react";
 import {
-  EMPTY_STUDIO_ROLES_CONFIG,
   PLATFORM_META,
-  STUDIO_ROLE_META,
+  normalizeIdeaPlannerStatus,
   type ContentActivityLog,
   type ContentPerformance,
-  type ContentStatus,
-  type ContentVariant,
-  type StudioContent,
-  type StudioRolesConfig,
+  type IdeaPlannerStatus,
+  type StudioIdea,
 } from "@/types/studio";
 import {
   calculateEngagementRate,
   formatStudioShortDate,
   formatTimestampLabel,
-  getMyTurnContents,
 } from "@/lib/studioService";
-import { PlatformTag, StatusTag, StudioPlatformIcon } from "./StudioBadges";
+import { PlatformTag, StudioPlatformIcon, ideaStatusColor } from "./StudioBadges";
 import {
   StudioMetaLiveCard,
   ThreadsPostCover,
@@ -42,10 +37,7 @@ import { StudioDailyChart } from "./StudioDailyChart";
 import { MagneticButton, TabPillGlide } from "./StudioMotion";
 
 interface StudioDashboardProps {
-  currentUid: string;
-  rolesConfig?: StudioRolesConfig;
-  contents: StudioContent[];
-  variants: ContentVariant[];
+  ideas: StudioIdea[];
   records: ContentPerformance[];
   logs: ContentActivityLog[];
   metaLive: MetaLiveState;
@@ -55,11 +47,8 @@ interface StudioDashboardProps {
   onChangePostLimit: (limit: 12 | 24) => void;
   onRefreshMeta: () => void;
   onSelectMetaPost: (post: MetaLivePost) => void;
-  onOpenContent: (contentId: string) => void;
-  onOpenCalendar: () => void;
-  onNavigateWorkspaceStatus: (status: "all" | ContentStatus) => void;
-  onNavigateWorkspaceQuickFilter: (filter: "overdue" | "unassigned") => void;
-  onCreateContent: () => void;
+  onNavigateIdeaStatus: (status: "all" | IdeaPlannerStatus) => void;
+  onOpenIdeaDate: (dateIso: string) => void;
   onCreateIdea: () => void;
   onOpenQuickLog: () => void;
   onEditPerformance: (record: ContentPerformance) => void;
@@ -115,10 +104,7 @@ const AccountAvatar = ({
 };
 
 export const StudioDashboard = ({
-  currentUid,
-  rolesConfig = EMPTY_STUDIO_ROLES_CONFIG,
-  contents,
-  variants,
+  ideas,
   records,
   logs,
   metaLive,
@@ -128,38 +114,44 @@ export const StudioDashboard = ({
   onChangePostLimit,
   onRefreshMeta,
   onSelectMetaPost,
-  onOpenContent,
-  onOpenCalendar,
-  onNavigateWorkspaceStatus,
-  onNavigateWorkspaceQuickFilter,
-  onCreateContent,
+  onNavigateIdeaStatus,
+  onOpenIdeaDate,
   onCreateIdea,
   onOpenQuickLog,
   onEditPerformance,
 }: StudioDashboardProps) => {
   const [platformTab, setPlatformTab] = useState<DashboardPlatformTab>("all");
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
+  }, []);
 
-  const countByStatus = (status: ContentStatus) =>
-    contents.filter((c) =>
-      status === "Terjadwal"
-        ? c.status === "Terjadwal" || c.status === "Direncanakan"
-        : c.status === status
-    ).length;
+  const ideaSummary = useMemo(() => {
+    let plan = 0;
+    let progres = 0;
+    let upload = 0;
+    for (const item of ideas) {
+      const st = normalizeIdeaPlannerStatus(item.status);
+      if (st === "Plan") plan += 1;
+      else if (st === "Progres") progres += 1;
+      else upload += 1;
+    }
+    return { total: ideas.length, plan, progres, upload };
+  }, [ideas]);
 
   const overviewCards: {
     label: string;
-    filterStatus: "all" | ContentStatus;
+    filterStatus: "all" | IdeaPlannerStatus;
     value: number;
     bg: string;
     text: string;
   }[] = [
-    { label: "Total", filterStatus: "all", value: contents.length, bg: "#FFFFFF", text: "#161614" },
-    { label: "Terjadwal", filterStatus: "Terjadwal", value: countByStatus("Terjadwal"), bg: "#A5E8F5", text: "#161614" },
-    { label: "Produksi", filterStatus: "Produksi", value: countByStatus("Produksi"), bg: "#F4B6C2", text: "#161614" },
-    { label: "Editing", filterStatus: "Editing", value: countByStatus("Editing"), bg: "#D4C6FA", text: "#161614" },
-    { label: "Siap", filterStatus: "Siap Tayang", value: countByStatus("Siap Tayang"), bg: "#F6D658", text: "#161614" },
-    { label: "Tayang", filterStatus: "Tayang", value: countByStatus("Tayang"), bg: "#0B4F19", text: "#F6F3EB" },
+    { label: "Total Ide", filterStatus: "all", value: ideaSummary.total, bg: "#FFFFFF", text: "#161614" },
+    { label: "Plan", filterStatus: "Plan", value: ideaSummary.plan, bg: "#F6D658", text: "#161614" },
+    { label: "Progres", filterStatus: "Progres", value: ideaSummary.progres, bg: "#A5E8F5", text: "#161614" },
+    { label: "Upload", filterStatus: "Upload", value: ideaSummary.upload, bg: "#0B4F19", text: "#F6F3EB" },
   ];
 
   // Gabungan semua postingan live (IG + Threads + TikTok)
@@ -417,33 +409,19 @@ export const StudioDashboard = ({
     ];
   }, [platformTab, activeLivePosts, threadsLive.posts, tiktokLive.posts, tiktokManualRecords, onSelectMetaPost, onEditPerformance]);
 
-  const myStudioRoles = rolesConfig.roleAssignments?.[currentUid]?.roles || [];
-  const myTurnTasks = useMemo(
-    () => getMyTurnContents(contents, currentUid, rolesConfig),
-    [contents, currentUid, rolesConfig]
+  const upcomingIdeas = useMemo(
+    () =>
+      ideas
+        .filter(
+          (item) =>
+            Boolean(item.uploadDate) &&
+            (item.uploadDate || "") >= todayIso &&
+            normalizeIdeaPlannerStatus(item.status) !== "Upload"
+        )
+        .sort((a, b) => (a.uploadDate || "").localeCompare(b.uploadDate || ""))
+        .slice(0, 5),
+    [ideas, todayIso]
   );
-
-  const upcomingVariants = variants
-    .filter((v) => v.publishingDate && v.publishingDate >= todayIso && v.status !== "Tayang" && v.status !== "Batal")
-    .sort((a, b) => a.publishingDate.localeCompare(b.publishingDate))
-    .slice(0, 5);
-
-  const overdueContents = contents.filter(
-    (c) =>
-      c.productionDeadline &&
-      c.productionDeadline < todayIso &&
-      c.status !== "Tayang" &&
-      c.status !== "Batal"
-  );
-  const unassignedContents = contents.filter((c) => {
-    if (c.status === "Tayang" || c.status === "Batal") return false;
-    const a = c.assignment;
-    return !a.plannerUid && !a.creatorUid && !a.editorUid && !a.publisherUid;
-  });
-  const unscheduledContents = contents.filter((c) => {
-    if (c.status === "Tayang" || c.status === "Batal" || c.status === "Ide") return false;
-    return !variants.some((v) => v.contentId === c.id && v.publishingDate);
-  });
 
   const isAnyLiveLoading = metaLive.loading || threadsLive.loading || tiktokLive.loading;
   const connectedCount = [metaLive.connected, threadsLive.connected, tiktokLive.connected].filter(Boolean).length;
@@ -1010,37 +988,27 @@ export const StudioDashboard = ({
         onSelectPost={onSelectMetaPost}
       />
 
-      {/* ZONA 4: Operasional Produksi Ringkas (semua kartu bisa diklik langsung!) */}
-      <section className="space-y-2.5" aria-label="Ringkasan produksi konten">
+      {/* ZONA 4: Ringkasan Kalender Bank Ide & Aktivitas Tim */}
+      <section className="space-y-2.5" aria-label="Ringkasan kalender bank ide">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs sm:text-sm font-black text-[#161614]">Status Produksi Tim</h2>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onCreateIdea}
-              className="ts-btn min-h-[40px] px-3 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
-              <span>Ide</span>
-            </button>
-            <button
-              type="button"
-              onClick={onCreateContent}
-              className="ts-btn min-h-[40px] px-3 bg-[#FFFFFF] text-[#161614] text-xs inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
-              <span>Brief</span>
-            </button>
-          </div>
+          <h2 className="text-xs sm:text-sm font-black text-[#161614]">Ringkasan Kalender Bank Ide</h2>
+          <button
+            type="button"
+            onClick={onCreateIdea}
+            className="ts-btn min-h-[40px] px-3.5 bg-[#F6D658] text-[#161614] text-xs inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
+            <span>Buka Bank Ide</span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {overviewCards.map((card) => (
             <button
               key={card.label}
               type="button"
-              onClick={() => onNavigateWorkspaceStatus(card.filterStatus)}
-              className="ts-card p-2.5 flex flex-col justify-between min-h-[64px] text-left cursor-pointer hover:opacity-95"
+              onClick={() => onNavigateIdeaStatus(card.filterStatus)}
+              className="ts-card p-3 flex flex-col justify-between min-h-[68px] text-left cursor-pointer hover:opacity-95"
               style={{ backgroundColor: card.bg, color: card.text }}
             >
               <p className="text-[11px] font-black opacity-90 truncate">
@@ -1054,160 +1022,79 @@ export const StudioDashboard = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
-          {/* Kiri: Jadwal Terdekat & Tugas Saya */}
-          <div className="space-y-3">
-            <section className="ts-card p-3.5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs sm:text-sm font-black text-[#161614]">Jadwal Tayang Terdekat</h3>
-                <button
-                  type="button"
-                  onClick={onOpenCalendar}
-                  className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#F6F3EB] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Calendar size={12} aria-hidden="true" />
-                  <span>Kalender</span>
-                </button>
-              </div>
-              {upcomingVariants.length === 0 ? (
-                <p className="text-xs font-semibold text-[#52524C]">
-                  Belum ada jadwal rencana mendatang.
-                </p>
-              ) : (
-                <div className="divide-y divide-[#161614]/15">
-                  {upcomingVariants.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => onOpenContent(v.contentId)}
-                      className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#F6F3EB] px-1.5 -mx-1.5 rounded-[3px] cursor-pointer"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1 mb-0.5">
-                          <PlatformTag platform={v.platform} compact />
-                          <StatusTag status={v.status} />
-                        </div>
-                        <p className="text-xs font-black text-[#161614] truncate">{v.contentTitle}</p>
+          {/* Kiri: Jadwal Upload Bank Ide Mendatang */}
+          <section className="ts-card p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs sm:text-sm font-black text-[#161614]">
+                Jadwal Upload Mendatang
+              </h3>
+              <button
+                type="button"
+                onClick={onCreateIdea}
+                className="ts-btn min-h-[36px] px-2.5 text-xs bg-[#F6F3EB] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Calendar size={12} aria-hidden="true" />
+                <span>Kalender Ide</span>
+              </button>
+            </div>
+            {upcomingIdeas.length === 0 ? (
+              <p className="text-xs font-semibold text-[#52524C]">
+                Belum ada ide dengan tanggal upload mendatang. Pilih tanggal di Bank Ide agar muncul di sini.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#161614]/15">
+                {upcomingIdeas.map((idea) => (
+                  <button
+                    key={idea.id}
+                    type="button"
+                    onClick={() => idea.uploadDate && onOpenIdeaDate(idea.uploadDate)}
+                    className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#F6F3EB] px-1.5 -mx-1.5 rounded-[3px] cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1 mb-0.5">
+                        {idea.platforms.slice(0, 2).map((plat) => (
+                          <PlatformTag key={plat} platform={plat} compact />
+                        ))}
+                        <span
+                          className="ts-tag"
+                          style={{ backgroundColor: ideaStatusColor(idea.status) }}
+                        >
+                          {normalizeIdeaPlannerStatus(idea.status)}
+                        </span>
                       </div>
-                      <span className="text-[11px] font-black text-[#0B4F19] tabular-nums shrink-0">
-                        {formatStudioShortDate(v.publishingDate)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section
-              className={`ts-card p-3.5 space-y-2 ${
-                myTurnTasks.length > 0 ? "bg-[#FEF9E7]" : "bg-[#FBF9F4]"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <h3 className="text-xs sm:text-sm font-black text-[#161614]">
-                  Giliran Kamu ({myTurnTasks.length})
-                </h3>
-                {myStudioRoles.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {myStudioRoles.map((rk) => (
-                      <span
-                        key={rk}
-                        style={{ backgroundColor: STUDIO_ROLE_META[rk].bg }}
-                        className="ts-tag text-[10px] text-[#161614]"
-                      >
-                        {STUDIO_ROLE_META[rk].label}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {myTurnTasks.length === 0 ? (
-                <p className="text-xs font-semibold text-[#52524C]">
-                  {myStudioRoles.length > 0
-                    ? "Belum ada konten yang sedang menunggu tahap peranmu."
-                    : "Belum ada konten yang ditugaskan ke akunmu."}
-                </p>
-              ) : (
-                <div className="divide-y divide-[#161614]/15">
-                  {myTurnTasks.slice(0, 5).map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => onOpenContent(c.id)}
-                      className="w-full min-h-[44px] py-2 px-1.5 -mx-1.5 rounded-[3px] text-left hover:bg-[#F6D658]/35 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-black text-[#161614] truncate">{c.title}</p>
-                        {c.productionDeadline && (
-                          <p className="text-[10.5px] font-semibold text-[#52524C]">
-                            Batas: {formatStudioShortDate(c.productionDeadline)}
-                          </p>
-                        )}
-                      </div>
-                      <StatusTag status={c.status} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {/* Kanan: Perlu Perhatian (terhubung ke filter nyata!) & Aktivitas Tim */}
-          <div className="space-y-3">
-            <section className="ts-card p-3.5 space-y-2">
-              <div className="flex items-center gap-1.5">
-                <AlertCircle size={14} strokeWidth={2.4} className="text-[#0B4F19]" aria-hidden="true" />
-                <h3 className="text-xs sm:text-sm font-black text-[#161614]">Perlu Perhatian</h3>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <button
-                  type="button"
-                  onClick={() => onNavigateWorkspaceQuickFilter("overdue")}
-                  className="ts-card-flat min-h-[60px] p-2 bg-[#F3C1C1] hover:opacity-90 cursor-pointer flex flex-col justify-center"
-                >
-                  <p className="text-base font-black tabular-nums">{overdueContents.length}</p>
-                  <p className="text-[10.5px] font-extrabold leading-tight mt-0.5">Lewat Batas</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigateWorkspaceQuickFilter("unassigned")}
-                  className="ts-card-flat min-h-[60px] p-2 bg-[#F6D658] hover:opacity-90 cursor-pointer flex flex-col justify-center"
-                >
-                  <p className="text-base font-black tabular-nums">{unassignedContents.length}</p>
-                  <p className="text-[10.5px] font-extrabold leading-tight mt-0.5">Belum Ada Petugas</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenCalendar}
-                  className="ts-card-flat min-h-[60px] p-2 bg-[#E6E1D6] hover:opacity-90 cursor-pointer flex flex-col justify-center"
-                >
-                  <p className="text-base font-black tabular-nums">{unscheduledContents.length}</p>
-                  <p className="text-[10.5px] font-extrabold leading-tight mt-0.5">Tanpa Jadwal</p>
-                </button>
-              </div>
-            </section>
-
-            <section className="ts-card p-3.5 space-y-2">
-              <h3 className="text-xs sm:text-sm font-black text-[#161614]">Aktivitas Tim Terbaru</h3>
-              {logs.length === 0 ? (
-                <p className="text-xs font-semibold text-[#52524C]">Belum ada catatan aktivitas.</p>
-              ) : (
-                <div className="space-y-2">
-                  {logs.slice(0, 5).map((log) => (
-                    <div key={log.id} className="border-l-2 border-[#0B4F19] pl-2.5 text-[11px]">
-                      <p className="font-black text-[#161614]">
-                        {log.actorName}{" "}
-                        <span className="font-semibold text-[#52524C]">({log.action})</span>
-                      </p>
-                      <p className="text-[#42423D] truncate">{log.detail}</p>
-                      <p className="text-[10px] font-bold text-[#52524C]">
-                        {formatTimestampLabel(log.createdAt)}
-                      </p>
+                      <p className="text-xs font-black text-[#161614] truncate">{idea.title}</p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
+                    <span className="text-[11px] font-black text-[#0B4F19] tabular-nums shrink-0">
+                      {formatStudioShortDate(idea.uploadDate)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Kanan: Aktivitas Tim Terbaru */}
+          <section className="ts-card p-3.5 space-y-2">
+            <h3 className="text-xs sm:text-sm font-black text-[#161614]">Aktivitas Tim Terbaru</h3>
+            {logs.length === 0 ? (
+              <p className="text-xs font-semibold text-[#52524C]">Belum ada catatan aktivitas.</p>
+            ) : (
+              <div className="space-y-2">
+                {logs.slice(0, 5).map((log) => (
+                  <div key={log.id} className="border-l-2 border-[#0B4F19] pl-2.5 text-[11px]">
+                    <p className="font-black text-[#161614]">
+                      {log.actorName}{" "}
+                      <span className="font-semibold text-[#52524C]">({log.action})</span>
+                    </p>
+                    <p className="text-[#42423D] truncate">{log.detail}</p>
+                    <p className="text-[10px] font-bold text-[#52524C]">
+                      {formatTimestampLabel(log.createdAt)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       </section>
     </div>

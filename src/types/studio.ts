@@ -47,7 +47,20 @@ export interface StudioRolesConfig {
   updatedBy?: string;
 }
 
-export type IdeaStatus = "Baru" | "Pilihan" | "Direncanakan" | "Arsip";
+export type IdeaPlannerStatus = "Plan" | "Progres" | "Upload";
+
+export type IdeaStatus =
+  | IdeaPlannerStatus
+  | "Baru"
+  | "Pilihan"
+  | "Direncanakan"
+  | "Arsip";
+
+export const normalizeIdeaPlannerStatus = (status?: string): IdeaPlannerStatus => {
+  if (status === "Upload" || status === "Arsip") return "Upload";
+  if (status === "Progres") return "Progres";
+  return "Plan";
+};
 
 export type ContentStatus =
   | "Ide"
@@ -96,6 +109,7 @@ export interface StudioIdea {
   id: string;
   title: string;
   description: string;
+  uploadDate?: string; // YYYY-MM-DD (terkoneksi langsung ke Kalender Bank Ide)
   pillarId: string;
   pillarName: string;
   funnel?: StudioFunnel;
@@ -307,11 +321,16 @@ export const CONTENT_STATUS_ORDER: ContentStatus[] = [
   "Batal",
 ];
 
+export const IDEA_PLANNER_STATUS_ORDER: IdeaPlannerStatus[] = [
+  "Plan",
+  "Progres",
+  "Upload",
+];
+
 export const IDEA_STATUS_ORDER: IdeaStatus[] = [
-  "Baru",
-  "Pilihan",
-  "Direncanakan",
-  "Arsip",
+  "Plan",
+  "Progres",
+  "Upload",
 ];
 
 export const PLATFORM_FORMATS: Record<StudioPlatform, string[]> = {

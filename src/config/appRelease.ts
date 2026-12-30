@@ -15,21 +15,21 @@ export interface AppReleaseInfo {
 }
 
 export const CURRENT_RELEASE: AppReleaseInfo = {
-  version: "3.31.2",
-  versionLabel: "v3.31.2",
-  releaseDate: "28 Desember 2026",
-  title: "Batas Tanggal Sinkron Finance (28 Des), Badge Status WA & Abaikan/Pulihkan",
-  subtitle: "Menyaring antrean invoice lunas ke Tanabrew Finance mulai 28 Desember 2026 agar 60 invoice lama tidak muncul dobel, menyimpan paid_at untuk invoice baru langsung Lunas, serta menambah badge status WA dan fitur Abaikan/Pulihkan di Finance",
+  version: "3.32.0",
+  versionLabel: "v3.32.0",
+  releaseDate: "30 Desember 2026",
+  title: "Kalender Planner Khusus Bank Ide & Penyederhanaan Ruang Konten",
+  subtitle: "Menambahkan kalender planner tersendiri di dalam Bank Ide dengan isian ringkas (Narasi, Platform, Deskripsi, Tanggal Upload, dan dropdown status Plan / Progres / Upload) serta menghapus sub-tab Produksi agar alur kerja Tanabrew Studio lebih cepat",
   highlights: [
     {
-      title: "Antrean Finance Mulai 28 Desember 2026 + Pencatatan paid_at Otomatis",
-      desc: "Hanya invoice yang lunas mulai 28 Desember 2026 ke depan yang muncul di Tanabrew Finance (riwayat lama tidak tercampur). Pembuatan invoice baru yang langsung LUNAS kini ikut mencatat paid_at.",
-      badge: "Perbaikan",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      title: "Kalender Planner Khusus di Dalam Bank Ide (Terpisah dari Kalender Live)",
+      desc: "Bank Ide kini punya kalender planner bulanan sendiri yang langsung terhubung dengan tanggal upload tiap ide. Isi form dibuat ringkas (Narasi, Platform, Deskripsi, Tanggal Upload) plus dropdown status Plan, Progres, dan Upload langsung di kartu maupun form.",
+      badge: "Baru",
+      badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     },
     {
-      title: "Badge Status WA & Tombol Abaikan (Bisa Dipulihkan) di Tanabrew Finance",
-      desc: "Kartu invoice di Finance kini menampilkan status WA Terkirim / WA Belum Terkirim. Tombol Tutup menjaga invoice tetap di antrean, sedangkan tombol Abaikan (dengan pop-up konfirmasi) memindahkannya ke daftar Diabaikan yang dapat dipulihkan.",
+      title: "Sub-Tab Produksi Dihapus & Beranda Studio Diselaraskan",
+      desc: "Tab Konten kini lebih bersih hanya dengan Bank Ide dan Kalender Live. Ringkasan dan jadwal mendatang di Beranda Studio otomatis menampilkan status Plan / Progres / Upload dari Kalender Bank Ide.",
       badge: "Peningkatan",
       badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
     },
@@ -37,6 +37,27 @@ export const CURRENT_RELEASE: AppReleaseInfo = {
 };
 
 export const RELEASE_HISTORY: AppReleaseInfo[] = [
+  {
+    version: "3.31.2",
+    versionLabel: "v3.31.2",
+    releaseDate: "28 Desember 2026",
+    title: "Batas Tanggal Sinkron Finance (28 Des), Badge Status WA & Abaikan/Pulihkan",
+    subtitle: "Menyaring antrean invoice lunas ke Tanabrew Finance mulai 28 Desember 2026 agar 60 invoice lama tidak muncul dobel, menyimpan paid_at untuk invoice baru langsung Lunas, serta menambah badge status WA dan fitur Abaikan/Pulihkan di Finance",
+    highlights: [
+      {
+        title: "Antrean Finance Mulai 28 Desember 2026 + Pencatatan paid_at Otomatis",
+        desc: "Hanya invoice yang lunas mulai 28 Desember 2026 ke depan yang muncul di Tanabrew Finance (riwayat lama tidak tercampur). Pembuatan invoice baru yang langsung LUNAS kini ikut mencatat paid_at.",
+        badge: "Perbaikan",
+        badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+      },
+      {
+        title: "Badge Status WA & Tombol Abaikan (Bisa Dipulihkan) di Tanabrew Finance",
+        desc: "Kartu invoice di Finance kini menampilkan status WA Terkirim / WA Belum Terkirim. Tombol Tutup menjaga invoice tetap di antrean, sedangkan tombol Abaikan (dengan pop-up konfirmasi) memindahkannya ke daftar Diabaikan yang dapat dipulihkan.",
+        badge: "Peningkatan",
+        badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25",
+      },
+    ],
+  },
   {
     version: "3.31.1",
     versionLabel: "v3.31.1",

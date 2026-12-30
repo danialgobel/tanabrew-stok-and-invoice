@@ -12,7 +12,13 @@ import {
   sanitizeLinks,
   stripUndefinedDeep,
 } from "./studioService";
-import { EMPTY_ASSIGNMENT, EMPTY_BRIEF, type StudioContent, type StudioRolesConfig } from "@/types/studio";
+import {
+  EMPTY_ASSIGNMENT,
+  EMPTY_BRIEF,
+  normalizeIdeaPlannerStatus,
+  type StudioContent,
+  type StudioRolesConfig,
+} from "@/types/studio";
 
 const sampleRoles: StudioRolesConfig = {
   notifyEnabled: true,
@@ -202,5 +208,16 @@ describe("studioService helpers", () => {
       active: false,
     });
     expect("funnel" in cleaned).toBe(false);
+  });
+
+  it("normalizeIdeaPlannerStatus memetakan status baru dan lama ke 3 tahap (Plan/Progres/Upload)", () => {
+    expect(normalizeIdeaPlannerStatus("Plan")).toBe("Plan");
+    expect(normalizeIdeaPlannerStatus("Progres")).toBe("Progres");
+    expect(normalizeIdeaPlannerStatus("Upload")).toBe("Upload");
+    expect(normalizeIdeaPlannerStatus("Baru")).toBe("Plan");
+    expect(normalizeIdeaPlannerStatus("Pilihan")).toBe("Plan");
+    expect(normalizeIdeaPlannerStatus("Direncanakan")).toBe("Plan");
+    expect(normalizeIdeaPlannerStatus("Arsip")).toBe("Upload");
+    expect(normalizeIdeaPlannerStatus(undefined)).toBe("Plan");
   });
 });
